@@ -51,6 +51,7 @@ async function run(browser, label, opts, result) {
   const day = p.locator('#day-2027-02-05');
   await day.getByText('Chalet in Chamonix').first().waitFor();
   r.airbnbLeft = await day.locator('.item-card').filter({ hasText: /^Airbnb/ }).count();
+  await h.openTravel(p);
   r.stays = await p.locator('section[aria-labelledby="travel-title"]').first().locator('li').filter({ hasText: /Chalet|Airbnb/ }).count();
   await day.locator('.item-card').filter({ hasText: 'Chalet in Chamonix' }).first().click();
   const f = h.dlg(p);

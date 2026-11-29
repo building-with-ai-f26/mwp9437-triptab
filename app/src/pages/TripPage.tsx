@@ -827,6 +827,7 @@ export default function TripPage() {
       compact={!wide}
       onOpen={openPlan}
       onStops={editable ? () => setSettingsOpen(true) : undefined}
+      collapsible={!overview}
     />
   );
   const sections = (

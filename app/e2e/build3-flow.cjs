@@ -2,7 +2,7 @@
 // flight, settle up, and a viewer's own view (their share, opting out). Run with the dev server
 // up (npm run dev): node e2e/build3-flow.cjs. Events are tagged test_run in PostHog.
 const path = require('path');
-const { joinTrip, withEmail, openCost } = require('./helpers.cjs');
+const { joinTrip, withEmail, openCost, openTravel } = require('./helpers.cjs');
 const { chromium, devices } = require('playwright');
 const OUT = (process.env.E2E_SHOTS || path.join(__dirname, '..', '..', 'docs', 'screenshots'));
 const BASE = 'http://localhost:5173';
@@ -173,6 +173,7 @@ async function addPlan(page, day, slot, f) {
   await shot(v, 'viewer-money-list-phone');
   // Travel and lodging sits atop the itinerary on a phone.
   await v.getByRole('tab', { name: 'Itinerary' }).click();
+  await openTravel(v);
   await v.locator('section[aria-labelledby="travel-title"]').getByRole('button', { name: "See everyone's" }).click();
   await dlg(v).getByText(/Flight JFK to Geneva/).waitFor();
   await shot(v, 'everyones-travel-phone');

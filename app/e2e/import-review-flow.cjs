@@ -103,6 +103,7 @@ async function run(browser, label, opts, result) {
   await on('2027-02-05', 'Chalet Les Tissourds').first().waitFor();
   // One UA 956 on the trip, not two (a flight spanning the night shows in each slot it covers, so
   // count it in Travel and lodging, which lists each plan once).
+  await h.openTravel(p);
   r.ua956Count = await p.locator('section[aria-labelledby="travel-title"]').first().locator('li').filter({ hasText: 'UA 956' }).count();
   r.ua956Paid = (await on('2027-02-05', 'UA 956').first().getByTestId('badge-paid').count()) === 1;
   r.ua957Confirmed = (await on('2027-02-16', 'UA 957').first().getByTestId('badge-confirmed').count()) === 1;

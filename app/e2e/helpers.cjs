@@ -109,6 +109,12 @@ async function addPlan(page, day, slot, f) {
   await page.locator(`#day-${day}`).getByText(f.title).first().waitFor();
 }
 
+/** Travel and lodging atop the itinerary is one line until opened (Mike's 11/29 review): open it if it's shut. */
+async function openTravel(page) {
+  const t = page.locator('section[aria-labelledby="travel-title"]').first().getByTestId('travel-toggle');
+  if ((await t.count()) && (await t.getAttribute('aria-expanded')) === 'false') await t.click();
+}
+
 /** Signs in to an account an earlier signUp(page, name, who) made, through the Sign in tab. */
 /**
  * Lands on the trip after picking a name and signing up. Since C45 (11/23) that joins on its own;
@@ -152,4 +158,4 @@ async function signIn(page, who) {
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
 }
 
-module.exports = { addByHand, pickAdd, showDay, openCost, openTimes, run, PW, signIn, joinTrip, withEmail, openAi, OUT, BASE, DESKTOP, PHONE, errors, context, watch, shot, dlg, overflowX, signUp, startSkiTrip, addPlan };
+module.exports = { openTravel, addByHand, pickAdd, showDay, openCost, openTimes, run, PW, signIn, joinTrip, withEmail, openAi, OUT, BASE, DESKTOP, PHONE, errors, context, watch, shot, dlg, overflowX, signUp, startSkiTrip, addPlan };
