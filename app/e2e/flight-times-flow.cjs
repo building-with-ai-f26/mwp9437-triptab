@@ -2,10 +2,10 @@
 // confirmation. At 1280 and 390 wide, against TripTab dev.
 //
 // Import (canned reply, no cost): (c) an overnight flight leaving the day before the trip, 17:35 on
-// Thu Feb 4 to 07:25 on Fri Feb 5. The reviewer taps "Add Thu, Feb 4 to the trip" and then Night,
-// as Mike did on 11/23, and adds it with no hand edit; (b) an overnight flight inside the trip,
+// Thu Feb 4 to 07:25 on Fri Feb 5. The reviewer taps "Add Thu, Feb 4 to the trip", and since T14
+// the card shows Departs and Lands as a date and a time each, filled in; it's added with no hand edit; (b) an overnight flight inside the trip,
 // 17:35 Wed Feb 10 to 07:25 Thu Feb 11. Each card reads "Departs 5:35 PM, lands <day> 7:25 AM",
-// covers Evening, Night and the next Morning, and its dialog says Lands on <day>, in the Morning.
+// covers Evening, Night and the next Morning, and its dialog says Lands on <day> at 07:25.
 //
 // Inbox (one real AI call per width, logged as a test run): case (b) as a forwarded email, made up,
 // reviewed from the trip's inbox banner.
@@ -80,7 +80,7 @@ const slotsOf = (p, title) =>
     title,
   );
 
-/** The flight's dialog: its Lands on and Lands in the fields, as shown. */
+/** The flight's dialog: its Lands on date and Lands at time (T14), as shown. */
 async function landing(p, day, title) {
   await h.showDay(p, day);
   await p.locator(`#day-${day} .item-card:not([data-continued="true"])`).filter({ hasText: title }).first().click();
@@ -90,9 +90,9 @@ async function landing(p, day, title) {
   if (await edit.count()) await edit.first().click();
   const d2 = h.dlg(p);
   await h.openTimes(d2).catch(() => {});
-  const on = await d2.locator('label', { hasText: 'Lands on' }).locator('select').evaluate((s) => s.options[s.selectedIndex].text);
-  const part = await d2.locator('label', { hasText: 'Lands in the' }).locator('select').evaluate((s) => s.options[s.selectedIndex].text);
-  await d2.locator('label', { hasText: 'Lands in the' }).evaluate((el) => el.scrollIntoView({ block: 'center' }));
+  const on = await d2.getByLabel('Lands on').evaluate((s) => s.options[s.selectedIndex].text);
+  const part = await d2.getByLabel('Lands at').inputValue();
+  await d2.getByLabel('Lands at').evaluate((el) => el.scrollIntoView({ block: 'center' }));
   await p.waitForTimeout(300);
   return { on, part, d: d2 };
 }
@@ -121,10 +121,15 @@ async function run(browser, label, opts, result) {
   const cards = h.dlg(p).getByTestId('proposal');
   await cards.first().waitFor();
   await cards.nth(0).getByRole('button', { name: /Add Thu, Feb 4 to the trip/ }).click();
-  await cards.nth(0).getByLabel('Date', { exact: true }).waitFor();
-  await p.waitForFunction(() => document.querySelector('[data-testid="proposal"] select[aria-label="Date"]')?.value === '2027-02-04');
-  await cards.nth(0).getByRole('button', { name: 'Night', exact: true }).click();
-  r.cardPartsAfterNight = await cards.nth(0).locator('[aria-pressed="true"]').allInnerTexts();
+  await cards.nth(0).getByLabel('Departs on').waitFor();
+  await p.waitForFunction(() => document.querySelector('[data-testid="proposal"] select[aria-label="Departs on"]')?.value === '2027-02-04');
+  // T14: the review card shows the same Departs and Lands fields as the plan dialog, filled in.
+  r.reviewFields = [
+    await cards.nth(0).getByLabel('Departs at').inputValue(),
+    await cards.nth(0).getByLabel('Lands on').evaluate((s) => s.options[s.selectedIndex].text),
+    await cards.nth(0).getByLabel('Lands at').inputValue(),
+    await cards.nth(0).getByRole('radiogroup', { name: 'Lands in the' }).count(),
+  ];
   await cards.nth(0).scrollIntoViewIfNeeded();
   await h.shot(p, `flight-times-review-${label}`);
   await h.dlg(p).getByRole('button', { name: /^Add 2 to the trip$/ }).click();
@@ -163,8 +168,6 @@ async function run(browser, label, opts, result) {
   await banner.getByRole('button', { name: 'Review' }).first().click();
   const inboxCards = h.dlg(p).getByTestId('proposal');
   await inboxCards.first().waitFor();
-  // Night, as on the import, to show the review's parts don't decide the landing.
-  await inboxCards.nth(0).getByRole('button', { name: 'Night', exact: true }).click();
   await h.shot(p, `flight-times-inbox-review-${label}`);
   await h.dlg(p).getByRole('button', { name: /^Add \d+ to the trip$/ }).click();
   await p.locator('dialog[open]').waitFor({ state: 'detached', timeout: 30000 });
@@ -198,9 +201,10 @@ async function run(browser, label, opts, result) {
         if (!x.card.includes(`Departs 5:35 PM, lands ${weekday} 7:25 AM`)) fail.push(`${key} card: ${x.card}`);
         if (JSON.stringify(x.slots) !== JSON.stringify(x.expectedSlots)) fail.push(`${key} slots: ${x.slots}`);
         if (!x.landsOn.startsWith(weekday)) fail.push(`${key} lands on: ${x.landsOn}`);
-        if (x.landsIn !== 'Morning') fail.push(`${key} lands in: ${x.landsIn}`);
+        if (x.landsIn !== '07:25') fail.push(`${key} lands at: ${x.landsIn}`);
       }
       if (!r.tripStartsFeb4) fail.push('trip did not start Feb 4');
+      if (JSON.stringify(r.reviewFields) !== JSON.stringify(['17:35', 'Fri, Feb 5', '07:25', 0])) fail.push(`review fields: ${r.reviewFields}`);
       if (r.sent !== '200') fail.push(`inbox send: ${r.sent}`);
       if (r.overflow > 0) fail.push(`overflow ${r.overflow}`);
       if (fail.length) result.failure = `${label}: ${fail.join('; ')}`;

@@ -82,6 +82,8 @@ async function startSkiTrip(page, who = 'owner') {
  */
 async function openFold(d, name) {
   const b = d.getByRole('button', { name });
+  // T14: a flight or transfer has no Times fold; its Departs and Lands fields are always shown.
+  if (!(await b.count())) return;
   if ((await b.getAttribute('aria-expanded')) === 'false') await b.click();
 }
 const openCost = (d) => openFold(d, /^Cost/);

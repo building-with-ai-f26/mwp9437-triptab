@@ -45,12 +45,13 @@ async function run(browser, label, opts, result) {
   await h.dlg(p).getByLabel('What').fill('UA 57 Newark to Geneva');
   await h.dlg(p).getByRole('radio', { name: 'Flight' }).click();
   await h.openTimes(h.dlg(p));
-  await h.dlg(p).getByLabel('Departs at (optional)').fill('17:05');
-  await h.dlg(p).getByLabel('Lands at (optional)').fill('07:10');
+  await h.dlg(p).getByLabel('Departs at').fill('17:05');
+  await h.dlg(p).getByLabel('Lands at').fill('07:10');
   await h.dlg(p).getByLabel('Lands on').selectOption('2027-02-06');
+  // T14: with both times typed, the part-of-day choices step aside; the parts come from the times.
   r.partsFollowTimes = [
-    await h.dlg(p).getByRole('radio', { name: 'Evening' }).getAttribute('aria-checked'),
-    await h.dlg(p).getByLabel('Lands in the').inputValue(),
+    String(await h.dlg(p).getByRole('radiogroup', { name: 'Departs in the' }).count()),
+    String(await h.dlg(p).getByRole('radiogroup', { name: 'Lands in the' }).count()),
   ];
   await h.dlg(p).getByLabel('Lands on').scrollIntoViewIfNeeded();
   await h.shot(p, `span-flight-dialog-${label}`);

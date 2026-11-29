@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Check, ExternalLink, MapPin, Wand2 } from "lucide-react";
 import { mapsLink } from "../../lib/maps";
+import { GoogleStars } from "./GoogleStars";
 import { Button, DarkField, Dialog } from "../ui";
 import { planWithAi, type PlanAiResult, type PlanIdea } from "../../lib/api";
 import { dollars, longDay, PART_LABEL, PARTS, tripDays, type DayPart, type Trip } from "../../lib/model";
@@ -165,10 +166,11 @@ export function PlanWithAiDialog({
                   <span className="min-w-0 flex-1">
                     <span className="block font-semibold">{idea.title}</span>
                     {idea.est_cents != null && <span className="block text-xs text-white/80">About {dollars(idea.est_cents)} a person</span>}
+                    <GoogleStars place={idea.google} />
                     {idea.why && <span className="mt-1 block text-xs text-white/85">{idea.why}</span>}
                     {/* T12: the place on Google Maps first; where it was found stays as its source. */}
                     <a
-                      href={mapsLink(idea.title, idea.location)}
+                      href={mapsLink(idea.title, idea.location, idea.google?.maps_uri)}
                       target="_blank"
                       rel="noreferrer"
                       data-testid="maps-link"

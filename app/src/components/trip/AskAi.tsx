@@ -4,6 +4,7 @@ import { Button, DarkField, Dialog } from "../ui";
 import { askAi, clearAskTurns, myAskTurns, saveAskTurn, type AskOption } from "../../lib/api";
 import { dueDayOk, longDay, PART_LABEL, PARTS, tripDays, type DayPart, type Traveler, type Trip } from "../../lib/model";
 import { mapsLink } from "../../lib/maps";
+import { GoogleStars } from "./GoogleStars";
 
 export interface AskPick {
   option: AskOption;
@@ -298,7 +299,8 @@ function OptionCard({
         {o.best_time ? `, ${o.best_time}` : ""}
         {o.needs_reservation ? " · book ahead" : ""}
       </p>
-      <a href={mapsLink(o.title, o.location)} target="_blank" rel="noreferrer" data-testid="maps-link" className="mt-1 flex max-w-full items-center gap-1 text-sm font-semibold text-white underline underline-offset-2">
+      <GoogleStars place={o.google} />
+      <a href={mapsLink(o.title, o.location, o.google?.maps_uri)} target="_blank" rel="noreferrer" data-testid="maps-link" className="mt-1 flex max-w-full items-center gap-1 text-sm font-semibold text-white underline underline-offset-2">
         <MapPin className="size-3.5 shrink-0" />
         <span className="truncate">Open in Google Maps</span>
       </a>
