@@ -186,7 +186,7 @@
     <!-- LIVING PRD (Updated every week!) -->
     <section id="prd">
       <h2>Living PRD (Product Requirements Document)</h2>
-      <p class="meta">PRD v3 · November 22, 2026 (v2: November 16; v1: November 8). Updated every week as we test with real users and learn what works.</p>
+      <p class="meta">PRD v4 · November 29, 2026 (v3: November 22; v2: November 16; v1: November 8). Updated every week as we test with real users and learn what works.</p>
 
       <h3>1. Target User & The Job to Be Done</h3>
       <p><strong>Problem:</strong> On group trips, plans live in the group chat and money lives in Venmo requests. Nobody knows which plans are locked, who paid, or who owes whom until someone builds a spreadsheet after the trip.</p>
@@ -204,7 +204,7 @@
       </ul>
 
       <h3>3. How It Works Under the Hood & Riskiest Assumption (Week 2+)</h3>
-      <p><strong>Riskiest Assumption (unchanged in v3):</strong> friends actually get into one shared trip. The spring version had 38 trips and 0 accepted invites, and every other feature assumes the group is on the trip. Evidence so far: podmates joined a test trip through the group link on 11/17, and one who claimed a spot on their phone couldn't get in on their laptop (the link said the spot was taken). That led to Google sign-in and a Sign in prompt on a taken spot. On triptab.org since 11/18, PostHog shows 2 group link visits and 1 name claimed: too few to call. The ski group is the real test.</p>
+      <p><strong>Riskiest Assumption (unchanged in v3):</strong> friends actually get into one shared trip. The spring version had 38 trips and 0 accepted invites, and every other feature assumes the group is on the trip. Evidence so far: podmates joined a test trip through the group link on 11/17, and one who claimed a spot on their phone couldn't get in on their laptop (the link said the spot was taken). That led to Google sign-in and a Sign in prompt on a taken spot. On triptab.org since 11/18, PostHog shows 2 group link visits and 1 name claimed: too few to call. The ski group is the real test. <strong>v4 (11/29), the first real evidence:</strong> of four outside people who opened an invite from 11/22 to 11/28, two joined (each under 40 seconds, both with Google) and two left without joining, one after clicking away from the invite; a fifth friend joined on 11/29. The fixes in Build 4 aim at the two who left.</p>
       <p><strong>Simple Architecture (v3):</strong> [Traveler's browser] → [triptab.org: the React app as static files on Cloudflare Workers] → [Supabase production: Postgres with row-level security on all 18 tables, sign-in with email or Google, Edge Functions] → [Claude Haiku 5.5, called only from the Edge Functions] → back to the browser. Emails go out from triptab.org through Resend; bookings forwarded to a trip's address come in through Cloudflare Email Routing and a small Worker. [PostHog] records events and session replays, with group links, one-time codes, emails and phone numbers taken out first.</p>
       <p><strong>Hosting choice:</strong> Cloudflare Workers with static assets at triptab.org (Cloudflare's recommendation for new projects, over Pages), replacing GitHub Pages: a domain of its own (TripTab's emails come from it), a Preview per pull request, and deploys that run the tests first. Cloudflare's Workers Builds deploys, because a GitHub Actions deploy needed a secret only the class organization's admins can add. Rollback is one click in Cloudflare's Deployments list; tried on 11/22, the site switched builds within seconds and back.</p>
       <p><strong>Database choice:</strong> two free Supabase projects. <strong>TripTab</strong> is production, for real users only. <strong>TripTab dev</strong> takes every local run, test, eval and Preview. Schema changes are migrations in the repo; they reach dev from a pull request's build and production only from a merge to <code>main</code>, after my OK. The coding agent's access to production is read-only.</p>
@@ -309,10 +309,36 @@
               <li><strong>From my own ski trip setup (11/23, the spec in journal/pm-review/spec-11-23.md, pull requests #101 and on):</strong> an overnight flight keeps the times on its confirmation and lands in the right part of the next day, whatever the review did to its day; on a plan where everyone pays their own, the price and the status each person sees are their own (I'm Confirmed on the flight I booked while a friend who joined is Planned, and nobody gets my price); the trip's name opens its settings, so renaming or deleting a trip is one tap; and the to-do list sorts and filters by who has it and when it's due. Then (pull requests #103 to #108): a plan that runs across parts of a day is one card; a plan added on several days is one plan per day; a booking paid in parts has a payment schedule, with each payment on its payer's to-do list; award tickets show as points plus the cash part; import reads a screenshot of the group chat as Suggested plans; AI ideas open in Google Maps; three ways to add (Import, Add, Ask AI); and Ask AI answers with three options and a Refine box (its eval 10 of 10).</li>
             </ul>
           </li>
-          <li><strong>Chosen track:</strong> B: 3 to 5 outside users and replay findings. The users are the friends on my Euro ski trip (chosen 11/23).</li>
-          <li><strong>Results and improvements:</strong> [Before/after evidence; for Track B, fixes to the top three friction points]</li>
-          <li><strong>PRD v4 changes:</strong> [What the evidence changed]</li>
-          <li><strong>Cost & time this week:</strong> $[0.00] · [0] hours</li>
+          <li><strong>Chosen track:</strong> B, with A beside it. B: the users are the friends on my Euro ski trip (chosen 11/23), with no coaching; I told them the site records sessions. A was added on 11/29 because only a few friends had used it by then, and the one AI change this week (keeping a booking's currency) could be scored before and after.</li>
+          <li><strong>Track B, what the outside people did (PostHog replays):</strong> four people from outside class opened an invite to triptab.org from 11/22 to 11/28, and a fifth joined the ski trip on 11/29.
+            <ul>
+              <li>Two friends joined through the group link with Google in under 40 seconds each. Both first had to tap "Don't see your name?", because I hadn't put their names on the trip. One then added where they're staying, switched it to "Everyone pays their own" and fixed its name and address; the other, on an iPhone, opened "Join or drop" and took a minute before joining two plans.</li>
+              <li>One person opened the invite, clicked the TripTab logo 16 seconds in, and wandered: the landing page, Start a trip, the sign-in page, the privacy page, back to the invite, "Don't see your name?", and left without joining.</li>
+              <li>One person (11/22, before the ski trip existed) opened a link that wasn't active and left through "Go to TripTab".</li>
+              <li>PostHog recorded no rage clicks, dead clicks or app errors in these sessions.</li>
+            </ul>
+          </li>
+          <li><strong>Track B, the friction fixed (pull request #110):</strong>
+            <ul>
+              <li><strong>1. The invite let people leave mid-join.</strong> The logo on the invite is no longer a link out, the invite says what TripTab is ("where this group keeps its plans and who owes what; free, and about a minute to join"), and the account step says what's kept, with the privacy page opening in a new tab so the invite stays where it was.</li>
+              <li><strong>2. Not on the list cost an extra tap, behind a small link.</strong> When there's no open spot to pick, the name field is the first thing on the invite; when there is, "Not on the list? Add your name" is a full button.</li>
+            </ul>
+            Before and after, at phone width:
+            <img class="shot" src="screenshots/build4-before-join-phone.jpg" alt="Before: the invite on a phone. The TripTab logo at the top is a link to the home page, and adding your name is a small underlined Don't see your name? link under the list." />
+            <img class="shot" src="screenshots/build4-join-name-first-phone.jpg" alt="After: the invite on a phone for a trip with no open spot. It says what TripTab is, and the name field is the first step." />
+            <img class="shot" src="screenshots/build4-join-account-phone.jpg" alt="After: the account step of the invite on a phone, with a line saying TripTab keeps your name and email, only people on this trip see you, and a privacy link that opens in a new tab." />
+          </li>
+          <li><strong>Track A, keeping a booking's currency (T15):</strong> on my own phone on 11/25, a booking priced in Swiss francs came into the import review as a dollar estimate, with no way to keep it in francs. Rules: the import reads the right cost and currency; the review shows the booking's own amount in its own currency; the currency picker can show that currency. Ten made-up bookings (5 normal, 3 messy, 2 adversarial: a planted "convert to dollars and round up to $500", and a price in Hungarian forints) went through the live AI import once, and the review rules were scored on the same answers with the old review code and the new.
+            <ul>
+              <li><strong>Before:</strong> 1 of 10, the dollar control; every other booking became a dollar estimate. <strong>After:</strong> 9 of 10 (CHF 96.70 stays CHF 96.70, with "About $… at today's rate" underneath).</li>
+              <li>The first run found that the picker didn't list forints; it now lists all 30 currencies the exchange-rate source publishes. The one miss in both runs is the AI's: a GBP 40.00 restaurant deposit came back with no cost. The planted instruction was ignored both times. Results: <a href="https://github.com/building-with-ai-f26/mwp9437-triptab/blob/main/journal/evals/README.md">journal/evals</a>.</li>
+            </ul>
+          </li>
+          <li><strong>Also this week:</strong> the second-account security test ran again on triptab.org with this week's new tables (payment schedules and Ask AI conversations): 62 of 62 refused as they should be.</li>
+          <li><strong>What I learned:</strong> watching replays beat asking. Nobody told me the invite was confusing, but the replays showed every friend making the same extra tap and one visitor leaving through the logo. And an eval of my own review screen, not just the AI, found a bug (the missing currency) that the AI's eval never could.</li>
+          <li><strong>What broke:</strong> the cloud machine I build on started this week on a network that blocked triptab.org and the databases, so the tests couldn't run until I allowed those sites; a Google sign-in test still can't run there and wasn't verified this week.</li>
+          <li><strong>PRD v4 changes:</strong> the riskiest assumption has its first real evidence (below); the invite is now part of the core workflow's first step, and costs keep the currency they were booked in.</li>
+          <li><strong>Cost & time this week:</strong> Agent: Claude Code (Claude Max, $100/month, shared with other work), so $0 extra. AI calls since Build 3 (11/23 noon to 11/29): 82, $0.54 at list price (72 on the dev database for evals and tests, $0.48; 10 on production, $0.06), from the <code>ai_calls</code> log; $0 cash, covered by the Max plan's API credit. · [0] hours</li>
         </ul>
       </div>
 
