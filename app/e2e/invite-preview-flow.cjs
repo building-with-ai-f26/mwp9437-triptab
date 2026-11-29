@@ -3,6 +3,10 @@
 // (what, when, whether it's confirmed) with how many more there are, and who's coming; no cost,
 // place or note. A trip with no plans yet says so. Needs the join_preview migration (TripTab dev
 // has it). Run with `npm run dev` going.
+// Build 4 (the crew's PostHog sessions): with no open spot to pick, the name field is the first
+// step; the logo isn't a link out of the invite; the invite says what TripTab is; the account step
+// says what's kept, its privacy link opening in a new tab; and "Not on the list? Add your name" is a
+// button once there's a spot to pick.
 const { chromium } = require('playwright');
 const h = require('./helpers.cjs');
 
@@ -22,6 +26,16 @@ async function run(browser, label, opts, result) {
   await f.getByText('Who are you?').waitFor();
   r.invitedBy = (await f.getByTestId('invited-by').innerText()).trim();
   r.empty = (await f.getByTestId('trip-peek').innerText()).replace(/\s+/g, ' ').trim();
+  r.nameFirst = await f.getByLabel('Your name').isVisible();
+  r.noHomeLink = (await f.getByRole('link', { name: 'TripTab home' }).count()) === 0;
+  r.whatIs = (await f.getByTestId('what-is-triptab').innerText()).trim();
+  await h.shot(f, `build4-join-name-first-${label}`);
+  await f.getByLabel('Your name').fill('Sam');
+  await f.getByRole('button', { name: 'Next' }).click();
+  const note = f.getByTestId('join-data-note');
+  r.dataNote = (await note.innerText()).replace(/\s+/g, ' ').trim();
+  r.privacyNewTab = (await note.getByRole('link').getAttribute('target')) === '_blank';
+  await h.shot(f, `build4-join-account-${label}`);
 
   // The owner adds Julia and four plans, one with a cost and a place.
   await people(o).getByRole('button', { name: 'Add', exact: true }).click();
@@ -43,6 +57,7 @@ async function run(browser, label, opts, result) {
   r.coming = (await f.getByTestId('whos-coming').innerText()).replace(/\s+/g, ' ').trim();
   r.noMoney = !/\$|40/.test(await peek.innerText());
   r.names = await f.getByRole('list').last().getByRole('button').allInnerTexts();
+  r.addButton = await f.getByRole('button', { name: 'Not on the list? Add your name' }).isVisible();
   r.overflow = await h.overflowX(f);
   await h.shot(f, `invite-preview-${label}`);
 }
@@ -57,7 +72,8 @@ async function run(browser, label, opts, result) {
       const ok = /^Mike invited you to$/i.test(r.invitedBy) && /No plans yet/.test(r.empty) && r.plans.length === 3 &&
         /^Flight JFK to Geneva Fri, Feb 5 · Morning · Planned$/.test(r.plans[0]) && /^Fondue at La Caleche Fri, Feb 5 · Evening · Planned$/.test(r.plans[1]) &&
         /^Ski school Sat, Feb 6 · Morning · Suggested$/.test(r.plans[2]) && r.more === 1 && /Who's coming\s*Mike is in, 1 more invited/i.test(r.coming) &&
-        r.noMoney && r.overflow <= 0;
+        r.noMoney && r.overflow <= 0 && r.nameFirst && r.noHomeLink && /plans and who owes what/.test(r.whatIs) &&
+        /only people on this trip see you/.test(r.dataNote) && r.privacyNewTab && r.addButton;
       if (!ok) result.failure = `${label}: a check failed`;
     }
   } catch (e) {

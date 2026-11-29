@@ -1,7 +1,7 @@
 // A joined spot asks you to sign in (the 11/17 pod test: a podmate who joined on her phone found
 // her name "taken" on her laptop). Vic joins on a phone; then, on a laptop and signed out, the
 // same link offers "Joined · Sign in" on Vic's name, and signing in opens the trip. Typing a joined
-// name under "Don't see your name?" leads to the same sign-in. Signed in as someone else, Vic's
+// name under "Not on the list? Add your name" leads to the same sign-in. Signed in as someone else, Vic's
 // spot stays shut. Screens at 390 (phone) and 1280 (desktop). Run with `npm run dev` going.
 const { chromium } = require('playwright');
 const h = require('./helpers.cjs');
@@ -57,7 +57,7 @@ const h = require('./helpers.cjs');
     const pCtx = await h.context(browser, h.PHONE);
     const p = h.watch(await pCtx.newPage(), 'typed-name-phone');
     await p.goto(groupUrl);
-    await p.getByRole('button', { name: "Don't see your name?" }).click();
+    if (await p.getByRole('button', { name: /Add your name/ }).count()) await p.getByRole('button', { name: /Add your name/ }).click();
     await p.getByLabel('Your name').first().fill('  vic ');
     await p.getByRole('button', { name: 'Next' }).click();
     await p.getByText('already joined this trip').waitFor();

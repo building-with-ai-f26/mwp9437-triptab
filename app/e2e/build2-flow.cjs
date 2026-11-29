@@ -181,7 +181,7 @@ async function addPlan(page, day, slot, f) {
   await j.getByText('Who are you?').waitFor();
   await j.waitForTimeout(500);
   await shot(j, 'join-pick-desktop');
-  await j.getByRole('button', { name: "Don't see your name?" }).click();
+  if (await j.getByRole('button', { name: /Add your name/ }).count()) await j.getByRole('button', { name: /Add your name/ }).click();
   await j.getByLabel('Your name').first().fill('Jules');
   await j.getByRole('button', { name: 'Next' }).click();
   await signUp(j, 'Jules', 'jules');

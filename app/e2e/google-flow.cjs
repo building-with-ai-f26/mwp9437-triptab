@@ -71,7 +71,7 @@ const catchAuthorize = (page) =>
     await googleOn(pCtx);
     const p = h.watch(await pCtx.newPage(), 'google-phone');
     await p.goto(groupUrl);
-    await p.getByRole('button', { name: "Don't see your name?" }).click();
+    if (await p.getByRole('button', { name: /Add your name/ }).count()) await p.getByRole('button', { name: /Add your name/ }).click();
     await p.getByLabel('Your name').first().fill('Jo Ann');
     await p.getByRole('button', { name: 'Next' }).click();
     await p.getByRole('button', { name: 'Continue with Google' }).waitFor();
