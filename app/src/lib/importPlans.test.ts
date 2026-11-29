@@ -1,3 +1,4 @@
+import { CURRENCIES } from "./rates";
 import { describe, expect, it } from "vitest";
 import {
   atEstimate,
@@ -364,5 +365,13 @@ describe("a same-day landing time sets the landing part (T1 review)", () => {
   it("tapping Night on an 11:00 to 14:15 card still lands in the Day", () => {
     const d = { ...toDraft(proposal({ day: "2027-02-10", part: null, depart_time: "11:00", arrive_time: "14:15" }), trip, []), end_part: "night" as const };
     expect(draftPlacement(d, trip)).toMatchObject({ part: "morning", end_part: "day", end_time: "14:15" });
+  });
+});
+
+describe("the currency picker's list (T15)", () => {
+  it("offers every currency the rate source publishes, the four most met first", () => {
+    expect(CURRENCIES.slice(0, 4)).toEqual(["USD", "EUR", "CHF", "GBP"]);
+    for (const c of ["HUF", "THB", "CZK", "ISK"]) expect(CURRENCIES).toContain(c);
+    expect(new Set(CURRENCIES).size).toBe(CURRENCIES.length);
   });
 });

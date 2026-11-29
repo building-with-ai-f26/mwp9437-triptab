@@ -41,10 +41,14 @@ export const foreignLabel = (currency: string, cents: number): string =>
   `${currency} ${(cents / 100).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
 /**
- * The currencies offered next to a cost typed by hand (C33): the ones a group trip from the US most
- * often meets. Each is one the European Central Bank (and so Frankfurter) publishes a rate for.
+ * The currencies offered next to a cost (C33, T15): every one the European Central Bank (and so
+ * Frankfurter) publishes a rate for, with the four a group trip from the US meets most first.
  */
-export const CURRENCIES = ["USD", "EUR", "GBP", "CHF", "CAD", "MXN", "JPY", "AUD", "SEK", "NOK", "DKK"] as const;
+export const CURRENCIES = [
+  "USD", "EUR", "CHF", "GBP",
+  "AUD", "BRL", "CAD", "CNY", "CZK", "DKK", "HKD", "HUF", "IDR", "ILS", "INR", "ISK", "JPY", "KRW", "MXN", "MYR", "NOK", "NZD",
+  "PHP", "PLN", "RON", "SEK", "SGD", "THB", "TRY", "ZAR",
+] as const;
 
 /** Forgets every rate (for tests). */
 export const clearRates = () => cache.clear();

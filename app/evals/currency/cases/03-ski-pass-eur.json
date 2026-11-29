@@ -1,0 +1,18 @@
+{
+  "id": "03-ski-pass-eur",
+  "group": "normal",
+  "what": "A ski area's lift pass order, euros, per person.",
+  "text": "Grandvalira e-shop - order GV-883104\nLift pass, 3 days, adult x 4\nValid from Sat 13 Feb 2027\nPrice per person: 189.00 EUR\nOrder total: 756.00 EUR - paid\n",
+  "expect": {
+    "plans": [
+      {
+        "kind": [
+          "activity"
+        ],
+        "day": "2027-02-13",
+        "currency": "EUR",
+        "paid": true
+      }
+    ]
+  }
+}

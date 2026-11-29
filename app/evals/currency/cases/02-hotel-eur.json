@@ -1,0 +1,20 @@
+{
+  "id": "02-hotel-eur",
+  "group": "normal",
+  "what": "A city hotel paid in euros.",
+  "text": "Hotel Arc del Mar, Barcelona - reservation confirmed\nConfirmation 55120874\nCheck-in Fri 12 Feb 2027, check-out Sat 13 Feb 2027\nOne double room, 1 night\nTotal charged: EUR 184.00 (paid)\nAddress: Carrer de Ribes 41, 08013 Barcelona\n",
+  "expect": {
+    "plans": [
+      {
+        "kind": [
+          "stay"
+        ],
+        "day": "2027-02-12",
+        "end_day": "2027-02-13",
+        "cost_cents": 18400,
+        "currency": "EUR",
+        "paid": true
+      }
+    ]
+  }
+}
