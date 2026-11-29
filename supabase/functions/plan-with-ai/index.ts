@@ -10,6 +10,7 @@
 // request text itself is never logged or stored.
 import Anthropic from "npm:@anthropic-ai/sdk@^1.9.0";
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { withGoogle } from "../_shared/places.ts";
 import {
   capDecision, checkSuggestions, costUsd, EFFORT, emptySlots, MAX_REQUEST_CHARS, MAX_SEARCHES, MAX_TOKENS, MODEL, nyDayStart,
   readCap, SUGGEST_TOOL, SYSTEM_PROMPT, tastesLine, TIMEOUT_MS, type PlanRow, type TasteCounts, type Usage,
@@ -178,8 +179,12 @@ Deno.serve(async (req) => {
     return fail(422, "no_plans", "The AI couldn't come up with ideas for that. Try saying what the group would like, or add plans by hand.");
   }
   const { data: row } = await log(checked.suggestions.length ? "ok" : "no_plans", usage, ms, checked.suggestions.length);
+  // T13: Google's stars for each idea, within the 32-a-day cap; none when there's no match or no key.
+  const starred = await withGoogle(admin, checked.suggestions, {
+    key: Deno.env.get("GOOGLE_PLACES_KEY") ?? "", since: nyDayStart(), feature: "plan", tripId, userId: user.id, testRun,
+  });
   return json({
-    suggestions: checked.suggestions,
+    suggestions: starred,
     note: checked.note,
     dropped: checked.dropped,
     call_id: row?.id ?? null,

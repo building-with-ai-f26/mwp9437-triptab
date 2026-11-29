@@ -132,7 +132,7 @@ describe("the cost log", () => {
     expect(res.status).toBe(200);
     const body = (await res.json()) as { exists: Record<string, unknown> };
     expect(Object.keys(body)).toEqual(["exists"]);
-    expect(Object.keys(body.exists).sort()).toEqual(["AI_DAILY_CAP_USD", "ANTHROPIC_API_KEY"]);
+    expect(Object.keys(body.exists).sort()).toEqual(["AI_DAILY_CAP_USD", "ANTHROPIC_API_KEY", "GOOGLE_PLACES_KEY"]);
     for (const v of Object.values(body.exists)) expect(typeof v).toBe("boolean");
     console.log("Secrets that exist, by name:", JSON.stringify(body.exists));
   });

@@ -5,6 +5,7 @@
  */
 import { addDays, canExtendTo, defaultPayMode, dollars, longDay, nightsBetween, PARTS, partOfEndTime, type DayPart, type Item, type ItemKind, type ItemStatus, type PayMode, type Trip } from "./model";
 import { toUsdCents, type UsdRate } from "./rates";
+import { travelPlacement } from "./travelTimes";
 
 /** A proposed plan, as the Edge Function returns it (supabase/functions/import-bookings/rules.ts). */
 export interface Proposal {
@@ -65,6 +66,11 @@ export interface Draft {
   /** The last part of the day it runs through, when the Owner picks several (11/19); null for one. */
   end_part: DayPart | null;
   end_day: string;
+  /** T14: a flight's or other travel's times as on the card ("" for not known), and how many days
+   * after departure it lands. Moving the departure day moves the landing with it. */
+  start_time: string;
+  end_time: string;
+  arrive_after: number;
   /** The amount as typed, in `currency`; empty for no cost. */
   cost: string;
   /** The cost's currency (T15): the booking's own, so CHF 128.40 stays CHF 128.40. USD by default. */
@@ -217,6 +223,11 @@ export function toDraft(p: Proposal, trip: Pick<Trip, "start_date" | "end_date">
     part,
     end_part: sameDayEnd,
     end_day,
+    start_time: travels(p.kind) ? (p.depart_time ?? "") : "",
+    // A rental car's return day isn't an arrival: only a transfer with an arrival time runs on.
+    end_time: travels(p.kind) ? (p.arrive_time ?? "") : "",
+    arrive_after:
+      travels(p.kind) && p.day && p.end_day && p.end_day > p.day && !(p.kind === "transport" && !p.arrive_time) ? nightsBetween(p.day, p.end_day) : 0,
     // T15: the price as the booking shows it, in its own currency; the dollars are worked out on review.
     cost: p.cost_cents != null ? String(p.cost_cents / 100) : "",
     currency,
@@ -258,27 +269,21 @@ export interface DraftPlacement {
  */
 export function draftPlacement(d: Draft, trip: Pick<Trip, "start_date" | "end_date">): DraftPlacement {
   if (d.kind === "stay") return { day: d.day, part: "night", end_day: d.end_day || null, end_part: null, start_time: null, end_time: null };
+  // T14: travel is placed by its departure and landing, as edited on the card.
+  if (travels(d.kind)) {
+    return travelPlacement(
+      { day: d.day, part: d.part, startTime: d.start_time, arriveAfter: d.arrive_after, endTime: d.end_time, endPart: d.end_part },
+      addDays(trip.end_date, 1),
+    );
+  }
+  // Anything else keeps the booking's last day (moved with the first) and the parts picked, and no times.
   const p = d.source;
-  const travel = travels(d.kind);
   const shift = p.day && d.day ? nightsBetween(p.day, d.day) : 0;
-  // The booking's last day (a flight's arrival, an activity's last day), moved with the departure.
   let end_day: string | null = p.end_day && p.day && p.end_day > p.day ? addDays(p.end_day, shift) : null;
-  // A rental car's return day isn't an arrival: only a transfer with an arrival time runs on.
-  if (d.kind === "transport" && !p.arrive_time) end_day = null;
-  const limit = travel ? addDays(trip.end_date, 1) : trip.end_date;
-  const overnightBooking = end_day != null;
-  if (end_day && end_day > limit) end_day = null;
-  const start_time = travel ? p.depart_time : null;
-  // An overnight arrival that no longer fits the trip keeps no landing time: it would read as the same day.
-  const end_time = travel && !(overnightBooking && !end_day) ? p.arrive_time : null;
-  let end_part: DayPart | null;
-  if (travel && end_day) end_part = end_time ? partOfEndTime(end_time) : null;
-  // A same-day landing time sets its part too; the card's picks count only when there's no time.
-  else if (travel) end_part = end_time ? partOfEndTime(end_time) : d.end_part;
-  else end_part = d.end_part;
-  // On one day, an end part at or before the start part is no span at all.
+  if (end_day && end_day > trip.end_date) end_day = null;
+  let end_part = d.end_part;
   if (end_part && !end_day && PARTS.indexOf(end_part) <= PARTS.indexOf(d.part)) end_part = null;
-  return { day: d.day, part: d.part, end_day, end_part, start_time, end_time };
+  return { day: d.day, part: d.part, end_day, end_part, start_time: null, end_time: null };
 }
 
 /** The cost a draft carries, in cents, or null when it has none (or it isn't a number). */

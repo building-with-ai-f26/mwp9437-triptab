@@ -13,7 +13,9 @@ const idea = (over) => ({ kind: 'meal', title: '', day: '2027-02-06', part: 'eve
 const CANNED = {
   suggestions: [
     idea({ title: 'Dinner at Le Monchu', location: 'Chamonix', why: 'Savoyard classics with room for a group.', source_url: 'https://example.com/chamonix-fondue' }),
-    idea({ kind: 'activity', title: 'Montenvers train to the Mer de Glace', day: '2027-02-07', part: 'day', est_cents: 4500, why: 'A big day out for the non-skiers.', source_url: 'https://example.com/montenvers' }),
+    idea({ kind: 'activity', title: 'Montenvers train to the Mer de Glace', day: '2027-02-07', part: 'day', est_cents: 4500, why: 'A big day out for the non-skiers.', source_url: 'https://example.com/montenvers',
+      // T13: a canned Places match (made up): stars on the card, and Google's own link for the place.
+      google: { place_id: 'made-up-place', rating: 4.6, rating_count: 812, maps_uri: 'https://maps.google.com/?cid=123' } }),
     idea({ kind: 'activity', title: 'Bunkers del Carmel at sunset', day: '2027-02-12', part: 'evening', why: 'Free views over Barcelona.', source_url: 'https://example.com/bunkers' }),
   ],
   note: null,
@@ -59,9 +61,12 @@ async function run(browser, label, opts, result) {
   r.mapsFirst = await cards.evaluateAll((els) =>
     els.every((el) => {
       const links = [...el.querySelectorAll('a')];
-      return links.length === 2 && links[0].href.startsWith('https://www.google.com/maps/search/?api=1&query=') && /Found on/.test(links[1].innerText);
+      return links.length === 2 && /^https:\/\/(www\.google\.com\/maps\/search\/\?api=1&query=|maps\.google\.com\/\?cid=123$)/.test(links[0].href) && /Found on/.test(links[1].innerText);
     }),
   );
+  // T13: stars only where Google matched, with Google named; that card's Maps link is the exact place.
+  r.stars = (await cards.getByTestId('google-stars').allInnerTexts()).map((t) => t.replace(/\s+/g, ' ').trim());
+  r.exactLink = await cards.nth(1).getByTestId('maps-link').getAttribute('href');
   // The AI cost is logged but never shown to people (Mike's 11/19 review).
   r.costShown = await h.dlg(p).getByTestId('plan-ai-cost').count();
   await h.shot(p, `${SHOTS}-review-${label}`);
@@ -113,7 +118,7 @@ async function run(browser, label, opts, result) {
     for (const [label, r] of Object.entries(result)) {
       if (label === 'errors') continue;
       const ok =
-        r.choices.join('|') === 'Import|Add|Ask AI' && r.choicesOverflow <= 0 && r.mapsFirst && /^https:\/\/www\.google\.com\/maps\/search\/\?api=1&query=/.test(r.planLink ?? '') && r.ideas === 3 && r.addedAsSuggested === 2 && r.uncheckedLeftOut && r.untickedHidesPickers &&
+        r.choices.join('|') === 'Import|Add|Ask AI' && r.choicesOverflow <= 0 && r.mapsFirst && /^https:\/\/(www\.google\.com\/maps\/search\/\?api=1&query=|maps\.google\.com\/\?cid=123$)/.test(r.planLink ?? '') && JSON.stringify(r.stars) === JSON.stringify(['4.6 (812) on Google Maps']) && r.exactLink === 'https://maps.google.com/?cid=123' && r.ideas === 3 && r.addedAsSuggested === 2 && r.uncheckedLeftOut && r.untickedHidesPickers &&
         /^ai idea, kept by you$/i.test(r.suggestedBy) && r.movedPlaced && r.overflow <= 0 && r.costShown === 0;
       if (!ok) result.failure = `${label}: a check failed`;
     }

@@ -9,7 +9,8 @@ const cors = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
-const NAMES = ["ANTHROPIC_API_KEY", "AI_DAILY_CAP_USD"];
+// GOOGLE_PLACES_KEY: T13's star ratings (11/29).
+const NAMES = ["ANTHROPIC_API_KEY", "AI_DAILY_CAP_USD", "GOOGLE_PLACES_KEY"];
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...cors, "Content-Type": "application/json" } });
 
