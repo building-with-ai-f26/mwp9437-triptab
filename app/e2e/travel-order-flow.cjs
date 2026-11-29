@@ -42,7 +42,7 @@ async function run(browser, label, opts, result) {
   await h.dlg(p).getByTestId('proposal').first().waitFor();
   // The first flight leaves the day before the trip starts: add that day, as Mike would.
   await h.dlg(p).getByRole('button', { name: /Add Thu, Feb 4 to the trip/ }).click();
-  await p.waitForFunction(() => [...document.querySelectorAll('[data-testid="proposal"] select[aria-label="Date"]')].some((s) => s.value === '2027-02-04'));
+  await p.waitForFunction(() => [...document.querySelectorAll('[data-testid="proposal"] select[aria-label="Departs on"]')].some((s) => s.value === '2027-02-04'));
   await h.dlg(p).getByRole('button', { name: /^Add 5 to the trip$/ }).click();
   await p.locator('dialog[open]').waitFor({ state: 'detached', timeout: 30000 });
   await p.getByRole('tab', { name: /Itinerary/ }).first().click();
