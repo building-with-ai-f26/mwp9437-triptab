@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { ChevronDown, CircleDollarSign, ExternalLink, FileUp, Sparkles, Trash2 } from "lucide-react";
+import { ChevronRight, CircleDollarSign, Clock, ExternalLink, FileUp, Sparkles, Trash2 } from "lucide-react";
 import { Button, DarkField, Dialog, Segmented } from "../ui";
 import {
   addDays,
@@ -733,20 +733,15 @@ function ItemForm({
             </DarkField>
           )}
 
-          <div className="mb-3 rounded-2xl border border-white/15 bg-white/5">
-            <button
-              type="button"
-              aria-expanded={timesOpen}
-              aria-controls="plan-times"
-              onClick={() => setTimesOpen((o) => !o)}
-              className="flex min-h-12 w-full items-center justify-between gap-3 px-3 py-2 text-left"
-            >
-              <span className="min-w-0">
-                <span className="label-luxury block text-white/80">{travel ? "Times, or arriving another day" : "Times, or more days"}</span>
-                <span className="block truncate text-sm text-white">{timesSummary}</span>
-              </span>
-              <ChevronDown className={`size-5 shrink-0 text-white/70 transition-transform ${timesOpen ? "rotate-180" : ""}`} />
-            </button>
+          <div className="mb-3 rounded-2xl bg-white/[0.07]">
+            <FoldHeader
+              id="plan-times"
+              open={timesOpen}
+              onToggle={() => setTimesOpen((o) => !o)}
+              icon={<Clock className="size-4" />}
+              title={travel ? "Times, or arriving another day" : "Times, or more days"}
+              summary={timesSummary}
+            />
             {timesOpen && (
             <div id="plan-times" className="border-t border-white/10 px-3 pt-3">
           {travel ? (
@@ -980,26 +975,21 @@ function ItemForm({
 
       {goingExtras}
 
-      <div className="mb-3 rounded-2xl border border-white/15 bg-white/5">
-        <button
-          type="button"
-          aria-expanded={costOpen}
-          aria-controls="plan-cost"
-          onClick={() => setCostOpen((o) => !o)}
-          className="flex min-h-12 w-full items-center justify-between gap-3 px-3 py-2 text-left"
-        >
-          <span className="min-w-0">
-            <span className="label-luxury block text-white/80">{it ? "Cost and who pays" : "Cost"}</span>
-            <span className="block truncate text-sm text-white">
-              {it
-                ? it.status === "confirmed" && hasCost
-                  ? "Confirmed and paid"
-                  : `${PAY_MODE_LABEL[it.pay_mode]} · ${costSummary}`
-                : `${costSummary}${!paidNow ? ` · ${PAY_MODE_LABEL[payMode]}` : ""}`}
-            </span>
-          </span>
-          <ChevronDown className={`size-5 shrink-0 text-white/70 transition-transform ${costOpen ? "rotate-180" : ""}`} />
-        </button>
+      <div className="mb-3 rounded-2xl bg-white/[0.07]">
+        <FoldHeader
+          id="plan-cost"
+          open={costOpen}
+          onToggle={() => setCostOpen((o) => !o)}
+          icon={<CircleDollarSign className="size-4" />}
+          title={it ? "Cost and who pays" : "Cost"}
+          summary={
+            it
+              ? it.status === "confirmed" && hasCost
+                ? "Confirmed and paid"
+                : `${PAY_MODE_LABEL[it.pay_mode]} · ${costSummary}`
+              : `${costSummary}${!paidNow ? ` · ${PAY_MODE_LABEL[payMode]}` : ""}`
+          }
+        />
         {costOpen && (
           <div id="plan-cost" className="border-t border-white/10 px-3 pt-3">
           {costExtras && <div className="mb-3">{costExtras}</div>}
@@ -1236,5 +1226,28 @@ function ItemForm({
         </div>
       </div>
     </form>
+  );
+}
+
+/**
+ * The header of a folded section in the plan dialog (Mike's 11/29 review: the old header, a boxed
+ * small-caps label with a down chevron, read as a dropdown menu). A section title with an icon, what's
+ * inside in one line, and a Show / Hide pill whose arrow turns, so it reads as more of the form.
+ */
+function FoldHeader({ id, open, onToggle, icon, title, summary }: { id: string; open: boolean; onToggle: () => void; icon: ReactNode; title: string; summary: string }) {
+  return (
+    <button type="button" aria-expanded={open} aria-controls={id} onClick={onToggle} className="flex min-h-14 w-full items-center gap-3 rounded-2xl px-3 py-2 text-left hover:bg-white/5">
+      <span aria-hidden className="grid size-8 shrink-0 place-items-center rounded-full bg-white/10 text-white">
+        {icon}
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block text-sm font-semibold text-white">{title}</span>
+        <span className="block truncate text-sm text-white/75">{summary}</span>
+      </span>
+      <span aria-hidden className="inline-flex min-h-8 shrink-0 items-center gap-1 rounded-full border border-white/25 px-3 text-xs font-medium text-white">
+        {open ? "Hide" : "Show"}
+        <ChevronRight className={`size-3.5 transition-transform ${open ? "rotate-90" : ""}`} />
+      </span>
+    </button>
   );
 }

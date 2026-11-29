@@ -97,6 +97,19 @@ export function PlanPanel({
 
   const showCost = section !== "going";
   const showGoing = section !== "cost";
+  const calendarButton = (
+    <Button
+      size="sm"
+      variant="light"
+      onClick={() => {
+        // The status you see (T2), as on the card.
+        downloadIcs(`${item.title}.ics`, icsForItems({ name: tripName }, [{ ...item, status: statusFor(item, meId, itemPeople, ownMarks) }]));
+        track("calendar downloaded", { scope: "plan", kind: item.kind });
+      }}
+    >
+      <CalendarPlus /> Add to calendar
+    </Button>
+  );
   return (
     <div className={section === "cost" ? "space-y-3" : "mb-4 space-y-3 border-b border-white/10 pb-4"}>
       {showCost && (
@@ -301,13 +314,17 @@ export function PlanPanel({
           {flight ? "On this flight" : "Who's in"} ({going.length} of {travelers.length})
         </p>
         {billed ? (
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+          <div className="space-y-2">
             <p className="text-sm text-white/80">{going.length ? going.map((t) => t.name).join(", ") : "Nobody yet"}</p>
-            {canEdit && (
-              <Button size="sm" variant="light" onClick={onConfirm}>
-                <Pencil /> Change who's in
-              </Button>
-            )}
+            {/* Side by side, not stacked (Mike's 11/29 review). */}
+            <div className="flex flex-wrap gap-2" data-testid="going-buttons">
+              {canEdit && (
+                <Button size="sm" variant="light" onClick={onConfirm}>
+                  <Pencil /> Change who's in
+                </Button>
+              )}
+              {calendarButton}
+            </div>
           </div>
         ) : canEdit ? (
           <div className="flex flex-wrap gap-1.5">
@@ -334,19 +351,7 @@ export function PlanPanel({
         )}
       </div>
       )}
-      {showGoing && (
-      <Button
-        size="sm"
-        variant="light"
-        onClick={() => {
-          // The status you see (T2), as on the card.
-          downloadIcs(`${item.title}.ics`, icsForItems({ name: tripName }, [{ ...item, status: statusFor(item, meId, itemPeople, ownMarks) }]));
-          track("calendar downloaded", { scope: "plan", kind: item.kind });
-        }}
-      >
-        <CalendarPlus /> Add to calendar
-      </Button>
-      )}
+      {showGoing && !billed && <div>{calendarButton}</div>}
       {error && (
         <p role="alert" className="rounded-xl bg-red-500/15 px-3 py-2 text-sm text-red-200">
           {error}
