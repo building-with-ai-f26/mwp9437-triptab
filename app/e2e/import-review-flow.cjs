@@ -80,11 +80,11 @@ async function run(browser, label, opts, result) {
   const cards = d.getByTestId('proposal');
   r.cards = await cards.count();
 
-  // UA 956 fills in the plan already on the trip (C25); the chalet comes converted (C28).
+  // UA 956 fills in the plan already on the trip (C25); the chalet stays in euros, its dollars underneath (C28, T15).
   r.merge = (await cards.nth(0).getByTestId('merge-note').innerText()).trim();
   r.mergeTicked = await cards.nth(0).getByLabel('Keep this one').isChecked();
-  await cards.nth(2).getByText(/About \$7635\.30 at today's rate/).waitFor();
-  r.chaletCost = await cards.nth(2).getByLabel('Cost', { exact: true }).inputValue();
+  await cards.nth(2).getByText(/About \$7,635\.30 at today's rate/).waitFor();
+  r.chaletCost = `${await cards.nth(2).getByLabel('Currency', { exact: true }).inputValue()} ${await cards.nth(2).getByLabel('Cost', { exact: true }).inputValue()}`;
 
   // The round trip's one fare goes on the first flight (C26).
   const fare = d.getByTestId('one-fare');
@@ -144,7 +144,7 @@ async function run(browser, label, opts, result) {
     for (const [label, r] of Object.entries(result)) {
       const ok =
         r.attached.join('|').includes('Pasted screenshot 3.png') && r.attached.length === 3 && r.pastedText === '' && r.afterRemove === 2 &&
-        r.calls === 2 && r.cards === 3 && /Updates "UA 956 Newark to Geneva"/.test(r.merge) && r.mergeTicked && r.chaletCost === '7635.30' &&
+        r.calls === 2 && r.cards === 3 && /Updates "UA 956 Newark to Geneva"/.test(r.merge) && r.mergeTicked && r.chaletCost === 'EUR 6947.5' &&
         r.farePrefill === '992.39' && r.ua956Cost === '992.39' && /Its fare is on "UA 956 Newark to Geneva"/.test(r.fareOn) && r.fareGone &&
         r.ua956Count === 1 && r.ua956Paid && r.ua957Confirmed && r.chaletPaid && /One fare for the round trip/.test(r.ua956Notes) &&
         /Departs 17:05/.test(r.ua956Notes) && /Leave it empty/.test(r.laterHint) && r.lessonsConfirmed &&

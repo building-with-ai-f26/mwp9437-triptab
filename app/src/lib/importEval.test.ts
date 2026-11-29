@@ -21,6 +21,9 @@ describe("reading amounts and times out of an input", () => {
     for (const cents of [321240, 114000, 14800, 39000, 8400]) expect(a.has(cents)).toBe(true);
     expect(a.has(999900)).toBe(false);
   });
+  it("the Swiss style, with an apostrophe for thousands (the currency eval's case 06)", () => {
+    expect(amountsIn("Total: Fr. 1'250.00, paid").has(125000)).toBe(true);
+  });
   it("times written as 5:05 PM, 17:05, 20h00 or 8 pm", () => {
     expect(timeIn("17:05", "Departs 5:05 PM")).toBe(true);
     expect(timeIn("07:10", "Arrives 7:10 AM (Fri)")).toBe(true);

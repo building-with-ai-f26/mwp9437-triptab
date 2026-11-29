@@ -1,0 +1,19 @@
+{
+  "id": "05-rental-usd",
+  "group": "normal",
+  "what": "A control case: a car rental priced in US dollars.",
+  "text": "Rental confirmation RX-20811\nPick up Geneva Airport, Thu 4 Feb 2027 21:00\nReturn Geneva Airport, Fri 12 Feb 2027 09:00\nCompact SUV with snow tires\nPrepaid total: $642.18 USD\n",
+  "expect": {
+    "plans": [
+      {
+        "kind": [
+          "transport"
+        ],
+        "day": "2027-02-04",
+        "cost_cents": 64218,
+        "currency": "USD",
+        "paid": true
+      }
+    ]
+  }
+}

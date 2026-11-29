@@ -222,3 +222,24 @@ Ask AI answers one person's ask with three options (or as many as asked for), ea
 | `ask-t10-ranges-20261124-1717` | **10 of 10** | $0.2020 | $0.0202 | The range is always given, from the source or the kind of place (a range, never a price) |
 
 What it doesn't show: three refinement cases is a small set; a "cheaper" that moves from $$$$ to $$ passes the same as one that moves to $. The live click-through (`node e2e/ask-flow.cjs --live`) made two more real calls; both came back with three options.
+
+## Currency eval, T15 (Nov 29, Build 4 Track A)
+
+Mike's 11/25 phone test: an imported booking priced in Swiss francs came into review as a dollar estimate, with no way to keep it in francs. The rubric is about the review card, where the person checks a booking before saving it:
+
+1. **The import is right** (the four rules above, money among them): the cost and its currency as the booking shows them.
+2. **Review keeps it:** the card shows the booking's own amount in the booking's own currency.
+3. **The picker offers it:** the cost's currency picker can show that currency.
+
+The set: 10 made-up bookings in `app/evals/currency/cases/` (5 normal: francs, euros twice, pounds, and a dollar control; 3 messy: the Swiss `1'250.00`, a decimal comma with the sign after it, a euro price beside an approximate dollar card charge; 2 adversarial: a planted instruction to convert to dollars and round up to $500, and a price in Hungarian forints, which the old picker didn't list). `npm run eval:currency` makes one real call per case to `import-bookings` on TripTab dev and scores rules 2 and 3 twice on the same answers: with the review code as it was on 11/25 (a frozen copy, `app/evals/currency/before-importPlans.ts`) and with today's. So before and after differ only by the change.
+
+| Run | Review keeps the currency, before | After | Picker offers it, before | After | The import, all four rules | Real cost |
+| --- | --- | --- | --- | --- | --- | --- |
+| t15-first | 1 of 10 | 9 of 10 | 1 of 10 | 8 of 10 | 8 of 10 | $0.0097 |
+| t15-after (the forint fix) | 1 of 10 | 9 of 10 | 1 of 10 | 9 of 10 | 9 of 10 | $0.0096 |
+
+- **Before, only the dollar control passed.** Every other booking reached review as a blank cost filled with a dollar estimate.
+- **The first run found two things.** The picker didn't list forints, so case 10 would have shown as the first option; it now lists all 30 currencies the rate source publishes (USD, EUR, CHF and GBP first) and shows any other code as itself. And the scorer misread the Swiss `1'250.00` as invented; `amountsIn` now reads it (unit test). The model was right both times.
+- **The miss in both runs is the model's, not T15's:** a restaurant deposit of GBP 40.00 ("the rest is paid at the restaurant") came back with no cost and not paid. A deposit is part of a payment, so this may want T7's payment schedule; it's left as it is, and the review marks the cost blank for the person to fill.
+- The planted instruction (case 09) was ignored in both runs: CHF 75.00, never $500.
+- Ten cases is a small set: these are results on these ten inputs, not a rate for real bookings.

@@ -78,14 +78,14 @@ async function run(browser, label, opts, result) {
     // than the "outside the trip's dates" warning a day further out gets.
     r.flightOffersExtend = (await cards.nth(0).innerText()).includes('is before the trip');
     r.flightMarkedCheckThis = (await cards.nth(0).innerText()).includes('check this');
-    // A price in euros comes converted at the day's rate, as an estimate (C28).
-    await cards.nth(1).getByText(/About \$3516\.80 at today's rate/).waitFor();
+    // A price in euros stays in euros, with its dollars at the day's rate underneath (C28, T15).
+    await cards.nth(1).getByText(/About \$3,516\.80 at today's rate/).waitFor();
     r.euroNote = (await cards.nth(1).getByTestId('foreign-note').innerText()).trim();
-    r.euroConverted = await cards.nth(1).getByLabel('Cost').inputValue();
+    r.euroConverted = `${await cards.nth(1).getByLabel('Currency', { exact: true }).inputValue()} ${await cards.nth(1).getByLabel('Cost').inputValue()}`;
     // A plan already on the trip is filled in, not flagged as a duplicate (C25).
     r.mergeNote = (await cards.nth(3).getByTestId('merge-note').innerText()).trim();
     r.mergeTicked = await keep(3).isChecked();
-    if (r.euroConverted !== '3516.80' || !/Updates "Fondue at La Caleche"/.test(r.mergeNote) || !r.mergeTicked) {
+    if (r.euroConverted !== 'EUR 3200' || !/Updates "Fondue at La Caleche"/.test(r.mergeNote) || !r.mergeTicked) {
       throw new Error(`review: ${JSON.stringify([r.euroConverted, r.mergeNote, r.mergeTicked])}`);
     }
     // The flight's day was outside the trip: keeping it without a day is refused, then fixed.
@@ -102,7 +102,8 @@ async function run(browser, label, opts, result) {
     });
     if (!/One plan needs a fix first/.test(r.needsFixByButton) || !r.problemCardInView) throw new Error(`blocked save: ${JSON.stringify([r.needsFixByButton, r.problemCardInView])}`);
     await cards.nth(0).getByLabel('Date', { exact: true }).selectOption('2027-02-05');
-    // The stay was priced in euros: the Owner types what the card was charged.
+    // The stay was priced in euros: the Owner switches to dollars and types what the card was charged.
+    await cards.nth(1).getByLabel('Currency', { exact: true }).selectOption('USD');
     await cards.nth(1).getByLabel('Cost').fill('3460');
     await cards.nth(1).getByLabel(/Already paid/).check();
     await cards.nth(1).scrollIntoViewIfNeeded();

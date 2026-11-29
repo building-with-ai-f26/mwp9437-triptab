@@ -31,7 +31,7 @@ import {
   type Trip,
 } from "../../lib/model";
 import { parseDollars, toCents } from "../../lib/money";
-import { foreignLabel, toUsdCents } from "../../lib/rates";
+import { foreignLabel, toUsdCents, withoutPricedLine } from "../../lib/rates";
 import { CurrencySelect } from "./Currency";
 import { useUsdRate } from "../../lib/useUsdRate";
 import type { ItemInput } from "../../lib/api";
@@ -254,7 +254,8 @@ function ItemForm({
   const typed = estimate.trim() === "" ? null : parseDollars(estimate);
   const typedEst = typed == null || Number.isNaN(typed) ? null : toCents(typed);
   // An estimate in another currency is kept in dollars at today's rate, the amount as written in its notes.
-  const estForeign = !it && estCurrency !== "USD" && typedEst != null ? { currency: estCurrency, cents: typedEst } : null;
+  // T15: on an existing plan too; changing the currency re-converts what's typed at today's rate.
+  const estForeign = estCurrency !== "USD" && typedEst != null ? { currency: estCurrency, cents: typedEst } : null;
   const estCents = estForeign ? (estRate ? toUsdCents(estForeign.cents, estRate.rate) : null) : typedEst;
   const isStay = kind === "stay";
   const travel = kind === "flight" || kind === "transport";
@@ -309,7 +310,8 @@ function ItemForm({
     link: linked.value,
     notes:
       [
-        notes.trim(),
+        // A re-converted estimate replaces the line an earlier conversion left, rather than stacking another.
+        estForeign ? withoutPricedLine(notes) : notes.trim(),
         estForeign && estRate && estCents != null && !paidNow
           ? `Priced ${foreignLabel(estForeign.currency, estForeign.cents)}: about ${dollars(estCents)} at ${estRate.rate} (European Central Bank, ${estRate.date}).`
           : "",
@@ -1073,11 +1075,11 @@ function ItemForm({
                   onChange={(e) => setEstimate(e.target.value)}
                   placeholder={estCurrency !== "USD" ? estCurrency : "$"}
                 />
-                {!it && <CurrencySelect value={estCurrency} onChange={setEstCurrency} label="Estimate currency" />}
+                <CurrencySelect value={estCurrency} onChange={setEstCurrency} label="Estimate currency" />
               </span>
               {estForeign && estRate && estCents != null && (
                 <span className="mt-1 block text-xs text-white/70" data-testid="fx-est-about">
-                  About {dollars(estCents)} at today's rate; the {estForeign.currency} amount goes in the notes.
+                  {it ? "Re-converted: about" : "About"} {dollars(estCents)} at today's rate; the {estForeign.currency} amount goes in the notes.
                 </span>
               )}
             </DarkField>

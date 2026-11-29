@@ -1,0 +1,19 @@
+{
+  "id": "06-swiss-thousands",
+  "group": "messy",
+  "what": "Swiss number style: an apostrophe for thousands and 'Fr.' for francs.",
+  "text": "Heli-ski Verbier day - booking received\nDate: Tuesday 9 Feb 2027\nGroup of 4, guide and lunch included\nTotal: Fr. 1'250.00, paid by bank transfer\n",
+  "expect": {
+    "plans": [
+      {
+        "kind": [
+          "activity"
+        ],
+        "day": "2027-02-09",
+        "cost_cents": 125000,
+        "currency": "CHF",
+        "paid": true
+      }
+    ]
+  }
+}

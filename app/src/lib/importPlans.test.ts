@@ -1,6 +1,9 @@
+import { CURRENCIES, withoutPricedLine } from "./rates";
 import { describe, expect, it } from "vitest";
 import {
   atEstimate,
+  draftForeign,
+  draftUsdCents,
   costToCome,
   draftCents,
   draftPlacement,
@@ -108,13 +111,17 @@ describe("a proposal becomes a draft to review", () => {
     expect(d.extendTo).toBe("2027-02-04");
     expect(draftProblems({ ...d, keep: true }, trip)).toContain("Pick a day inside the trip.");
   });
-  it("a price in another currency is kept as found, for the review to convert at the day's rate (C28)", () => {
+  it("a price in another currency stays in that currency, waiting for today's rate (C28, T15)", () => {
     const d = toDraft(proposal({ kind: "stay", title: "Chalet", end_day: "2027-02-12", cost_cents: 320000, currency: "EUR", paid: true, who_pays: "split" }), trip, []);
-    expect(d.cost).toBe("");
+    expect(d.cost).toBe("3200");
+    expect(d.currency).toBe("EUR");
     expect(d.paid).toBe(true);
-    expect(d.foreign).toEqual({ currency: "EUR", cents: 320000 });
     expect(d.converted).toBeNull();
-    expect(draftProblems(d, trip)).toEqual([]);
+    expect(draftUsdCents(d)).toBeNull();
+    expect(draftProblems(d, trip).join(" ")).toContain("Getting today's rate for EUR");
+    const rated = { ...d, converted: { currency: "EUR", rate: 1.1, date: "2026-11-29" } };
+    expect(draftUsdCents(rated)).toBe(352000);
+    expect(draftProblems(rated, trip)).toEqual([]);
   });
   it("a price with no currency is kept but flagged, never assumed silently", () => {
     const d = toDraft(proposal({ cost_cents: 6400, currency: null, unsure: ["cost"] }), trip, []);
@@ -263,15 +270,29 @@ describe("a round trip's one fare (C26: two plans and one expense)", () => {
   });
 });
 
-describe("a foreign price's estimate (C28)", () => {
-  const d = { foreign: { currency: "EUR", cents: 694750 }, converted: { rate: 1.099, date: "2026-11-20" }, cost: "7635.30" };
-  it("is pending while the cost is the converted estimate", () => {
+describe("a cost in another currency (C28, T15)", () => {
+  // Mike's 11/25 test: an easyJet fare of CHF 128.40 (made-up rate).
+  const d = { cost: "128.40", currency: "CHF", converted: { currency: "CHF", rate: 1.1938, date: "2026-11-25" } };
+  it("keeps CHF 128.40 as typed, with its dollars at the rate", () => {
+    expect(draftForeign(d)).toEqual({ currency: "CHF", cents: 12840 });
+    expect(draftUsdCents(d)).toBe(15328);
     expect(atEstimate(d)).toBe(true);
   });
-  it("isn't once the real charge is typed over it, or with no rate", () => {
-    expect(atEstimate({ ...d, cost: "7702.18" })).toBe(false);
-    expect(atEstimate({ ...d, converted: null })).toBe(false);
-    expect(atEstimate({ ...d, foreign: null })).toBe(false);
+  it("re-converts when the currency changes, and waits for the new rate", () => {
+    const eur = { ...d, currency: "EUR" };
+    expect(draftUsdCents(eur)).toBeNull();
+    expect(atEstimate(eur)).toBe(false);
+    expect(draftUsdCents({ ...eur, converted: { currency: "EUR", rate: 1.05, date: "2026-11-25" } })).toBe(13482);
+  });
+  it("in dollars, is the real charge: no estimate and no rate needed", () => {
+    const usd = { ...d, currency: "USD", cost: "153.90", converted: null };
+    expect(draftForeign(usd)).toBeNull();
+    expect(draftUsdCents(usd)).toBe(15390);
+    expect(atEstimate(usd)).toBe(false);
+  });
+  it("with no cost, is neither", () => {
+    expect(draftUsdCents({ ...d, cost: "" })).toBeNull();
+    expect(atEstimate({ ...d, cost: "" })).toBe(false);
   });
 });
 
@@ -344,5 +365,21 @@ describe("a same-day landing time sets the landing part (T1 review)", () => {
   it("tapping Night on an 11:00 to 14:15 card still lands in the Day", () => {
     const d = { ...toDraft(proposal({ day: "2027-02-10", part: null, depart_time: "11:00", arrive_time: "14:15" }), trip, []), end_part: "night" as const };
     expect(draftPlacement(d, trip)).toMatchObject({ part: "morning", end_part: "day", end_time: "14:15" });
+  });
+});
+
+describe("the currency picker's list (T15)", () => {
+  it("offers every currency the rate source publishes, the four most met first", () => {
+    expect(CURRENCIES.slice(0, 4)).toEqual(["USD", "EUR", "CHF", "GBP"]);
+    for (const c of ["HUF", "THB", "CZK", "ISK"]) expect(CURRENCIES).toContain(c);
+    expect(new Set(CURRENCIES).size).toBe(CURRENCIES.length);
+  });
+});
+
+describe("re-converting an estimate (T15)", () => {
+  it("drops the old Priced line and keeps the rest of the notes", () => {
+    const notes = "Book the window seats\nPriced EUR 300.00: about $329.70 at 1.099 (European Central Bank, 2026-11-20).";
+    expect(withoutPricedLine(notes)).toBe("Book the window seats");
+    expect(withoutPricedLine("Priced at the door")).toBe("Priced at the door");
   });
 });

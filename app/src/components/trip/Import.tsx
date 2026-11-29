@@ -2,9 +2,10 @@ import { useEffect, useRef, useState, type ClipboardEvent, type ReactNode } from
 import { AlertTriangle, CalendarPlus, Check, ChevronDown, ExternalLink, FileUp, Info, Plane, Sparkles, X } from "lucide-react";
 import { Button, DarkField, Dialog } from "../ui";
 import { importBookings } from "../../lib/api";
-import { atEstimate, costToCome, draftProblems, mergedTitle, noteTotalCents, oneFare, sharedFareLegs, toDraft, type Draft, type ImportResult } from "../../lib/importPlans";
-import { foreignLabel, toUsdCents, usdRate } from "../../lib/rates";
-import { addDays, cleanLink, KIND_LABEL, longDay, PART_LABEL, PARTS, PAY_MODE_LABEL, togglePart, tripDays, widenTrip, type Item, type ItemKind, type PayMode, type Trip } from "../../lib/model";
+import { costToCome, draftCents, draftForeign, draftProblems, draftUsdCents, mergedTitle, noteTotalCents, oneFare, sharedFareLegs, toDraft, type Draft, type ImportResult } from "../../lib/importPlans";
+import { foreignLabel, usdRate } from "../../lib/rates";
+import { CurrencySelect } from "./Currency";
+import { addDays, cleanLink, dollars, KIND_LABEL, longDay, PART_LABEL, PARTS, PAY_MODE_LABEL, togglePart, tripDays, widenTrip, type Item, type ItemKind, type PayMode, type Trip } from "../../lib/model";
 
 const KINDS: ItemKind[] = ["activity", "meal", "transport", "flight", "stay"];
 const FILE_TYPES = ["application/pdf", "image/png", "image/jpeg", "image/webp", "image/gif"];
@@ -165,29 +166,25 @@ export function ImportDialog({
     addFiles(images.map((f, i) => (f.name && f.name !== "image.png" ? f : new File([f], `Pasted screenshot ${files.length + i + 1}.png`, { type: f.type }))));
   };
 
-  // A price in another currency is turned into dollars at the day's rate (C28): the cost fills in,
-  // marked pending until whoever paid checks the card charge. If the rate can't be had, the cost
-  // stays empty: paid, it's added with the amount to come.
-  const converting = drafts.some((d) => d.foreign && !d.converted && d.cost.trim() === "");
+  // A cost in another currency keeps its currency (T15); today's rate is looked up for the dollar
+  // estimate under it, again whenever the currency is changed (C28).
+  const rateKey = drafts.map((d) => (d.currency !== "USD" && d.converted?.currency !== d.currency ? d.currency : "")).join(",");
   useEffect(() => {
-    if (!converting) return;
     let live = true;
     drafts.forEach((d, i) => {
-      if (!d.foreign || d.converted || d.cost.trim() !== "") return;
-      const { currency, cents } = d.foreign;
+      if (d.currency === "USD" || d.converted?.currency === d.currency) return;
+      const currency = d.currency;
       usdRate(currency).then((rate) => {
         if (!live || !rate) return;
-        setDrafts((all) =>
-          all.map((x, k) => (k === i && !x.converted && x.cost.trim() === "" ? { ...x, cost: (toUsdCents(cents, rate.rate) / 100).toFixed(2), converted: rate } : x)),
-        );
+        setDrafts((all) => all.map((x, k) => (k === i && x.currency === currency ? { ...x, converted: { ...rate, currency } } : x)));
       });
     });
     return () => {
       live = false;
     };
-    // Runs when a review with foreign prices opens; each draft is converted once.
+    // Runs when a draft's currency needs a rate it doesn't have yet.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [converting, result]);
+  }, [rateKey]);
 
   // One tap adds the day to the trip; every proposal that now fits is re-read against the longer
   // trip and ticked, keeping what the Owner already typed.
@@ -202,7 +199,7 @@ export function ImportDialog({
         all.map((d) => {
           if (!d.extendTo || d.extendTo < longer.start_date || d.extendTo > longer.end_date) return d;
           const fresh = toDraft(d.source, longer, items);
-          return { ...fresh, keep: true, title: d.title, cost: d.cost, perPerson: d.perPerson, payMode: d.payMode, paid: d.paid, location: d.location, link: d.link, notes: d.notes, converted: d.converted, fareOn: d.fareOn };
+          return { ...fresh, keep: true, title: d.title, cost: d.cost, currency: d.currency, perPerson: d.perPerson, payMode: d.payMode, paid: d.paid, location: d.location, link: d.link, notes: d.notes, converted: d.converted, fareOn: d.fareOn };
         }),
       );
     } catch (e) {
@@ -399,21 +396,6 @@ export function ImportDialog({
                       </span>
                     </p>
                   )}
-                  {d.foreign && (
-                    <p className="mb-2 flex gap-2 rounded-xl bg-amber-400/15 px-3 py-2 text-xs text-amber-100" data-testid="foreign-note">
-                      <AlertTriangle className="mt-0.5 size-3.5 shrink-0" />
-                      <span>
-                        Priced in {foreignLabel(d.foreign.currency, d.foreign.cents)}.{" "}
-                        {d.converted && atEstimate(d)
-                          ? `About $${d.cost} at today's rate (${d.converted.rate} from the European Central Bank). It's an estimate until ${d.paid ? "you check what your card was charged: that goes on your To do list" : "it's paid"}.`
-                          : d.converted || d.cost.trim() !== ""
-                            ? "The dollar amount below is what you typed: it's kept as the real charge."
-                            : converting
-                            ? "Looking up today's rate..."
-                            : "Couldn't get today's rate: type the dollar amount, or leave it and add it later."}
-                      </span>
-                    </p>
-                  )}
                   {d.fareOn != null && (
                     <p className="mb-2 flex gap-2 rounded-xl bg-sky-400/15 px-3 py-2 text-xs text-sky-100" data-testid="fare-on-note">
                       <Plane className="mt-0.5 size-3.5 shrink-0" />
@@ -546,7 +528,7 @@ export function ImportDialog({
                   {(() => {
                     const open = costOpen[i] ?? (d.cost !== "" || d.paid || d.unsure.includes("cost") || d.source.cost_cents != null);
                     const summary = d.cost
-                      ? `$${d.cost}${d.perPerson ? " per person" : ""} · ${PAY_MODE_LABEL[d.payMode]}${d.paid ? " · paid" : ""}`
+                      ? `${d.currency === "USD" ? "$" + d.cost : foreignLabel(d.currency, draftCents(d) ?? 0)}${d.perPerson ? " per person" : ""} · ${PAY_MODE_LABEL[d.payMode]}${d.paid ? " · paid" : ""}`
                       : `No cost yet · ${PAY_MODE_LABEL[d.payMode]}`;
                     return (
                       <div className="mb-2 rounded-xl border border-white/15 bg-white/5">
@@ -570,8 +552,21 @@ export function ImportDialog({
                                 {d.perPerson ? " (per person)" : ""}
                                 {flag("cost")}
                               </span>
-                              <input className="field-dark" inputMode="decimal" value={d.cost} onChange={(e) => patch(i, { cost: e.target.value })} placeholder="$" aria-label="Cost" />
+                              <span className="flex gap-2">
+                                <input className="field-dark min-w-0 flex-1" inputMode="decimal" value={d.cost} onChange={(e) => patch(i, { cost: e.target.value })} placeholder={d.currency === "USD" ? "$" : d.currency} aria-label="Cost" />
+                                <CurrencySelect value={d.currency} onChange={(currency) => patch(i, { currency })} />
+                              </span>
                             </label>
+                            {draftForeign(d) && (
+                              <p className="-mt-1 mb-2 text-xs text-white/70" data-testid="foreign-note">
+                                {(() => {
+                                  const usd = draftUsdCents(d);
+                                  return usd != null && d.converted
+                                    ? `About ${dollars(usd)} at today's rate (${d.converted.rate} from the European Central Bank). It's an estimate until ${d.paid ? "you check what your card was charged: that goes on your To do list" : "it's paid"}.`
+                                    : `Looking up today's rate for ${d.currency}...`;
+                                })()}
+                              </p>
+                            )}
                             <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                               <label className="mb-2 block">
                                 <span className="label-luxury mb-1 block text-white/80">Who pays{flag("who_pays")}</span>

@@ -61,6 +61,10 @@ export default function Join() {
           // Back from Google after picking a name here: that tap was the answer. An invite's own
           // link (?as= with no go) still asks once, since whoever opens it may not be that person.
           if (params.get("go") === "1") setGoNow(true);
+          // Build 4 (the crew's sessions): every friend who joined had to tap "Don't see your name?"
+          // first. With no open spot to pick, the name field is the first step.
+          // Signed in, the one-tap "Join as ..." is the step instead.
+          if (!as && !user && !p.people.some((x) => !x.claimed)) setAdding(true);
           // Signed in already, and your account's name is on the list: offer it, one tap to join.
           const mine = !as && !typed && user && !p.my_traveler_id ? p.people.find((x) => !x.claimed && sameName(x.name, nameOf(user))) : undefined;
           if (mine) setPick((cur) => cur ?? { travelerId: mine.id, name: mine.name });
@@ -231,15 +235,16 @@ export default function Join() {
                   </Button>
                 </form>
               ) : (
-                <button
+                <Button
+                  variant="light"
+                  className="w-full"
                   onClick={() => {
                     setAdding(true);
                     setNewName(nameOf(user));
                   }}
-                  className="inline-flex items-center gap-1.5 text-sm font-semibold text-white underline-offset-4 hover:underline"
                 >
-                  <UserPlus className="size-4" /> Don't see your name?
-                </button>
+                  <UserPlus /> Not on the list? Add your name
+                </Button>
               )}
               {error && (
                 <p role="alert" className="mt-3 rounded-xl bg-red-500/15 px-3 py-2 text-sm text-red-100">
@@ -277,6 +282,12 @@ export default function Join() {
                   setGoNow(true);
                 }}
               />
+              <p className="mt-4 text-center text-xs text-white/75" data-testid="join-data-note">
+                TripTab keeps your name and email, and only people on this trip see you on it.{" "}
+                <a href="/privacy" target="_blank" rel="noreferrer" className="font-semibold text-white underline underline-offset-4">
+                  How TripTab uses your data
+                </a>
+              </p>
             </>
           )}
         </>
@@ -371,9 +382,12 @@ function TripHeading({ preview }: { preview: JoinPreview }) {
         {preview.invited_by ? `${preview.invited_by} invited you to` : "You're invited to"}
       </p>
       <h1 className="mb-1 font-display text-3xl font-bold italic leading-tight text-white">{preview.name}</h1>
-      <p className="mb-5 text-sm text-white/70">
+      <p className="mb-2 text-sm text-white/70">
         {dateRange(preview.start_date, preview.end_date)}
         {preview.stops.length ? ` · ${preview.stops.join(", ")}` : ""}
+      </p>
+      <p className="mb-5 text-sm text-white/85" data-testid="what-is-triptab">
+        TripTab is where this group keeps its plans and who owes what. Free, and about a minute to join.
       </p>
     </>
   );
@@ -384,7 +398,7 @@ function Frame({ photo, children }: { photo: string; children: ReactNode }) {
     <div className="relative flex min-h-dvh flex-col">
       <PhotoFrame src={photo} tone="landing" />
       <header className="relative z-10 px-4 py-4 sm:px-6 sm:py-5">
-        <Brand light />
+        <Brand light home={false} />
       </header>
       <main className="relative z-10 flex flex-1 items-start justify-center px-4 pb-10 pt-2 sm:items-center">
         <div className="glass-card-readable w-full max-w-md rounded-3xl p-6">{children}</div>

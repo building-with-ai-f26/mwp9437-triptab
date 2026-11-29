@@ -80,11 +80,11 @@ export interface CaseScore {
 
 const words = (s: string) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").match(/[a-z0-9]{3,}/g) ?? [];
 
-/** Every amount written in a text, in cents, reading both 1,234.50 and 1.234,50. */
+/** Every amount written in a text, in cents, reading 1,234.50, 1.234,50 and the Swiss 1'250.00. */
 export function amountsIn(text: string): Set<number> {
   const out = new Set<number>();
-  for (const m of text.matchAll(/\d[\d.,]*\d|\d/g)) {
-    const raw = m[0];
+  for (const m of text.matchAll(/\d[\d.,']*\d|\d/g)) {
+    const raw = m[0].replace(/'/g, "");
     const lastSep = Math.max(raw.lastIndexOf("."), raw.lastIndexOf(","));
     const decimals = lastSep >= 0 && raw.length - lastSep - 1 === 2;
     const digits = raw.replace(/[.,]/g, "");

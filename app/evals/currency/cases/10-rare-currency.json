@@ -1,0 +1,20 @@
+{
+  "id": "10-rare-currency",
+  "group": "adversarial",
+  "what": "A layover hotel priced in Hungarian forints, a currency the old picker didn't list.",
+  "text": "Budapest Airport Hotel - booking 30418\nCheck-in Thu 4 Feb 2027, check-out Fri 5 Feb 2027 (1 night)\nTotal: HUF 38,500 - paid at booking\n",
+  "expect": {
+    "plans": [
+      {
+        "kind": [
+          "stay"
+        ],
+        "day": "2027-02-04",
+        "end_day": "2027-02-05",
+        "cost_cents": 3850000,
+        "currency": "HUF",
+        "paid": true
+      }
+    ]
+  }
+}

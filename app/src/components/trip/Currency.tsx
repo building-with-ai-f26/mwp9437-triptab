@@ -8,7 +8,8 @@ import { CURRENCIES } from "../../lib/rates";
 export function CurrencySelect({ value, onChange, label = "Currency" }: { value: string; onChange: (c: string) => void; label?: string }) {
   return (
     <select className="field-dark w-24" aria-label={label} value={value} onChange={(e) => onChange(e.target.value)}>
-      {CURRENCIES.map((c) => (
+      {/* A code read from a booking that isn't in the list still shows as itself, never as USD. */}
+      {[...CURRENCIES, ...((CURRENCIES as readonly string[]).includes(value) ? [] : [value])].map((c) => (
         <option key={c} value={c}>
           {c}
         </option>

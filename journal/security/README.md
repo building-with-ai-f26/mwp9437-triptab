@@ -175,3 +175,19 @@ account's own "confirm your email" flag stayed pending, so the reminder would ha
 someone Google had already vouched for. The reminder now stops once a sign-in provider has vouched
 for the same address (`app/src/lib/signIn.ts`, unit tests beside it).
 
+
+## C67: the second-account test with T7 and T10's tables (11/29)
+
+Mike's C67 (yes, 11/29). Since 11/22 the test also covers `plan_payments` (T7) and `ask_turns`
+(T10): Account B reads and lists both and gets nothing of A's, and A seeds an `ask_turns` row first
+so the refusal is tested on a real row. It ran on triptab.org against production on 11/29:
+**62 of 62** (`2026-11-29-rls-proof-production.json`, `docs/screenshots/rls-refused-*`), and A's
+and B's trips were deleted by the test. The five refused functions answer 500 with their own
+refusal message, as on 11/22. The other errors in the file are PostHog, which the test blocks on
+purpose, and hosts this cloud machine's network doesn't allow.
+
+Its two labeled accounts, `delivered+triptab-rls-g6qve-a@resend.dev` and
+`delivered+triptab-rls-g6qve-b@resend.dev`, were deleted the same day at Mike's ask, from the
+Supabase dashboard's SQL editor in his signed-in browser (production is read-only for the agent's
+connector): both users and their 4 `account_events` rows, matched by id and email. They had no
+trips or traveler rows left. A read-only check afterward found no `triptab-rls` account.

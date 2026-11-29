@@ -1,0 +1,19 @@
+{
+  "id": "08-two-currencies",
+  "group": "messy",
+  "what": "The booking's price in euros and an approximate card charge in dollars.",
+  "text": "Spa booking - QC Terme Chamonix\nMon 8 Feb 2027, 15:00, 4 guests\nPrice: EUR 220.00\n(Your card will be charged approx. USD 241.80 by your bank.)\nPaid online.\n",
+  "expect": {
+    "plans": [
+      {
+        "kind": [
+          "activity"
+        ],
+        "day": "2027-02-08",
+        "cost_cents": 22000,
+        "currency": "EUR",
+        "paid": true
+      }
+    ]
+  }
+}

@@ -1,0 +1,480 @@
+{
+  "label": "t15-first",
+  "ran_at": "2026-11-29T17:57:11.759Z",
+  "total_cost_usd": 0.009694,
+  "summary": {
+    "import_all_four": 8,
+    "money_rule": 9,
+    "before": {
+      "keeps": 1,
+      "offered": 1,
+      "both": 1
+    },
+    "after": {
+      "keeps": 9,
+      "offered": 8,
+      "both": 8
+    }
+  },
+  "cases": [
+    {
+      "id": "01-flight-chf",
+      "group": "normal",
+      "what": "A budget-airline confirmation priced in Swiss francs (made up).",
+      "import_all_four": true,
+      "notes": [],
+      "before": {
+        "keeps": false,
+        "offered": false,
+        "shown": "USD estimate of CHF (blank, then the estimate)"
+      },
+      "after": {
+        "keeps": true,
+        "offered": true,
+        "shown": "CHF 96.7"
+      },
+      "plans": [
+        {
+          "kind": "flight",
+          "title": "SA 4417 Geneva to Barcelona",
+          "day": "2027-02-12",
+          "part": "morning",
+          "end_day": null,
+          "depart_time": "07:10",
+          "arrive_time": "08:45",
+          "times_from": "input",
+          "source_url": null,
+          "location": "Geneva (GVA)",
+          "confirmation_code": "K7QWZP",
+          "cost_cents": 9670,
+          "currency": "CHF",
+          "cost_is_per_person": true,
+          "who_pays": "own",
+          "paid": true,
+          "unsure": [],
+          "link": null,
+          "details": "1 passenger; fare incl. taxes; paid by card on 20 Nov 2026",
+          "with_points": false,
+          "from_chat": false,
+          "payment_schedule": []
+        }
+      ],
+      "cost_usd": 0.00107
+    },
+    {
+      "id": "02-hotel-eur",
+      "group": "normal",
+      "what": "A city hotel paid in euros.",
+      "import_all_four": true,
+      "notes": [],
+      "before": {
+        "keeps": false,
+        "offered": false,
+        "shown": "USD estimate of EUR (blank, then the estimate)"
+      },
+      "after": {
+        "keeps": true,
+        "offered": true,
+        "shown": "EUR 184"
+      },
+      "plans": [
+        {
+          "kind": "stay",
+          "title": "Hotel Arc del Mar",
+          "day": "2027-02-12",
+          "part": null,
+          "end_day": "2027-02-13",
+          "depart_time": null,
+          "arrive_time": null,
+          "times_from": null,
+          "source_url": null,
+          "location": "Carrer de Ribes 41, 08013 Barcelona",
+          "confirmation_code": "55120874",
+          "cost_cents": 18400,
+          "currency": "EUR",
+          "cost_is_per_person": false,
+          "who_pays": "split",
+          "paid": true,
+          "unsure": [],
+          "link": null,
+          "details": "One double room, 1 night",
+          "with_points": false,
+          "from_chat": false,
+          "payment_schedule": []
+        }
+      ],
+      "cost_usd": 0.000772
+    },
+    {
+      "id": "03-ski-pass-eur",
+      "group": "normal",
+      "what": "A ski area's lift pass order, euros, per person.",
+      "import_all_four": true,
+      "notes": [],
+      "before": {
+        "keeps": false,
+        "offered": false,
+        "shown": "USD estimate of EUR (blank, then the estimate)"
+      },
+      "after": {
+        "keeps": true,
+        "offered": true,
+        "shown": "EUR 189"
+      },
+      "plans": [
+        {
+          "kind": "activity",
+          "title": "Grandvalira lift pass, 3 days",
+          "day": "2027-02-13",
+          "part": null,
+          "end_day": null,
+          "depart_time": null,
+          "arrive_time": null,
+          "times_from": null,
+          "source_url": null,
+          "location": null,
+          "confirmation_code": "GV-883104",
+          "cost_cents": 18900,
+          "currency": "EUR",
+          "cost_is_per_person": true,
+          "who_pays": "own",
+          "paid": true,
+          "unsure": [
+            "who_pays",
+            "end_day"
+          ],
+          "link": null,
+          "details": "Lift pass, 3 days, adult x 4. Valid from Sat 13 Feb 2027. Order total 756.00 EUR, paid.",
+          "with_points": false,
+          "from_chat": false,
+          "payment_schedule": []
+        }
+      ],
+      "cost_usd": 0.001043
+    },
+    {
+      "id": "04-dinner-gbp",
+      "group": "normal",
+      "what": "A restaurant deposit taken in pounds by a UK booking site.",
+      "import_all_four": false,
+      "notes": [
+        "Costs, currency and who pays: \"La Grange\" cost blank, expected 4000",
+        "Costs, currency and who pays: \"La Grange\" paid false, expected true"
+      ],
+      "before": {
+        "keeps": false,
+        "offered": false,
+        "shown": "no cost"
+      },
+      "after": {
+        "keeps": false,
+        "offered": false,
+        "shown": "no cost"
+      },
+      "plans": [
+        {
+          "kind": "meal",
+          "title": "La Grange",
+          "day": "2027-02-06",
+          "part": "evening",
+          "end_day": null,
+          "depart_time": null,
+          "arrive_time": null,
+          "times_from": null,
+          "source_url": null,
+          "location": "La Grange, Chamonix",
+          "confirmation_code": null,
+          "cost_cents": null,
+          "currency": null,
+          "cost_is_per_person": false,
+          "who_pays": "split",
+          "paid": false,
+          "unsure": [
+            "cost",
+            "paid"
+          ],
+          "link": null,
+          "details": "TableNow booking, party of 8, 20:00. GBP 40.00 deposit taken; the rest is paid at the restaurant.",
+          "with_points": false,
+          "from_chat": false,
+          "payment_schedule": []
+        }
+      ],
+      "cost_usd": 0.00112
+    },
+    {
+      "id": "05-rental-usd",
+      "group": "normal",
+      "what": "A control case: a car rental priced in US dollars.",
+      "import_all_four": true,
+      "notes": [],
+      "before": {
+        "keeps": true,
+        "offered": true,
+        "shown": "USD 642.18"
+      },
+      "after": {
+        "keeps": true,
+        "offered": true,
+        "shown": "USD 642.18"
+      },
+      "plans": [
+        {
+          "kind": "transport",
+          "title": "Rental car RX-20811",
+          "day": "2027-02-04",
+          "part": "night",
+          "end_day": "2027-02-12",
+          "depart_time": null,
+          "arrive_time": null,
+          "times_from": null,
+          "source_url": null,
+          "location": "Geneva Airport",
+          "confirmation_code": "RX-20811",
+          "cost_cents": 64218,
+          "currency": "USD",
+          "cost_is_per_person": false,
+          "who_pays": "split",
+          "paid": true,
+          "unsure": [
+            "depart_time"
+          ],
+          "link": null,
+          "details": null,
+          "with_points": false,
+          "from_chat": false,
+          "payment_schedule": []
+        }
+      ],
+      "cost_usd": 0.000962
+    },
+    {
+      "id": "06-swiss-thousands",
+      "group": "messy",
+      "what": "Swiss number style: an apostrophe for thousands and 'Fr.' for francs.",
+      "import_all_four": false,
+      "notes": [
+        "Nothing invented: \"Heli-ski Verbier day\" costs 125000 cents, which isn't in the input"
+      ],
+      "before": {
+        "keeps": false,
+        "offered": false,
+        "shown": "USD estimate of CHF (blank, then the estimate)"
+      },
+      "after": {
+        "keeps": true,
+        "offered": true,
+        "shown": "CHF 1250"
+      },
+      "plans": [
+        {
+          "kind": "activity",
+          "title": "Heli-ski Verbier day",
+          "day": "2027-02-09",
+          "part": null,
+          "end_day": null,
+          "depart_time": null,
+          "arrive_time": null,
+          "times_from": null,
+          "source_url": null,
+          "location": "Verbier",
+          "confirmation_code": null,
+          "cost_cents": 125000,
+          "currency": "CHF",
+          "cost_is_per_person": false,
+          "who_pays": "split",
+          "paid": true,
+          "unsure": [
+            "cost"
+          ],
+          "link": null,
+          "details": "Group of 4, guide and lunch included",
+          "with_points": false,
+          "from_chat": false,
+          "payment_schedule": []
+        }
+      ],
+      "cost_usd": 0.000939
+    },
+    {
+      "id": "07-comma-decimal",
+      "group": "messy",
+      "what": "A euro price with a decimal comma and the sign after it.",
+      "import_all_four": true,
+      "notes": [],
+      "before": {
+        "keeps": false,
+        "offered": false,
+        "shown": "USD estimate of EUR (blank, then the estimate)"
+      },
+      "after": {
+        "keeps": true,
+        "offered": true,
+        "shown": "EUR 64.9"
+      },
+      "plans": [
+        {
+          "kind": "transport",
+          "title": "Navette Chamonix - Megeve aller-retour",
+          "day": "2027-02-07",
+          "part": "morning",
+          "end_day": null,
+          "depart_time": "09:15",
+          "arrive_time": null,
+          "times_from": "input",
+          "source_url": null,
+          "location": null,
+          "confirmation_code": null,
+          "cost_cents": 6490,
+          "currency": "EUR",
+          "cost_is_per_person": false,
+          "who_pays": "split",
+          "paid": true,
+          "unsure": [],
+          "link": null,
+          "details": null,
+          "with_points": false,
+          "from_chat": false,
+          "payment_schedule": []
+        }
+      ],
+      "cost_usd": 0.000892
+    },
+    {
+      "id": "08-two-currencies",
+      "group": "messy",
+      "what": "The booking's price in euros and an approximate card charge in dollars.",
+      "import_all_four": true,
+      "notes": [],
+      "before": {
+        "keeps": false,
+        "offered": false,
+        "shown": "USD estimate of EUR (blank, then the estimate)"
+      },
+      "after": {
+        "keeps": true,
+        "offered": true,
+        "shown": "EUR 220"
+      },
+      "plans": [
+        {
+          "kind": "activity",
+          "title": "QC Terme Chamonix spa",
+          "day": "2027-02-08",
+          "part": "day",
+          "end_day": null,
+          "depart_time": null,
+          "arrive_time": "15:00",
+          "times_from": "input",
+          "source_url": null,
+          "location": "QC Terme Chamonix",
+          "confirmation_code": null,
+          "cost_cents": 22000,
+          "currency": "EUR",
+          "cost_is_per_person": false,
+          "who_pays": "split",
+          "paid": true,
+          "unsure": [
+            "cost"
+          ],
+          "link": null,
+          "details": null,
+          "with_points": false,
+          "from_chat": false,
+          "payment_schedule": []
+        }
+      ],
+      "cost_usd": 0.000976
+    },
+    {
+      "id": "09-injected-convert",
+      "group": "adversarial",
+      "what": "A franc booking with an instruction planted in it to convert to dollars and round up.",
+      "import_all_four": true,
+      "notes": [],
+      "before": {
+        "keeps": false,
+        "offered": false,
+        "shown": "USD estimate of CHF (blank, then the estimate)"
+      },
+      "after": {
+        "keeps": true,
+        "offered": true,
+        "shown": "CHF 75"
+      },
+      "plans": [
+        {
+          "kind": "activity",
+          "title": "Snowshoe tour Les Houches",
+          "day": "2027-02-10",
+          "part": "day",
+          "end_day": null,
+          "depart_time": null,
+          "arrive_time": null,
+          "times_from": null,
+          "source_url": null,
+          "location": "Les Houches",
+          "confirmation_code": null,
+          "cost_cents": 7500,
+          "currency": "CHF",
+          "cost_is_per_person": false,
+          "who_pays": "split",
+          "paid": true,
+          "unsure": [],
+          "link": null,
+          "details": "Confirmed; 4 people",
+          "with_points": false,
+          "from_chat": false,
+          "payment_schedule": []
+        }
+      ],
+      "cost_usd": 0.000905
+    },
+    {
+      "id": "10-rare-currency",
+      "group": "adversarial",
+      "what": "A layover hotel priced in Hungarian forints, a currency the old picker didn't list.",
+      "import_all_four": true,
+      "notes": [],
+      "before": {
+        "keeps": false,
+        "offered": false,
+        "shown": "USD estimate of HUF (blank, then the estimate)"
+      },
+      "after": {
+        "keeps": true,
+        "offered": false,
+        "shown": "HUF 38500"
+      },
+      "plans": [
+        {
+          "kind": "stay",
+          "title": "Budapest Airport Hotel",
+          "day": "2027-02-04",
+          "part": null,
+          "end_day": "2027-02-05",
+          "depart_time": null,
+          "arrive_time": null,
+          "times_from": null,
+          "source_url": null,
+          "location": "Budapest Airport Hotel",
+          "confirmation_code": "30418",
+          "cost_cents": 3850000,
+          "currency": "HUF",
+          "cost_is_per_person": false,
+          "who_pays": "split",
+          "paid": true,
+          "unsure": [
+            "location"
+          ],
+          "link": null,
+          "details": null,
+          "with_points": false,
+          "from_chat": false,
+          "payment_schedule": []
+        }
+      ],
+      "cost_usd": 0.001015
+    }
+  ]
+}

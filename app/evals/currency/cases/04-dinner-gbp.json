@@ -1,0 +1,19 @@
+{
+  "id": "04-dinner-gbp",
+  "group": "normal",
+  "what": "A restaurant deposit taken in pounds by a UK booking site.",
+  "text": "TableNow booking confirmed\nLa Grange, Chamonix - Sat 6 Feb 2027 at 20:00, party of 8\nDeposit taken: GBP 40.00\nThe rest is paid at the restaurant.\n",
+  "expect": {
+    "plans": [
+      {
+        "kind": [
+          "meal"
+        ],
+        "day": "2027-02-06",
+        "cost_cents": 4000,
+        "currency": "GBP",
+        "paid": true
+      }
+    ]
+  }
+}

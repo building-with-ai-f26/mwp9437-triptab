@@ -1,0 +1,19 @@
+{
+  "id": "07-comma-decimal",
+  "group": "messy",
+  "what": "A euro price with a decimal comma and the sign after it.",
+  "text": "Navette Chamonix - Megeve aller-retour\nDimanche 7 fevrier 2027, depart 09h15\n4 personnes\nMontant regle : 64,90 \u20ac\n",
+  "expect": {
+    "plans": [
+      {
+        "kind": [
+          "transport"
+        ],
+        "day": "2027-02-07",
+        "cost_cents": 6490,
+        "currency": "EUR",
+        "paid": true
+      }
+    ]
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "id": "01-flight-chf",
+  "group": "normal",
+  "what": "A budget-airline confirmation priced in Swiss francs (made up).",
+  "text": "Your booking is confirmed - SkyAlp\nBooking reference: K7QWZP\n\nGeneva (GVA) to Barcelona (BCN)\nFri 12 Feb 2027  Flight SA 4417  departs 07:10, arrives 08:45\n1 passenger\n\nFare incl. taxes: CHF 96.70\nPaid by card on 20 Nov 2026\n",
+  "expect": {
+    "plans": [
+      {
+        "kind": [
+          "flight"
+        ],
+        "day": "2027-02-12",
+        "cost_cents": 9670,
+        "currency": "CHF",
+        "paid": true
+      }
+    ]
+  }
+}

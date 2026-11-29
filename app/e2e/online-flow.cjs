@@ -56,7 +56,7 @@ const ROOT = (process.argv[2] || 'https://building-with-ai-f26.github.io') + '/m
   await pre.context().close();
   const s = h.watch(await (await h.context(browser, h.PHONE)).newPage(), 'sam');
   await s.goto(groupUrl);
-  await s.getByRole('button', { name: "Don't see your name?" }).click();
+  if (await s.getByRole('button', { name: /Add your name/ }).count()) await s.getByRole('button', { name: /Add your name/ }).click();
   await s.getByLabel('Your name').fill('Sam');
   await s.getByRole('button', { name: 'Next' }).click();
   await h.signIn(s, 'sam');
