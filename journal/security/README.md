@@ -187,5 +187,7 @@ refusal message, as on 11/22. The other errors in the file are PostHog, which th
 purpose, and hosts this cloud machine's network doesn't allow.
 
 Its two labeled accounts, `delivered+triptab-rls-g6qve-a@resend.dev` and
-`delivered+triptab-rls-g6qve-b@resend.dev`, are for Mike to delete in the Supabase dashboard
-(production is read-only for the agent).
+`delivered+triptab-rls-g6qve-b@resend.dev`, were deleted the same day at Mike's ask, from the
+Supabase dashboard's SQL editor in his signed-in browser (production is read-only for the agent's
+connector): both users and their 4 `account_events` rows, matched by id and email. They had no
+trips or traveler rows left. A read-only check afterward found no `triptab-rls` account.
