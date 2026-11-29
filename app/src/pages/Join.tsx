@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 import { BedDouble, Bus, Check, Palmtree, Plane, UserPlus, UtensilsCrossed, type LucideIcon } from "lucide-react";
 import { Brand } from "../components/Brand";
@@ -33,7 +33,7 @@ const sameName = (a: string, b: string) => a.trim().toLowerCase() === b.trim().t
  */
 export default function Join() {
   const { token = "" } = useParams();
-  const [params] = useSearchParams();
+  const [params, setParams] = useSearchParams();
   const { user, ready } = useAuth();
   const navigate = useNavigate();
   const [preview, setPreview] = useState<JoinPreview | null | undefined>(undefined);
@@ -73,6 +73,27 @@ export default function Join() {
       .catch(() => setPreview(null));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [token, ready, user?.id]);
+
+  // Build 4, friction 3 (a friend's 11/29 session): signing up, they left for Google or the
+  // password form, came back with Back or a reload, and had to find "Don't see your name?" and type
+  // their name again, four times in four minutes. The name they chose now rides in the link, so
+  // Back or a reload lands on the same step.
+  const pickTouched = useRef(false);
+  useEffect(() => {
+    if (user) return;
+    if (!pick && !pickTouched.current) return;
+    pickTouched.current = true;
+    const next = new URLSearchParams(params);
+    next.delete("as");
+    next.delete("name");
+    next.delete("go");
+    if (pick) {
+      if ("travelerId" in pick) next.set("as", pick.travelerId);
+      else next.set("name", pick.newName);
+    }
+    if (next.toString() !== params.toString()) setParams(next, { replace: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pick, user]);
 
   // Signed back in to a spot you'd already taken: go straight to the trip.
   useEffect(() => {
