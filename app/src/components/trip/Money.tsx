@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Check, List as ListIcon, Luggage, MapPin, Plus, Scale, Undo2 } from "lucide-react";
+import { Check, ChevronDown, List as ListIcon, Luggage, MapPin, Plus, Scale, Undo2 } from "lucide-react";
 import { Button, DarkField, Dialog, Segmented } from "../ui";
 import type { ExpenseRow, ItemPerson, Payment, ShareInput } from "../../lib/api";
 import { KIND_ICON } from "./Timeline";
@@ -10,6 +10,7 @@ import { computeSplit, SPLIT_LABEL, type SplitMode } from "../../lib/split";
 import { foreignLabel, toUsdCents } from "../../lib/rates";
 import { CurrencySelect } from "./Currency";
 import { useUsdRate } from "../../lib/useUsdRate";
+import { journeyOrder } from "../../lib/journey";
 
 export type ExpenseTarget = { kind: "item"; item: Item; expense?: ExpenseRow } | { kind: "general"; expense?: ExpenseRow };
 
@@ -595,6 +596,7 @@ export function TravelCard({
   compact = false,
   onOpen,
   onStops,
+  collapsible = false,
 }: {
   items: Item[];
   travelers: Traveler[];
@@ -605,11 +607,24 @@ export function TravelCard({
   onOpen: (item: Item) => void;
   /** Owners: change the trip's name, stops and dates (Mike's call 11/23: it lives here, with where and when). */
   onStops?: () => void;
+  /**
+   * Atop the itinerary (Mike's 11/29 review): one line until opened, so the days come first.
+   * The sidebar on a laptop's overview keeps it open.
+   */
+  collapsible?: boolean;
 }) {
   const [everyone, setEveryone] = useState(false);
-  const travel = items
-    .filter((i) => (TRAVEL_KINDS as readonly string[]).includes(i.kind) && i.status !== "suggested")
-    .sort((a, b) => a.day.localeCompare(b.day) || (a.start_time ?? "").localeCompare(b.start_time ?? ""));
+  const [open, setOpenState] = useState(readTravelOpen);
+  const setOpen = (v: boolean) => {
+    setOpenState(v);
+    try {
+      localStorage.setItem(TRAVEL_OPEN_KEY, v ? "1" : "0");
+    } catch {
+      // Private window or blocked storage: it just isn't remembered.
+    }
+  };
+  // In the order you live it (Mike's 11/29 review): each flight before the stay it takes you to.
+  const travel = journeyOrder(items.filter((i) => (TRAVEL_KINDS as readonly string[]).includes(i.kind) && i.status !== "suggested"));
   const mine = travel.filter((f) => meId && isGoing(f, meId, itemPeople));
   if (compact && travel.length === 0 && !onStops) return null;
   const stopsButton = onStops && (
@@ -669,35 +684,88 @@ export function TravelCard({
     );
   }
 
+  const today = new Date().toLocaleDateString("en-CA");
+  const next = mine.find((f) => (f.end_day ?? f.day) >= today) ?? null;
+  const shut = collapsible && !open;
+  const summary = mine.length
+    ? `${mine.length} of yours${next ? ` · next ${longDay(next.day)}: ${next.title}` : ""}`
+    : travel.length
+      ? "none of yours yet"
+      : "none yet";
+
   return (
-    <section className={`glass-card-solid rounded-2xl p-4 ${compact ? "mt-4" : ""}`} aria-labelledby="travel-title">
-      <h2 id="travel-title" className="mb-2 flex items-center gap-2 font-display text-lg font-bold">
-        <Luggage className="size-4 text-primary" /> Travel and lodging
-      </h2>
-      {mine.length ? (
-        <ul className="mb-2 space-y-1">
-          {mine.map((f) => {
-            const Icon = KIND_ICON[f.kind];
-            return (
-              <li key={f.id}>
-                <button type="button" onClick={() => onOpen(f)} className="flex w-full items-start gap-2 rounded-xl px-1 py-1.5 text-left text-sm hover:bg-white/30">
-                  <Icon className="mt-0.5 size-4 shrink-0 text-primary" />
-                  <span className="min-w-0">
-                    <span className="block font-medium">{f.title}</span>
-                    <span className="block text-xs text-muted-foreground">{when(f)}</span>
-                  </span>
-                </button>
-              </li>
-            );
-          })}
-        </ul>
+    <section className={`glass-card-solid rounded-2xl ${shut ? "px-4 py-2" : "p-4"} ${compact || collapsible ? "mt-4" : ""}`} aria-labelledby="travel-title">
+      {collapsible ? (
+        <div className={`flex flex-wrap items-center justify-between gap-2 ${shut ? "" : "mb-2"}`}>
+          <h2 id="travel-title" className="min-w-0 flex-1">
+            <button
+              type="button"
+              aria-expanded={open}
+              aria-controls="travel-list"
+              data-testid="travel-toggle"
+              onClick={() => setOpen(!open)}
+              className="flex min-h-9 w-full min-w-0 items-center gap-2 rounded-xl text-left"
+            >
+              <Luggage className="size-4 shrink-0 text-primary" />
+              <span className={`min-w-0 truncate ${shut ? "text-sm font-semibold" : "font-display text-lg font-bold"}`}>
+                Travel and lodging
+                {shut && <span className="font-sans font-normal text-muted-foreground"> · {summary}</span>}
+              </span>
+              <ChevronDown aria-hidden className={`size-4 shrink-0 text-muted-foreground transition-transform ${open ? "rotate-180" : ""}`} />
+            </button>
+          </h2>
+          {/* A phone keeps it to the one line; the buttons are a tap away, inside. */}
+          {shut && !compact && (
+            <div className="flex flex-wrap gap-2">
+              {seeEveryone}
+              {stopsButton}
+            </div>
+          )}
+        </div>
       ) : (
-        <p className="mb-2 text-sm text-muted-foreground">No flight, car or stay of yours on the trip yet.</p>
+        <h2 id="travel-title" className="mb-2 flex items-center gap-2 font-display text-lg font-bold">
+          <Luggage className="size-4 text-primary" /> Travel and lodging
+        </h2>
       )}
-      <div className="flex flex-wrap gap-2">
-        {seeEveryone}
-        {stopsButton}
-      </div>
+      {shut ? null : (
+        <div id="travel-list">
+          {mine.length ? (
+            <ul className="mb-2 space-y-1">
+              {mine.map((f) => {
+                const Icon = KIND_ICON[f.kind];
+                return (
+                  <li key={f.id}>
+                    <button type="button" onClick={() => onOpen(f)} className="flex w-full items-start gap-2 rounded-xl px-1 py-1.5 text-left text-sm hover:bg-white/30">
+                      <Icon className="mt-0.5 size-4 shrink-0 text-primary" />
+                      <span className="min-w-0">
+                        <span className="block font-medium">{f.title}</span>
+                        <span className="block text-xs text-muted-foreground">{when(f)}</span>
+                      </span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          ) : (
+            <p className="mb-2 text-sm text-muted-foreground">No flight, car or stay of yours on the trip yet.</p>
+          )}
+          <div className="flex flex-wrap gap-2">
+            {seeEveryone}
+            {stopsButton}
+          </div>
+        </div>
+      )}
     </section>
   );
+}
+
+const TRAVEL_OPEN_KEY = "triptab.travel_open";
+
+/** Whether this viewer last left Travel and lodging open; shut by default. */
+function readTravelOpen(): boolean {
+  try {
+    return localStorage.getItem(TRAVEL_OPEN_KEY) === "1";
+  } catch {
+    return false;
+  }
 }
