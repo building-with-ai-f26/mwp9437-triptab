@@ -145,6 +145,7 @@ export type EventName =
   | "plan split"
   | "payment scheduled"
   | "payment marked"
+  | "payment edited"
   | "add opened"
   | "add picked"
   | "ask option added"

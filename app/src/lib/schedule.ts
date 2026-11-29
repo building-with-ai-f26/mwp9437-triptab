@@ -94,3 +94,91 @@ export function paymentLine(p: Pick<PlanPayment, "amount_cents" | "currency" | "
   if (p.paid) return `${amount} paid${p.paid_on ? ` ${shortDate(p.paid_on)}` : ""}`;
   return `${amount} ${p.due_day ? `due ${shortDate(p.due_day)}` : "to pay"}`;
 }
+
+/** A price as written on the booking: its currency and amount in that currency's cents. */
+export interface Priced {
+  currency: string;
+  cents: number;
+}
+
+/**
+ * A plan's whole price as written (Mike's 11/29 review): the converted estimate's "Priced EUR 6,947.50"
+ * line in its notes when there is one, else its estimate in dollars. Null when it has neither.
+ */
+export function planPrice(item: { notes: string | null; est_cents: number | null }): Priced | null {
+  const m = (item.notes ?? "").match(/^Priced ([A-Z]{3}) ([\d,]+(?:\.\d{1,2})?):/m);
+  if (m) return { currency: m[1], cents: Math.round(Number(m[2].replace(/,/g, "")) * 100) };
+  return item.est_cents != null && item.est_cents > 0 ? { currency: "USD", cents: item.est_cents } : null;
+}
+
+/** A payment's amount in a currency: as written on the booking, or its dollars; null if it isn't in that currency. */
+export function amountIn(row: Pick<PlanPayment, "amount_cents" | "currency" | "foreign_cents">, currency: string): number | null {
+  if (row.currency && row.foreign_cents != null) return row.currency === currency ? row.foreign_cents : null;
+  return currency === "USD" ? row.amount_cents : null;
+}
+
+export type Balance =
+  | { kind: "left"; currency: string; cents: number }
+  | { kind: "covered" }
+  /** A payment has no amount in the price's currency (paid in dollars on a euro booking): position of the first. */
+  | { kind: "unknown"; currency: string; position: number }
+  | { kind: "none" };
+
+/**
+ * What's left to schedule on a plan: its price as written less every payment already on its schedule,
+ * in the price's currency. A payment logged only in dollars on a booking priced in euros can't be taken
+ * off, so the balance is unknown until that payment's euro amount is added.
+ */
+export function balanceOf(price: Priced | null, rows: Pick<PlanPayment, "amount_cents" | "currency" | "foreign_cents">[]): Balance {
+  if (!price || rows.length === 0) return { kind: "none" };
+  let sum = 0;
+  for (const [i, r] of rows.entries()) {
+    const a = amountIn(r, price.currency);
+    if (a == null) return { kind: "unknown", currency: price.currency, position: i };
+    sum += a;
+  }
+  const left = price.cents - sum;
+  // A cent or two of rounding is no balance.
+  return left > 2 ? { kind: "left", currency: price.currency, cents: left } : { kind: "covered" };
+}
+
+export interface ImportedPayment {
+  amount_cents: number;
+  due_day: string | null;
+  paid: boolean;
+}
+
+export type ScheduleMergeStep =
+  /** A payment already on the plan, given the booking's currency and amount; its dollars stay as they are. */
+  | { op: "label"; id: string; currency: string; foreign_cents: number }
+  /** A payment the plan doesn't have yet. `dollars` is a paid one's known charge (the plan's bill), if any. */
+  | { op: "add"; position: number; payment: ImportedPayment; dollars: number | null };
+
+/**
+ * A booking's payment schedule, imported onto a plan already on the trip (Mike's 11/29 review: the
+ * chalet's euro deposit and balance, forwarded after the plan was made). Payments line up in order:
+ * one the plan already has keeps its dollars (what the card charged) and gains the booking's amount if
+ * it was only in dollars; the rest are added. A plan with a bill and no schedule yet: its bill is what
+ * the first paid payment charged, when it's the only paid one.
+ */
+export function mergeSchedule(
+  existing: Pick<PlanPayment, "id" | "position" | "currency" | "foreign_cents">[],
+  incoming: ImportedPayment[],
+  currency: string,
+  billCents: number | null,
+): ScheduleMergeStep[] {
+  const have = [...existing].sort((a, b) => a.position - b.position);
+  const steps: ScheduleMergeStep[] = [];
+  const onlyPaid = incoming.filter((p) => p.paid).length === 1;
+  const nextPos = have.length ? Math.max(...have.map((r) => r.position)) + 1 : 0;
+  incoming.forEach((p, i) => {
+    const row = have[i];
+    if (row) {
+      if (currency !== "USD" && !row.currency) steps.push({ op: "label", id: row.id, currency, foreign_cents: p.amount_cents });
+      return;
+    }
+    const dollars = have.length === 0 && p.paid && onlyPaid && billCents != null && billCents > 0 ? billCents : null;
+    steps.push({ op: "add", position: nextPos + (i - have.length), payment: p, dollars });
+  });
+  return steps;
+}
