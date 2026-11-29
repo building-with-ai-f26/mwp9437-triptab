@@ -52,3 +52,12 @@ export const CURRENCIES = [
 
 /** Forgets every rate (for tests). */
 export const clearRates = () => cache.clear();
+
+/** Notes without the line a converted estimate leaves ("Priced EUR 300.00: about $329.70 at 1.099 (...)."). */
+export function withoutPricedLine(notes: string): string {
+  return notes
+    .split("\n")
+    .filter((l) => !/^Priced [A-Z]{3} [\d,.]+: about \$[\d,.]+ at [\d.]+ \(European Central Bank, [^)]*\)\.$/.test(l.trim()))
+    .join("\n")
+    .trim();
+}

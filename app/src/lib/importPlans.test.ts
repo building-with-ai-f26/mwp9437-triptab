@@ -1,4 +1,4 @@
-import { CURRENCIES } from "./rates";
+import { CURRENCIES, withoutPricedLine } from "./rates";
 import { describe, expect, it } from "vitest";
 import {
   atEstimate,
@@ -373,5 +373,13 @@ describe("the currency picker's list (T15)", () => {
     expect(CURRENCIES.slice(0, 4)).toEqual(["USD", "EUR", "CHF", "GBP"]);
     for (const c of ["HUF", "THB", "CZK", "ISK"]) expect(CURRENCIES).toContain(c);
     expect(new Set(CURRENCIES).size).toBe(CURRENCIES.length);
+  });
+});
+
+describe("re-converting an estimate (T15)", () => {
+  it("drops the old Priced line and keeps the rest of the notes", () => {
+    const notes = "Book the window seats\nPriced EUR 300.00: about $329.70 at 1.099 (European Central Bank, 2026-11-20).";
+    expect(withoutPricedLine(notes)).toBe("Book the window seats");
+    expect(withoutPricedLine("Priced at the door")).toBe("Priced at the door");
   });
 });

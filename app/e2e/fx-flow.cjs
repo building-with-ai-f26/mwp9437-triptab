@@ -4,7 +4,8 @@
 //   estimate pending, and a to-do for whoever paid; Settle up shows it; entering the card's charge
 //   settles it.
 // - Confirming a dinner in GBP, then keeping the estimate.
-// - An estimate in EUR on a new plan: dollars on the plan, the euro amount in its notes.
+// - An estimate in EUR on a new plan: dollars on the plan, the euro amount in its notes; changed to
+//   GBP on the saved plan (T15), re-converted at the day's rate, its notes saying so once.
 // Run with `npm run dev` going.
 const { chromium } = require('playwright');
 const h = require('./helpers.cjs');
@@ -82,6 +83,20 @@ async function run(browser, label, opts, result) {
   await p.locator('#day-2027-02-07').getByText('Ski school').first().click();
   r.estNotes = await h.dlg(p).getByLabel('Notes (optional)').inputValue();
   r.overflow = await h.overflowX(p);
+  // T15: the same plan's estimate, changed to pounds: re-converted at today's rate, and the notes say so once.
+  await h.openCost(h.dlg(p)).catch(() => {});
+  await h.dlg(p).getByLabel(/Estimated/).fill('200');
+  await h.dlg(p).getByLabel('Estimate currency').selectOption('GBP');
+  r.reAbout = (await h.dlg(p).getByTestId('fx-est-about').innerText()).trim();
+  await p.waitForTimeout(1500);
+  await h.dlg(p).getByRole('button', { name: 'Done' }).click();
+  await h.dlg(p).waitFor({ state: 'detached' });
+  await p.locator('#day-2027-02-07').getByText('Ski school').first().click();
+  r.reNotes = await h.dlg(p).getByLabel('Notes (optional)').inputValue();
+  r.reEst = await h.dlg(p).getByLabel(/Estimated/).inputValue().catch(async () => {
+    await h.openCost(h.dlg(p));
+    return h.dlg(p).getByLabel(/Estimated/).inputValue();
+  });
   await h.dlg(p).getByRole('button', { name: 'Done' }).click();
 }
 
@@ -98,6 +113,8 @@ async function run(browser, label, opts, result) {
         /Chalet: EUR 6,947\.50, about \$7,635\.30 at the day's rate\. Enter what your card charged/.test(r.pending) &&
         /Trip spend \$7,700/.test(r.spend) && /GBP 80\.00 is about \$87\.92/.test(r.confirmAbout) && r.kept &&
         /About \$329\.70 at today's rate/.test(r.estAbout) && /Priced EUR 300\.00: about \$329\.70 at 1\.099/.test(r.estNotes) &&
+        /Re-converted: about \$219\.80 at today's rate/.test(r.reAbout) && /Priced GBP 200\.00: about \$219\.80/.test(r.reNotes) &&
+        !/Priced EUR/.test(r.reNotes) && r.reEst === '219.8' &&
         r.overflow <= 0;
       if (!ok) result.failure = `${label}: a check failed`;
     }
