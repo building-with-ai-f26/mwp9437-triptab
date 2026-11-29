@@ -32,7 +32,7 @@ import { AskAiDialog } from "../components/trip/AskAi";
 import { ImportDialog } from "../components/trip/Import";
 import { ForwardAddress, InboxBanner } from "../components/trip/Inbox";
 import type { InboxItem } from "../lib/inbox";
-import { atEstimate, costToCome, draftCents, draftPlacement, mergePatch, type Draft } from "../lib/importPlans";
+import { atEstimate, costToCome, draftForeign, draftPlacement, draftUsdCents, mergePatch, type Draft } from "../lib/importPlans";
 import { splitDays } from "../lib/repeat";
 import { mapsLink } from "../lib/maps";
 import { foreignLabel, toUsdCents, usdRate } from "../lib/rates";
@@ -355,7 +355,9 @@ export default function TripPage() {
   /** Saves the plans kept on import's review (an import, or a trip's description), with what was paid. */
   const saveImported = async (kept: Draft[], via: "import" | "description" | "email" = "import") => {
     for (const d of kept) {
-      const cents = draftCents(d);
+      // T15: the cost in dollars (at today's rate for another currency), and as typed in that currency.
+      const cents = draftUsdCents(d);
+      const typedForeign = draftForeign(d);
       const stay = d.kind === "stay";
       // Paid with the amount to come (C27); a leg whose fare is on another (C26); a price in another
       // currency, converted at the day's rate and pending the card's charge (C28).
@@ -375,17 +377,15 @@ export default function TripPage() {
                 totalCents: d.perPerson && !stay ? cents * travelers.length : cents,
                 paidBy: meId,
                 // C28's converted price, marked pending on the expense the same way a typed one is (C33).
-                foreign: pending && d.foreign ? { currency: d.foreign.currency, cents: d.perPerson && !stay ? d.foreign.cents * travelers.length : d.foreign.cents } : null,
+                foreign: pending && typedForeign ? { currency: typedForeign.currency, cents: d.perPerson && !stay ? typedForeign.cents * travelers.length : typedForeign.cents } : null,
               }
           : undefined;
       const notes = [
         d.notes.trim(),
         onFare ? `Fare paid with ${d.fareTitle ?? "the other leg"}: one cost for the round trip.` : "",
-        pending && d.foreign && d.converted && cents != null
-          ? `Priced ${foreignLabel(d.foreign.currency, d.foreign.cents)}: about ${dollars(cents)} at ${d.converted.rate} (European Central Bank, ${d.converted.date}). ${d.paid ? "Check what your card was charged." : "An estimate until it's paid."}`
-          : d.foreign
-            ? `Priced ${foreignLabel(d.foreign.currency, d.foreign.cents)}.`
-            : "",
+        pending && typedForeign && d.converted && cents != null
+          ? `Priced ${foreignLabel(typedForeign.currency, typedForeign.cents)}: about ${dollars(cents)} at ${d.converted.rate} (European Central Bank, ${d.converted.date}). ${d.paid ? "Check what your card was charged." : "An estimate until it's paid."}`
+          : "",
       ].filter(Boolean);
       // T1: the confirmation's times and the arrival day's part, whatever the review did to the day.
       const at = draftPlacement(d, trip);
@@ -418,15 +418,15 @@ export default function TripPage() {
         title = patch.title ?? existing.title;
       } else {
         const added = await createPlan(input, paid, via);
-        if (scheduled && meId) await saveImportedSchedule(added, schedule, d.foreign?.currency ?? "USD", meId);
+        if (scheduled && meId) await saveImportedSchedule(added, schedule, d.currency, meId);
       }
       if (later && meId) {
         await addAction(trip.id, todoTitle("Add what you paid for ", title, ""), meId, null);
         track("cost to come", { kind: d.kind, via });
       }
       // A split bill's to-do comes with its pending mark (applyPaid); an own price or a leg on a fare gets it here.
-      if (pending && d.paid && d.foreign && cents != null && meId && !(paid?.mode === "split" && paid.foreign)) {
-        await addAction(trip.id, todoTitle("Check what your card was charged for ", title, ` (${foreignLabel(d.foreign.currency, d.foreign.cents)}, about ${dollars(cents)})`), meId, null);
+      if (pending && d.paid && typedForeign && cents != null && meId && !(paid?.mode === "split" && paid.foreign)) {
+        await addAction(trip.id, todoTitle("Check what your card was charged for ", title, ` (${foreignLabel(typedForeign.currency, typedForeign.cents)}, about ${dollars(cents)})`), meId, null);
       }
     }
     await reload();

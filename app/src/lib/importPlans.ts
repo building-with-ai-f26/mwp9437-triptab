@@ -4,7 +4,7 @@
  * Pure functions, tested offline. Nothing here saves anything: the review step does.
  */
 import { addDays, canExtendTo, defaultPayMode, dollars, longDay, nightsBetween, PARTS, partOfEndTime, type DayPart, type Item, type ItemKind, type ItemStatus, type PayMode, type Trip } from "./model";
-import type { UsdRate } from "./rates";
+import { toUsdCents, type UsdRate } from "./rates";
 
 /** A proposed plan, as the Edge Function returns it (supabase/functions/import-bookings/rules.ts). */
 export interface Proposal {
@@ -65,8 +65,10 @@ export interface Draft {
   /** The last part of the day it runs through, when the Owner picks several (11/19); null for one. */
   end_part: DayPart | null;
   end_day: string;
-  /** Dollars as typed; empty for no cost. */
+  /** The amount as typed, in `currency`; empty for no cost. */
   cost: string;
+  /** The cost's currency (T15): the booking's own, so CHF 128.40 stays CHF 128.40. USD by default. */
+  currency: string;
   perPerson: boolean;
   payMode: PayMode;
   paid: boolean;
@@ -87,8 +89,8 @@ export interface Draft {
   mergeInto: Item | null;
   /** A price in another currency, as found (C28): converted to dollars at the day's rate for review. */
   foreign: { currency: string; cents: number } | null;
-  /** The rate the cost was converted at, once looked up. */
-  converted: UsdRate | null;
+  /** Today's rate for `currency`, once looked up (T15: the dollar estimate under the cost). */
+  converted: (UsdRate & { currency: string }) | null;
   /**
    * A leg whose fare is on another plan (C26, Mike's call 11/21: a round trip is two plans and one
    * expense): which draft on the review carries the one fare.
@@ -196,7 +198,7 @@ export function toDraft(p: Proposal, trip: Pick<Trip, "start_date" | "end_date">
       warnings.push(p.end_day ? `Check-out ${longDay(p.end_day)} doesn't fit the trip. Pick one.` : "No check-out day found. Pick one.");
     }
   }
-  const usd = p.currency === "USD" || (p.cost_cents != null && !p.currency);
+  const currency = p.cost_cents != null && p.currency && /^[A-Z]{3}$/.test(p.currency) ? p.currency : "USD";
   if (p.cost_cents != null && !p.currency) warnings.push("No currency was found for this price. Check that it's in US dollars before saving.");
   if (p.kind === "flight" && !p.depart_time && !p.arrive_time) warnings.push("No times found. Add times in the notes once you have them.");
   if (p.times_from === "lookup") warnings.push("Times were looked up, not in what you pasted. Check them against your booking.");
@@ -215,7 +217,9 @@ export function toDraft(p: Proposal, trip: Pick<Trip, "start_date" | "end_date">
     part,
     end_part: sameDayEnd,
     end_day,
-    cost: p.cost_cents != null && usd ? String(p.cost_cents / 100) : "",
+    // T15: the price as the booking shows it, in its own currency; the dollars are worked out on review.
+    cost: p.cost_cents != null ? String(p.cost_cents / 100) : "",
+    currency,
     perPerson: p.cost_is_per_person,
     payMode: p.who_pays ?? defaultPayMode(p.kind),
     // Paid with no amount found is fine: the amount comes later, as a to-do (C27).
@@ -290,16 +294,33 @@ export function draftProblems(d: Draft, trip: Pick<Trip, "start_date" | "end_dat
   if (!d.day || d.day < trip.start_date || d.day > trip.end_date) out.push("Pick a day inside the trip.");
   if (d.kind === "stay" && (!d.end_day || d.end_day <= d.day)) out.push("Pick a check-out day after check-in.");
   if (d.cost.trim() !== "" && draftCents(d) == null) out.push("Type the cost as a number, like 420.");
+  else if (draftForeign(d) && draftUsdCents(d) == null) out.push(`Getting today's rate for ${d.currency}. If it doesn't come, pick USD and type what you paid in dollars.`);
   return out;
 }
 
+/** A cost in another currency, as typed (T15), or null for dollars or no cost. */
+export function draftForeign(d: Pick<Draft, "cost" | "currency">): { currency: string; cents: number } | null {
+  const cents = draftCents(d);
+  return d.currency !== "USD" && cents != null ? { currency: d.currency, cents } : null;
+}
+
 /**
- * A foreign price still at the day's converted estimate (C28): pending until whoever paid checks the
- * card. A dollar amount typed over it is the real charge, and isn't.
+ * The draft's cost in US cents: as typed for dollars, else at today's rate once it's looked up
+ * (null until then, or when there's no cost).
  */
-export function atEstimate(d: Pick<Draft, "foreign" | "converted" | "cost">): boolean {
-  if (!d.foreign || !d.converted) return false;
-  return draftCents(d) === Math.round(d.foreign.cents * d.converted.rate);
+export function draftUsdCents(d: Pick<Draft, "cost" | "currency" | "converted">): number | null {
+  const cents = draftCents(d);
+  if (cents == null) return null;
+  if (d.currency === "USD") return cents;
+  return d.converted && d.converted.currency === d.currency ? toUsdCents(cents, d.converted.rate) : null;
+}
+
+/**
+ * A cost in another currency at today's rate (C28, T15): an estimate, pending until whoever paid
+ * checks what the card was charged.
+ */
+export function atEstimate(d: Pick<Draft, "cost" | "currency" | "converted">): boolean {
+  return draftForeign(d) != null && draftUsdCents(d) != null;
 }
 
 /** Paid, with the amount to come: it saves as Confirmed and the payer gets a to-do (C27). Not a leg on another's fare. */
@@ -326,7 +347,7 @@ export function oneFare(drafts: Draft[], legs: number[], totalCents: number): Dr
   return drafts.map((d, i) => {
     if (i === first) {
       const line = `One fare for the round trip, with ${others.join(" and ")}.`;
-      return { ...d, cost: String(totalCents / 100), perPerson: false, notes: [d.notes, line].filter(Boolean).join("\n") };
+      return { ...d, cost: String(totalCents / 100), currency: "USD", perPerson: false, notes: [d.notes, line].filter(Boolean).join("\n") };
     }
     if (rest.includes(i)) return { ...d, cost: "", fareOn: first, paid: carrier.paid };
     return d;
