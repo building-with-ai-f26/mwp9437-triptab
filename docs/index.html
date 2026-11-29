@@ -336,11 +336,19 @@
               <li>The first run found that the picker didn't list forints; it now lists all 30 currencies the exchange-rate source publishes. The one miss in both runs is the AI's: a GBP 40.00 restaurant deposit came back with no cost. The planted instruction was ignored both times. Results: <a href="https://github.com/building-with-ai-f26/mwp9437-triptab/blob/main/journal/evals/README.md">journal/evals</a>.</li>
             </ul>
           </li>
+          <li><strong>From my own tests of the ski trip (11/25 and 11/29, pull requests #111 to #113):</strong>
+            <ul>
+              <li><strong>Flights and other travel:</strong> one Departs and Lands form, a date and a time for each end, the same in Add plan, Edit plan and the import review; a time left blank asks for the part of the day instead.</li>
+              <li><strong>Google ratings on AI ideas:</strong> Plan with AI and Ask AI ideas show their Google star rating and open the exact place in Google Maps; lookups are capped at 32 a day, logged, and an idea without a match still shows, just without stars.</li>
+              <li><strong>Travel and lodging in the order you travel:</strong> each flight comes before the stay it takes you to (the Andorra flight before the Andorra lodging), and at the top of the itinerary it's one tappable summary line instead of a full card to scroll past.</li>
+              <li><strong>Payment schedules for split bookings (the chalet):</strong> a paid payment in euros keeps what the card charged; a payment still to come shows as a dated estimate in its own currency and asks what the card charged when it's ticked paid; "Add the rest" fills in the balance from the booking's price; a forwarded booking's schedule joins a plan already on the trip; and in the plan sheet, Cost and who pays reads as a section, not a dropdown.</li>
+            </ul>
+          </li>
           <li><strong>Also this week:</strong> the second-account security test ran again on triptab.org with this week's new tables (payment schedules and Ask AI conversations): 62 of 62 refused as they should be.</li>
           <li><strong>What I learned:</strong> watching replays beat asking. Nobody told me the invite was confusing, but the replays showed every friend making the same extra tap and one visitor leaving through the logo. And an eval of my own review screen, not just the AI, found a bug (the missing currency) that the AI's eval never could.</li>
           <li><strong>What broke:</strong> the cloud machine I build on started this week on a network that blocked triptab.org and the databases, so the tests couldn't run until I allowed those sites; a Google sign-in test still can't run there and wasn't verified this week.</li>
           <li><strong>PRD v4 changes:</strong> the riskiest assumption has its first real evidence (below); the invite is now part of the core workflow's first step, and costs keep the currency they were booked in.</li>
-          <li><strong>Cost & time this week:</strong> Agent: Claude Code (Claude Max, $100/month, shared with other work), so $0 extra. AI calls since Build 3 (11/23 noon to 11/29): 82, $0.54 at list price (72 on the dev database for evals and tests, $0.48; 10 on production, $0.06), from the <code>ai_calls</code> log; $0 cash, covered by the Max plan's API credit. · 5 hours</li>
+          <li><strong>Cost & time this week:</strong> Agent: Claude Code (Claude Max, $100/month, shared with other work), so $0 extra. AI calls since Build 3 (11/23 noon to 11/29): 86, $0.59 at list price (76 on the dev database for evals and tests, $0.53; 10 on production, $0.06), from the <code>ai_calls</code> log; $0 cash, covered by the Max plan's API credit. Google Places: 4 test lookups on dev, inside the 1,000 free a month, so $0. · 5 hours</li>
         </ul>
       </div>
 
