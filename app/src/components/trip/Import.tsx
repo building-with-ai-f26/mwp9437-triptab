@@ -5,6 +5,7 @@ import { importBookings } from "../../lib/api";
 import { costToCome, draftCents, draftForeign, draftProblems, draftUsdCents, mergedTitle, noteTotalCents, oneFare, sharedFareLegs, toDraft, type Draft, type ImportResult } from "../../lib/importPlans";
 import { foreignLabel, usdRate } from "../../lib/rates";
 import { CurrencySelect } from "./Currency";
+import { TravelWhen } from "./TravelWhen";
 import { addDays, cleanLink, dollars, KIND_LABEL, longDay, PART_LABEL, PARTS, PAY_MODE_LABEL, togglePart, tripDays, widenTrip, type Item, type ItemKind, type PayMode, type Trip } from "../../lib/model";
 
 const KINDS: ItemKind[] = ["activity", "meal", "transport", "flight", "stay"];
@@ -208,6 +209,7 @@ export function ImportDialog({
     setBusy(false);
   };
 
+  const travel = (k: ItemKind) => k === "flight" || k === "transport";
   const patch = (i: number, change: Partial<Draft>) => setDrafts((all) => all.map((d, k) => (k === i ? { ...d, ...change } : d)));
   const kept = drafts.filter((d) => d.keep);
   // Legs of one booking with no cost of their own: offer one fare for them all (C26).
@@ -441,6 +443,7 @@ export function ImportDialog({
                         ))}
                       </select>
                     </label>
+                    {!travel(d.kind) && (
                     <label className="mb-2 block">
                       <span className="label-luxury mb-1 block text-white/80">
                         {d.kind === "stay" ? "Check in" : "Date"}
@@ -455,6 +458,7 @@ export function ImportDialog({
                         ))}
                       </select>
                     </label>
+                    )}
                     {d.kind === "stay" ? (
                       <label className="mb-2 block">
                         <span className="label-luxury mb-1 block text-white/80">Check out{flag("end_day")}</span>
@@ -469,6 +473,20 @@ export function ImportDialog({
                       </label>
                     ) : null}
                   </div>
+                  {travel(d.kind) && (
+                    // T14: the same Departs and Lands fields as Add and Edit plan.
+                    <TravelWhen
+                      flight={d.kind === "flight"}
+                      days={days}
+                      pickDay
+                      lastAllowed={addDays(trip.end_date, 1)}
+                      flag={flag}
+                      value={{ day: d.day, part: d.part, startTime: d.start_time, arriveAfter: d.arrive_after, endTime: d.end_time, endPart: d.end_part }}
+                      onChange={(v) =>
+                        patch(i, { day: v.day, part: v.part, start_time: v.startTime, arrive_after: v.arriveAfter, end_time: v.endTime, end_part: v.endPart })
+                      }
+                    />
+                  )}
                   <label className="mb-2 block">
                     <span className="label-luxury mb-1 block text-white/80">Where{flag("location")}</span>
                     <input
@@ -496,7 +514,7 @@ export function ImportDialog({
                     />
                     {cleanLink(d.link).problem && <span className="mt-1 block text-xs text-amber-200">{cleanLink(d.link).problem}</span>}
                   </label>
-                  {d.kind !== "stay" && (
+                  {d.kind !== "stay" && !travel(d.kind) && (
                     <div className="mb-2">
                       <span className="label-luxury mb-1 block text-white/80">Part of the day{flag("part")}</span>
                       {/* Pick all that apply, as in the plan dialog (11/19): it runs from the first to the last. */}

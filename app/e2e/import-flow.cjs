@@ -101,7 +101,7 @@ async function run(browser, label, opts, result) {
       return b.bottom > 0 && b.top < window.innerHeight;
     });
     if (!/One plan needs a fix first/.test(r.needsFixByButton) || !r.problemCardInView) throw new Error(`blocked save: ${JSON.stringify([r.needsFixByButton, r.problemCardInView])}`);
-    await cards.nth(0).getByLabel('Date', { exact: true }).selectOption('2027-02-05');
+    await cards.nth(0).getByLabel(/^(Date|Departs on|Leaves on)$/).selectOption('2027-02-05');
     // The stay was priced in euros: the Owner switches to dollars and types what the card was charged.
     await cards.nth(1).getByLabel('Currency', { exact: true }).selectOption('USD');
     await cards.nth(1).getByLabel('Cost').fill('3460');

@@ -3,6 +3,7 @@ import { ChevronDown, CircleDollarSign, ExternalLink, FileUp, Sparkles, Trash2 }
 import { Button, DarkField, Dialog, Segmented } from "../ui";
 import {
   addDays,
+  nightsBetween,
   cleanLink,
   defaultPayMode,
   dollars,
@@ -38,6 +39,8 @@ import type { ItemInput } from "../../lib/api";
 import { whenText } from "../../lib/timeline";
 import { repeatable, repeatOnDays, splitDays, type RepeatCost } from "../../lib/repeat";
 import { PlaceInput } from "../PlaceInput";
+import { TravelWhen } from "./TravelWhen";
+import { travelPlacement, type TravelWhenValue } from "../../lib/travelTimes";
 import { searchAddresses, type AddressPlace } from "../../lib/places";
 
 export interface ItemDialogState {
@@ -263,6 +266,23 @@ function ItemForm({
   const spanLastDay = !isStay && lastDay > day && !(!it && (kind === "activity" || kind === "meal")) ? lastDay : null;
   // The last part only matters when it differs from where the plan starts, or it ends on another day.
   const spanEndPart = isStay || !endPart || (!spanLastDay && endPart === part) ? null : endPart;
+  // T14: a flight's or transfer's departure and landing, each a date and a time.
+  const travelValue: TravelWhenValue = {
+    day,
+    part,
+    startTime,
+    arriveAfter: lastDay && lastDay > day ? nightsBetween(day, lastDay) : 0,
+    endTime,
+    endPart: endPart || null,
+  };
+  const setTravel = (v: TravelWhenValue) => {
+    setDay(v.day);
+    setPart(v.part);
+    setStartTime(v.startTime);
+    setLastDay(v.arriveAfter > 0 ? addDays(v.day, v.arriveAfter) : "");
+    setEndTime(v.endTime);
+    setEndPart(v.endPart ?? "");
+  };
   // A flight or transfer may arrive the day after the trip ends; an activity stays inside it.
   const lastDays = tripDays(addDays(day, 1), travel ? addDays(tripNow.end_date, 1) : tripNow.end_date).slice(0, travel ? 3 : 60);
   // T6 (11/23 and 11/24): adding an activity or meal picks any set of days; each day is its own plan.
@@ -306,6 +326,8 @@ function ItemForm({
     end_part: spanEndPart,
     start_time: !isStay && startTime ? startTime : null,
     end_time: !isStay && endTime ? endTime : null,
+    // T14: travel is placed by its departure and landing.
+    ...(travel ? travelPlacement(travelValue, addDays(tripNow.end_date, 1)) : {}),
     location: location.trim() || null,
     link: linked.value,
     notes:
@@ -640,6 +662,15 @@ function ItemForm({
             {longDay(day)} is {day < trip.start_date ? "before" : "after"} the trip. Saving adds it, so the trip {day < trip.start_date ? "starts" : "ends"} {longDay(day)}.
           </p>
         )}
+        </>
+      ) : travel ? (
+        <>
+          <TravelWhen flight={flight} days={days} dayLabel={dayLabel} lastAllowed={addDays(tripNow.end_date, 1)} value={travelValue} onChange={setTravel} />
+          {outside && (
+            <p className="-mt-1 mb-3 rounded-xl bg-white/10 px-3 py-2 text-xs text-white/85" data-testid="extends-trip">
+              {longDay(day)} is {day < trip.start_date ? "before" : "after"} the trip. Saving adds it, so the trip {day < trip.start_date ? "starts" : "ends"} {longDay(day)}.
+            </p>
+          )}
         </>
       ) : (
         <>
