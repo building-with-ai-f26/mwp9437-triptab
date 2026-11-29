@@ -854,6 +854,15 @@ export interface PlanIdea {
   est_cents: number | null;
   why: string;
   source_url: string;
+  /** T13: Google's stars and the place's Maps link; null when there's no match or none today. */
+  google?: GooglePlace | null;
+}
+/** One place from Google's Places API (supabase/functions/_shared/places.ts). Shown, never stored. */
+export interface GooglePlace {
+  place_id: string;
+  rating: number | null;
+  rating_count: number | null;
+  maps_uri: string | null;
 }
 export interface PlanAiResult {
   suggestions: PlanIdea[];
@@ -1017,6 +1026,8 @@ export interface AskOption {
   needs_reservation: boolean;
   location: string | null;
   source_url: string;
+  /** T13: as on Plan with AI's ideas. Stripped of the rating before a turn is kept. */
+  google?: GooglePlace | null;
 }
 export interface AskResult {
   options: AskOption[];
@@ -1067,7 +1078,9 @@ export async function myAskTurns(tripId: string): Promise<AskTurn[] | null> {
   return error ? null : (data as AskTurn[]);
 }
 export async function saveAskTurn(tripId: string, threadId: string, request: string, options: AskOption[]): Promise<void> {
-  await supabase.from("ask_turns").insert({ trip_id: tripId, thread_id: threadId, request: request.slice(0, 600), options });
+  // T13: Google's ratings are shown, never stored (its terms); a kept turn keeps only the place's link.
+  const kept = options.map(({ google, ...o }) => (google ? { ...o, google: { place_id: google.place_id, rating: null, rating_count: null, maps_uri: google.maps_uri } } : o));
+  await supabase.from("ask_turns").insert({ trip_id: tripId, thread_id: threadId, request: request.slice(0, 600), options: kept });
 }
 export async function clearAskTurns(tripId: string): Promise<void> {
   const { error } = await supabase.from("ask_turns").delete().eq("trip_id", tripId);

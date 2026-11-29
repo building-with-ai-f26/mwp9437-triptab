@@ -10,6 +10,7 @@
 // searches. Every turn is logged to ai_calls (feature "ask"); the ask's text is not logged there.
 import Anthropic from "npm:@anthropic-ai/sdk@^1.9.0";
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { withGoogle } from "../_shared/places.ts";
 import {
   ASK_SYSTEM_PROMPT, ASK_TOOL, askPrompt, capDecision, checkOptions, costUsd, EFFORT, MAX_REFINEMENTS, MAX_REQUEST_CHARS, MAX_SEARCHES,
   MAX_TOKENS, MODEL, nyDayStart, optionCount, readCap, tastesFor, TIMEOUT_MS, type TasteCounts, type Usage,
@@ -191,8 +192,12 @@ Deno.serve(async (req) => {
     return fail(422, "no_plans", "The AI couldn't come up with options for that. Try saying it another way, or add a plan by hand.");
   }
   const { data: row } = await log(checked.options.length ? "ok" : "no_plans", usage, ms, checked.options.length);
+  // T13: Google's stars for each idea, within the 32-a-day cap; none when there's no match or no key.
+  const starred = await withGoogle(admin, checked.options, {
+    key: Deno.env.get("GOOGLE_PLACES_KEY") ?? "", since: nyDayStart(), feature: "ask", tripId, userId: user.id, testRun,
+  });
   return json({
-    options: checked.options,
+    options: starred,
     note: checked.note,
     dropped: checked.dropped,
     tastes_used: Boolean(tastes),
