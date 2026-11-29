@@ -142,7 +142,7 @@ async function run(browser, label, opts, result) {
   await close(p);
   r.overflow = await h.overflowX(p);
   // The booking forwarded or pasted after the plan was made (Mike's 11/29 review): its schedule
-  // joins a plan already on the trip. "Chalet Les Tissourds" has the deposit logged in dollars; the
+  // joins a plan already on the trip. A made-up ski school has its deposit logged in dollars; the
   // import's euro deposit labels it and its balance is added, due 12/15.
   await addMergeTarget(p);
   await p.route('**/functions/v1/import-bookings', (route) =>
@@ -151,7 +151,7 @@ async function run(browser, label, opts, result) {
       : route.fulfill({ status: 200, headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' }, body: 'ok' }),
   );
   await h.openAi(p, 'I have bookings');
-  await h.dlg(p).getByLabel('Paste it here').fill('Booking confirmation, Chalet Les Tissourds, made up for a test.');
+  await h.dlg(p).getByLabel('Paste it here').fill('Booking confirmation, Ski school Les Houches, made up for a test.');
   await h.dlg(p).getByRole('button', { name: 'Find the plans' }).click();
   await h.dlg(p).getByTestId('import-summary').waitFor({ timeout: 30000 }).catch(async (e) => {
     await p.screenshot({ path: '/tmp/claude-0/schedule-import-fail.png' }).catch(() => {});
@@ -161,8 +161,8 @@ async function run(browser, label, opts, result) {
   await h.dlg(p).getByRole('button', { name: /Add 1 to the trip|Update 1|Save/ }).first().click();
   await p.locator('dialog[open]').waitFor({ state: 'detached', timeout: 30000 }).catch(() => {});
   if (phone) await p.getByRole('tab', { name: /Itinerary/ }).click().catch(() => {});
-  await h.showDay(p, '2027-02-13');
-  await p.locator('#day-2027-02-13 .item-card').filter({ hasText: 'Tissourds' }).first().click();
+  await h.showDay(p, '2027-02-07');
+  await p.locator('#day-2027-02-07 .item-card').filter({ hasText: 'Ski school' }).first().click();
   await h.openCost(h.dlg(p));
   await sched(p).getByTestId('schedule-rows').waitFor();
   r.mergedRows = (await sched(p).getByTestId('schedule-rows').innerText()).replace(/\s+/g, ' ');
@@ -174,7 +174,7 @@ async function run(browser, label, opts, result) {
 const MERGE_REPLY = {
   plans: [
     {
-      kind: 'stay', title: 'Chalet Les Tissourds', day: '2027-02-13', part: null, end_day: '2027-02-15', depart_time: null, arrive_time: null, times_from: null,
+      kind: 'activity', title: 'Ski school Les Houches', day: '2027-02-07', part: 'day', end_day: null, depart_time: null, arrive_time: null, times_from: null,
       source_url: null, location: 'Chamonix', confirmation_code: 'TEST123', cost_cents: 694750, currency: 'EUR', cost_is_per_person: false,
       who_pays: 'split', paid: false, unsure: [], link: null, details: null, with_points: false, from_chat: false,
       payment_schedule: [
@@ -183,13 +183,15 @@ const MERGE_REPLY = {
       ],
     },
   ],
-  note: 'One stay found; the deposit was taken and the balance is due 15/12/2026.',
+  note: 'One booking found; the deposit was taken and the balance is due 15/12/2026.',
+  call_id: null,
+  usage: { input_tokens: 0, output_tokens: 0, cache_read_tokens: 0, cache_write_tokens: 0, searches: 0, cost_usd: 0, latency_ms: 0, model: 'canned', effort: 'none' },
 };
 
-/** A second chalet plan with its deposit logged in dollars only, as Mike's was. */
+/** A second plan (a made-up ski school) with its deposit logged in dollars only, as Mike's chalet was. */
 async function addMergeTarget(p) {
-  await h.addPlan(p, '2027-02-13', "Add where everyone's staying", { title: 'Chalet Les Tissourds', kind: 'Stay', checkout: '2027-02-15', status: 'Planned' });
-  await p.locator('#day-2027-02-13 .item-card').filter({ hasText: 'Tissourds' }).first().click();
+  await h.addPlan(p, '2027-02-07', 'Add to day', { title: 'Ski school Les Houches', kind: 'Activity', status: 'Planned' });
+  await p.locator('#day-2027-02-07 .item-card').filter({ hasText: 'Ski school' }).first().click();
   await h.openCost(h.dlg(p));
   await addPayment(p, { amount: '2768.65', currency: 'USD', date: '2026-11-18', paid: true });
   await close(p);
@@ -199,8 +201,8 @@ async function addMergeTarget(p) {
   const browser = await chromium.launch({ args: ['--disable-blink-features=AutomationControlled'] });
   const result = {};
   try {
-    await run(browser, 'desktop', h.DESKTOP, result);
-    await run(browser, 'phone', h.PHONE, result);
+    if (process.env.ONLY !== 'phone') await run(browser, 'desktop', h.DESKTOP, result);
+    if (process.env.ONLY !== 'desktop') await run(browser, 'phone', h.PHONE, result);
     for (const [label, r] of Object.entries(result)) {
       const fail = [];
       const want = (name, ok) => ok || fail.push(name);
