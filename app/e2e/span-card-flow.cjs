@@ -24,8 +24,8 @@ async function flight(p, day, slotLabel, title, dep, arr, lands) {
   await d.getByLabel('What').fill(title);
   await d.getByRole('radio', { name: 'Flight' }).click();
   await h.openTimes(d);
-  await d.getByLabel('Departs at (optional)').fill(dep);
-  await d.getByLabel('Lands at (optional)').fill(arr);
+  await d.getByLabel('Departs at').fill(dep);
+  await d.getByLabel('Lands at').fill(arr);
   await d.getByLabel('Lands on').selectOption(lands);
   await d.getByRole('button', { name: 'Add to trip' }).click();
   await p.locator('dialog[open]').waitFor({ state: 'detached' });

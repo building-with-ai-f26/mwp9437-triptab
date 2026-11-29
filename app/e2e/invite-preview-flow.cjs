@@ -36,6 +36,12 @@ async function run(browser, label, opts, result) {
   r.dataNote = (await note.innerText()).replace(/\s+/g, ' ').trim();
   r.privacyNewTab = (await note.getByRole('link').getAttribute('target')) === '_blank';
   await h.shot(f, `build4-join-account-${label}`);
+  // Friction 3: Back or a reload from the sign-up step keeps the name typed, instead of starting over.
+  await f.reload();
+  await f.getByTestId('join-data-note').waitFor();
+  r.keptName = /Joining as Sam/.test(await f.locator('body').innerText());
+  await f.getByRole('button', { name: 'Not you?' }).click();
+  r.clearedUrl = !/[?&]name=/.test(f.url());
 
   // The owner adds Julia and four plans, one with a cost and a place.
   await people(o).getByRole('button', { name: 'Add', exact: true }).click();
@@ -72,7 +78,7 @@ async function run(browser, label, opts, result) {
       const ok = /^Mike invited you to$/i.test(r.invitedBy) && /No plans yet/.test(r.empty) && r.plans.length === 3 &&
         /^Flight JFK to Geneva Fri, Feb 5 · Morning · Planned$/.test(r.plans[0]) && /^Fondue at La Caleche Fri, Feb 5 · Evening · Planned$/.test(r.plans[1]) &&
         /^Ski school Sat, Feb 6 · Morning · Suggested$/.test(r.plans[2]) && r.more === 1 && /Who's coming\s*Mike is in, 1 more invited/i.test(r.coming) &&
-        r.noMoney && r.overflow <= 0 && r.nameFirst && r.noHomeLink && /plans and who owes what/.test(r.whatIs) &&
+        r.noMoney && r.overflow <= 0 && r.nameFirst && r.keptName && r.clearedUrl && r.noHomeLink && /plans and who owes what/.test(r.whatIs) &&
         /only people on this trip see you/.test(r.dataNote) && r.privacyNewTab && r.addButton;
       if (!ok) result.failure = `${label}: a check failed`;
     }

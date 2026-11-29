@@ -1619,7 +1619,7 @@ export default function TripPage() {
                 end_day: null,
                 location: option.location,
                 // The place on Google Maps (T12); its description, why, best time and source in the notes.
-                link: mapsLink(option.title, option.location),
+                link: mapsLink(option.title, option.location, option.google?.maps_uri),
                 notes: [
                   option.description,
                   option.why && `Why: ${option.why}`,
@@ -1726,7 +1726,7 @@ export default function TripPage() {
                   end_day: null,
                   location: idea.location,
                   // T12: the plan's Link is the place on Google Maps; where it was found stays in the notes.
-                  link: mapsLink(idea.title, idea.location),
+                  link: mapsLink(idea.title, idea.location, idea.google?.maps_uri),
                   notes: [idea.why, `Found on: ${idea.source_url}`].filter(Boolean).join("\n"),
                   status: "suggested",
                   est_cents: idea.est_cents,
