@@ -1,6 +1,7 @@
 # TripTab's check on every pull request and every push to main: the same script Cloudflare runs
-# before it deploys (app/scripts/cloudflare-build.sh): lint, unit tests, type check, the live
-# database security tests against TripTab dev, then a Preview build against dev.
+# before it deploys (app/scripts/cloudflare-build.sh): lint, unit tests, type check, then a Preview
+# build against dev. The live database tests run only in Cloudflare's build (11/30): running them
+# here as well doubled the test accounts and writes on TripTab dev and used up its Disk IO budget.
 #
 # Deploys don't happen here. Cloudflare's Workers Builds deploys main to https://triptab.org and
 # gives each pull request a Preview, running this same script first, so a failing test means no
@@ -34,5 +35,5 @@ jobs:
           cache-dependency-path: app/package-lock.json
       - run: npm ci
         working-directory: app
-      - name: Lint, unit tests, type check, database tests against TripTab dev, Preview build
+      - name: Lint, unit tests, type check, Preview build (live database tests run in Cloudflare's build)
         run: bash app/scripts/cloudflare-build.sh
