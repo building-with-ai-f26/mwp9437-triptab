@@ -42,6 +42,7 @@ import { PlaceInput } from "../PlaceInput";
 import { TravelWhen } from "./TravelWhen";
 import { travelPlacement, type TravelWhenValue } from "../../lib/travelTimes";
 import { searchAddresses, type AddressPlace } from "../../lib/places";
+import { planPrice } from "../../lib/schedule";
 
 export interface ItemDialogState {
   /** The item being edited, or null for a new one. */
@@ -83,6 +84,7 @@ export function ItemDialog({
   costExtras,
   stopOn,
   hasCost = false,
+  scheduleCents = null,
   confirmsItself = false,
   onImport,
   onAskAi,
@@ -106,6 +108,8 @@ export function ItemDialog({
   stopOn?: (day: string) => string | null;
   /** The plan's cost is in (its bill, or everyone's own line): Confirmed stays until that's undone. */
   hasCost?: boolean;
+  /** A payment schedule's whole price in dollars (paid, plus the rest at today's rate): the plan's one total. */
+  scheduleCents?: number | null;
   /** An own-cost plan with some lines in: it confirms itself once everyone going has booked. */
   confirmsItself?: boolean;
   /** A new plan: read it from a confirmation instead (a screenshot, a PDF or pasted text; C22). */
@@ -141,7 +145,7 @@ export function ItemDialog({
       {state && (
         <ItemForm
           key={state.item?.id ?? `${state.day}-${state.part}-${state.kind}`}
-          {...{ state, trip, travelers, meId, canEdit, stopOn, hasCost, confirmsItself, onImport, onAskAi, onConfirmCost, onClose, onSave, onDelete, onAddMany, onSplit }}
+          {...{ state, trip, travelers, meId, canEdit, stopOn, hasCost, scheduleCents, confirmsItself, onImport, onAskAi, onConfirmCost, onClose, onSave, onDelete, onAddMany, onSplit }}
           goingExtras={state.item ? extras : undefined}
           costExtras={state.item ? costExtras : undefined}
           onRequestClose={requestClose}
@@ -171,6 +175,7 @@ function ItemForm({
   costExtras,
   stopOn,
   hasCost = false,
+  scheduleCents = null,
   confirmsItself = false,
   onImport,
   onAskAi,
@@ -196,6 +201,7 @@ function ItemForm({
   costExtras?: ReactNode;
   stopOn?: (day: string) => string | null;
   hasCost?: boolean;
+  scheduleCents?: number | null;
   confirmsItself?: boolean;
   onImport?: () => void;
   /** T9: an empty slot's Add offers "or Ask AI about this slot". */
@@ -214,7 +220,12 @@ function ItemForm({
   const [startTime, setStartTime] = useState(it?.start_time?.slice(0, 5) ?? "");
   const [endTime, setEndTime] = useState(it?.end_time?.slice(0, 5) ?? "");
   const [status, setStatus] = useState<ItemStatus>(it?.status === "confirmed" ? "confirmed" : (it?.status ?? "suggested"));
-  const [estimate, setEstimate] = useState(it?.est_cents != null ? String(it.est_cents / 100) : "");
+  // A plan priced in another currency shows that price, as written on the booking (C68, Mike's call 11/30).
+  const pricedAs = it ? planPrice(it) : null;
+  const pricedForeign = pricedAs && pricedAs.currency !== "USD" ? pricedAs : null;
+  const [estimate, setEstimate] = useState(
+    pricedForeign ? (pricedForeign.cents / 100).toFixed(2) : it?.est_cents != null ? String(it.est_cents / 100) : "",
+  );
   const [costType, setCostType] = useState<CostType>(it?.cost_type ?? "total");
   const [location, setLocation] = useState(it?.location ?? "");
   const [notes, setNotes] = useState(it?.notes ?? "");
@@ -229,7 +240,7 @@ function ItemForm({
   // A cost typed in another currency (C33, Mike's call 11/21): new plans only; an existing plan's
   // real cost goes in through Confirm, which has its own.
   const [paidCurrency, setPaidCurrency] = useState("USD");
-  const [estCurrency, setEstCurrency] = useState("USD");
+  const [estCurrency, setEstCurrency] = useState(pricedForeign?.currency ?? "USD");
   const paidRate = useUsdRate(paidCurrency);
   const estRate = useUsdRate(estCurrency);
   const [paidBy, setPaidBy] = useState(meId ?? travelers[0]?.id ?? "");
@@ -259,7 +270,9 @@ function ItemForm({
   // An estimate in another currency is kept in dollars at today's rate, the amount as written in its notes.
   // T15: on an existing plan too; changing the currency re-converts what's typed at today's rate.
   const estForeign = estCurrency !== "USD" && typedEst != null ? { currency: estCurrency, cents: typedEst } : null;
-  const estCents = estForeign ? (estRate ? toUsdCents(estForeign.cents, estRate.rate) : null) : typedEst;
+  // The foreign price as it was opened: kept as saved, not re-converted just by opening the plan.
+  const estAsSaved = Boolean(pricedForeign && estForeign && estForeign.currency === pricedForeign.currency && estForeign.cents === pricedForeign.cents);
+  const estCents = estAsSaved ? (it?.est_cents ?? null) : estForeign ? (estRate ? toUsdCents(estForeign.cents, estRate.rate) : null) : typedEst;
   const isStay = kind === "stay";
   const travel = kind === "flight" || kind === "transport";
   const flight = kind === "flight";
@@ -333,8 +346,8 @@ function ItemForm({
     notes:
       [
         // A re-converted estimate replaces the line an earlier conversion left, rather than stacking another.
-        estForeign ? withoutPricedLine(notes) : notes.trim(),
-        estForeign && estRate && estCents != null && !paidNow
+        estForeign && !estAsSaved ? withoutPricedLine(notes) : notes.trim(),
+        estForeign && !estAsSaved && estRate && estCents != null && !paidNow
           ? `Priced ${foreignLabel(estForeign.currency, estForeign.cents)}: about ${dollars(estCents)} at ${estRate.rate} (European Central Bank, ${estRate.date}).`
           : "",
       ]
@@ -350,8 +363,8 @@ function ItemForm({
     ...(paidNow && paidBad ? ["Enter what it cost, like 120 or $120."] : []),
     ...(paidForeign && paidRate === null ? [`Couldn't get today's rate for ${paidCurrency}. Type what it cost in USD for now.`] : []),
     ...(paidForeign && paidRate === undefined ? ["Looking up today's rate..."] : []),
-    ...(!paidNow && estForeign && estRate === null ? [`Couldn't get today's rate for ${estCurrency}. Type the estimate in USD for now.`] : []),
-    ...(!paidNow && estForeign && estRate === undefined ? ["Looking up today's rate..."] : []),
+    ...(!paidNow && estForeign && !estAsSaved && estRate === null ? [`Couldn't get today's rate for ${estCurrency}. Type the estimate in USD for now.`] : []),
+    ...(!paidNow && estForeign && !estAsSaved && estRate === undefined ? ["Looking up today's rate..."] : []),
     ...(paidNow && !amountLater && payMode === "split" && !paidBy ? ["Pick who paid."] : []),
   ];
   const problems = [...validateItem(input, tripNow), ...(linked.problem ? [linked.problem] : []), ...costProblems];
@@ -467,7 +480,9 @@ function ItemForm({
 
   const costSummary = paidNow
     ? "paid, logging it now"
-    : estCents != null
+    : scheduleCents != null
+      ? `about ${dollars(scheduleCents)}`
+      : estCents != null
       ? `about ${dollars(estCents)}${!isStay && costType === "per_person" ? " a person" : ""}`
       : "none yet";
 
@@ -1098,10 +1113,22 @@ function ItemForm({
                 />
                 <CurrencySelect value={estCurrency} onChange={setEstCurrency} label="Estimate currency" />
               </span>
-              {estForeign && estRate && estCents != null && (
+              {scheduleCents != null && estAsSaved ? (
                 <span className="mt-1 block text-xs text-white/70" data-testid="fx-est-about">
-                  {it ? "Re-converted: about" : "About"} {dollars(estCents)} at today's rate; the {estForeign.currency} amount goes in the notes.
+                  About {dollars(scheduleCents)}: what's been charged so far plus the rest at today's rate, as on the payment schedule.
                 </span>
+              ) : estAsSaved && estCents != null ? (
+                <span className="mt-1 block text-xs text-white/70" data-testid="fx-est-about">
+                  About {dollars(estCents)}.
+                </span>
+              ) : (
+                estForeign &&
+                estRate &&
+                estCents != null && (
+                  <span className="mt-1 block text-xs text-white/70" data-testid="fx-est-about">
+                    {it ? "Re-converted: about" : "About"} {dollars(estCents)} at today's rate; the {estForeign.currency} amount goes in the notes.
+                  </span>
+                )
               )}
             </DarkField>
             {!isStay && (

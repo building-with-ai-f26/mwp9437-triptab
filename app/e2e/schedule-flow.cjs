@@ -74,9 +74,10 @@ async function run(browser, label, opts, result) {
   await openChalet(p, phone);
   await addPayment(p, { amount: '2768.65', currency: 'USD', date: '2026-11-18', paid: true });
   r.unknown = (await sched(p).getByTestId('balance-unknown').innerText()).trim();
-  // Payment 1 given its euro amount and the card's charge.
-  await sched(p).getByRole('button', { name: 'Edit payment 1' }).click();
-  await fill(p, { amount: '2511.25', currency: 'EUR', charged: '2768.65', paid: true, submit: 'Save payment' });
+  // Payment 1 given its euro amount in one tap: the form opens in EUR, the card's charge already in.
+  await sched(p).getByTestId('add-foreign-amount').click();
+  r.foreignForm = { currency: await form(p).getByLabel('Payment currency').inputValue(), charged: await form(p).getByLabel('Card charged').inputValue() };
+  await fill(p, { amount: '2511.25', paid: true, submit: 'Save payment' });
   const rest = sched(p).getByTestId('add-rest');
   r.addRest = (await rest.innerText()).trim();
   await rest.click();
@@ -85,6 +86,11 @@ async function run(browser, label, opts, result) {
   r.scheduleRows = (await sched(p).getByTestId('schedule-rows').innerText()).replace(/\s+/g, ' ');
   r.scheduleSummary = (await sched(p).getByTestId('schedule-summary').innerText()).trim();
   r.restAfter = await sched(p).getByTestId('add-rest').count();
+  // One total (C69): the fold, the price's "about" and the card all say what's charged plus the rest.
+  r.foldTotal = (await h.dlg(p).getByRole('button', { name: /^Cost and who pays/ }).innerText()).replace(/\s+/g, ' ');
+  // The price as written on the booking (C68): EUR 6,947.50, not dollars.
+  r.price = { amount: await h.dlg(p).getByLabel(/Estimated/).inputValue(), currency: await h.dlg(p).getByLabel('Estimate currency').inputValue() };
+  r.priceAbout = (await h.dlg(p).getByTestId('fx-est-about').innerText()).trim();
   await sched(p).scrollIntoViewIfNeeded();
   await h.shot(p, `schedule-dialog-${label}`);
   await close(p);
@@ -114,7 +120,7 @@ async function run(browser, label, opts, result) {
   r.askEstimate = await ask.getByLabel('Card charged').inputValue();
   await ask.getByLabel('Card charged').fill('4901.10');
   await ask.getByRole('button', { name: 'Mark paid' }).click();
-  await sched(p).getByTestId('schedule-summary').filter({ hasText: 'all 2 paid' }).waitFor();
+  await sched(p).getByTestId('schedule-summary').filter({ hasText: 'All 2 paid' }).waitFor();
   r.paidRows = (await sched(p).getByTestId('schedule-rows').innerText()).replace(/\s+/g, ' ');
   // Who's in and Add to calendar, side by side.
   const btns = h.dlg(p).getByTestId('going-buttons');
@@ -137,7 +143,7 @@ async function run(browser, label, opts, result) {
   await todos.getByLabel('Mark done: Pay Chalet: payment 3').click();
   await todos.getByLabel('Mark not done: Pay Chalet: payment 3').waitFor({ state: 'attached' });
   await openChalet(p, phone);
-  await sched(p).getByTestId('schedule-summary').filter({ hasText: 'all 3 paid' }).waitFor();
+  await sched(p).getByTestId('schedule-summary').filter({ hasText: 'All 3 paid' }).waitFor();
   r.afterTodo = (await sched(p).getByTestId('schedule-summary').innerText()).trim();
   await close(p);
   r.overflow = await h.overflowX(p);
@@ -208,6 +214,10 @@ async function addMergeTarget(p) {
       const want = (name, ok) => ok || fail.push(name);
       want('fold reads as a section', /Cost and who pays/.test(r.foldPill) && /(Show|Hide)$/.test(r.foldPill));
       want('balance unknown in dollars', /priced in EUR/.test(r.unknown));
+      want('one tap to the euro amount', r.foreignForm.currency === 'EUR' && r.foreignForm.charged === '2768.65');
+      want('summary has no stray dot', /^1 of 2 paid, about \$4,879\.88 to come$/.test(r.scheduleSummary));
+      want('one total', /about \$7,648\.53/.test(r.foldTotal) && /About \$7,648\.53/.test(r.priceAbout) && /\$7,648\.53/.test(r.card));
+      want('price in EUR', r.price.amount === '6947.50' && r.price.currency === 'EUR');
       want('offers the rest', /Add the rest: EUR 4,436\.25/.test(r.addRest) && /About \$4,879\.88/.test(r.restAbout) && r.restAfter === 0);
       want('schedule rows', /Payment 1 · Paid Nov 18 EUR 2,511\.25 · card charged \$2,768\.65/.test(r.scheduleRows) && /Payment 2 · Due Dec 15 ?estimate EUR 4,436\.25 · about \$4,879\.88/.test(r.scheduleRows));
       want('card 1 of 2 paid, no $', /1 of 2 paid · next due Dec 15/.test(r.card) && r.cardPaidMark === 0);
@@ -216,7 +226,7 @@ async function addMergeTarget(p) {
       want('mark paid asks the card charge', r.askEstimate === '4879.88' && /card charged \$4,901\.10/.test(r.paidRows));
       want('all paid shows $', /All 2 paid/.test(r.cardAfter) && r.todoTicked === 1);
       want('buttons side by side', r.sideBySide);
-      want('to-do tick marks paid', /all 3 paid/.test(r.afterTodo));
+      want('to-do tick marks paid', /^All 3 paid/.test(r.afterTodo));
       want('import merges its schedule', /Updates/.test(r.mergeNote) && /Payment 1 · Paid Nov 18 EUR 2,511\.25 · card charged \$2,768\.65/.test(r.mergedRows) && /Payment 2 · Due Dec 15 ?estimate EUR 4,436\.25/.test(r.mergedRows));
       want('no sideways scroll', r.overflow <= 0);
       if (fail.length) result.failure = `${result.failure ? `${result.failure} | ` : ''}${label}: ${fail.join('; ')}`;

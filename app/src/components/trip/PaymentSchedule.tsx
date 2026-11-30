@@ -55,7 +55,10 @@ export function PaymentSchedule({
   onRemove: (row: PlanPayment) => Promise<void>;
 }) {
   /** "new", a payment's id being edited, or a payment's id being marked paid (asking what the card charged). */
-  const [open, setOpen] = useState<{ mode: "add"; preset?: Partial<NewPayment> } | { mode: "edit"; id: string } | { mode: "pay"; id: string } | null>(null);
+  // An edit may start in another currency: a dollars-only payment on a euro booking, getting its euro amount.
+  const [open, setOpen] = useState<
+    { mode: "add"; preset?: Partial<NewPayment> } | { mode: "edit"; id: string; currency?: string } | { mode: "pay"; id: string } | null
+  >(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const s = summarize(rows);
@@ -79,14 +82,16 @@ export function PaymentSchedule({
 
   return (
     <div className="space-y-2 rounded-2xl bg-white/5 p-3" data-testid="payment-schedule">
-      <p className="flex flex-wrap items-center gap-x-2 text-sm font-semibold text-white">
-        <CalendarClock className="size-4" /> Payment schedule
+      <div>
+        <p className="flex items-center gap-2 text-sm font-semibold text-white">
+          <CalendarClock className="size-4" /> Payment schedule
+        </p>
         {rows.length > 0 && (
-          <span className="font-normal text-white/70" data-testid="schedule-summary">
-            {s.allPaid ? `· all ${s.count} paid` : `· ${s.paidCount} of ${s.count} paid, about ${dollars(s.dueCents)} to come`}
-          </span>
+          <p className="text-sm text-white/70" data-testid="schedule-summary">
+            {s.allPaid ? `All ${s.count} paid, ${dollars(s.totalCents)} in all` : `${s.paidCount} of ${s.count} paid, about ${dollars(s.dueCents)} to come`}
+          </p>
         )}
-      </p>
+      </div>
       {rows.length === 0 && (
         <p className="text-xs text-white/70">Paying in parts, like a deposit now and the rest later? Add each payment: the ones made, and the ones still to come with when they're due.</p>
       )}
@@ -162,14 +167,20 @@ export function PaymentSchedule({
                 )}
                 {open?.mode === "edit" && open.id === r.id && (
                   <PaymentForm
-                    initial={{
-                      amount: foreign ? foreign.cents : r.amount_cents,
-                      currency: foreign ? foreign.currency : "USD",
-                      due_day: r.paid ? r.paid_on : r.due_day,
-                      paid: r.paid,
-                      paid_by: r.paid_by,
-                      charged_cents: r.paid && foreign ? r.amount_cents : null,
-                    }}
+                    initial={
+                      open.currency && !foreign
+                        ? // Its amount on the booking is the one to type; what it cost in dollars is what the card charged.
+                          { amount: null, currency: open.currency, due_day: r.paid ? r.paid_on : r.due_day, paid: r.paid, paid_by: r.paid_by, charged_cents: r.paid ? r.amount_cents : null }
+                        : {
+                            amount: foreign ? foreign.cents : r.amount_cents,
+                            currency: foreign ? foreign.currency : "USD",
+                            due_day: r.paid ? r.paid_on : r.due_day,
+                            paid: r.paid,
+                            paid_by: r.paid_by,
+                            charged_cents: r.paid && foreign ? r.amount_cents : null,
+                          }
+                    }
+                    autoFocus={Boolean(open.currency && !foreign)}
                     travelers={travelers}
                     meId={meId}
                     busy={busy}
@@ -201,10 +212,23 @@ export function PaymentSchedule({
         </div>
       )}
       {canEdit && !open && balance.kind === "unknown" && (
-        <p className="text-xs text-white/70" data-testid="balance-unknown">
-          This booking is priced in {balance.currency}. Add payment {balance.position + 1}'s {balance.currency} amount (Edit) and TripTab works out what's left
-          to pay.
-        </p>
+        <div className="space-y-2 rounded-xl bg-black/20 p-3" data-testid="balance-unknown">
+          <p className="text-xs text-white/70">
+            This booking is priced in {balance.currency}. Add payment {balance.position + 1}'s {balance.currency} amount and TripTab works out what's left to pay.
+          </p>
+          <Button
+            type="button"
+            size="sm"
+            variant="light"
+            onClick={() => {
+              const row = rows[balance.position];
+              if (row) setOpen({ mode: "edit", id: row.id, currency: balance.currency });
+            }}
+            data-testid="add-foreign-amount"
+          >
+            <Pencil /> Add payment {balance.position + 1}'s {balance.currency} amount
+          </Button>
+        </div>
       )}
       {canEdit && open?.mode === "add" && (
         <PaymentForm
@@ -250,6 +274,7 @@ const centsText = (c: number | null | undefined) => (c == null ? "" : (c / 100).
 /** Adding or editing one payment: paid or still to pay, the amount as written, the day, who pays. */
 function PaymentForm({
   initial,
+  autoFocus = false,
   travelers,
   meId,
   busy,
@@ -258,6 +283,8 @@ function PaymentForm({
   onSave,
 }: {
   initial: Omit<NewPayment, "amount"> & { amount: number | null };
+  /** Start in the amount: the one thing left to type. */
+  autoFocus?: boolean;
   travelers: Traveler[];
   meId: string | null;
   busy: boolean;
@@ -298,6 +325,7 @@ function PaymentForm({
             onChange={(e) => setAmount(e.target.value)}
             placeholder={foreign ? currency : "$"}
             aria-label="Payment amount"
+            autoFocus={autoFocus}
           />
           <CurrencySelect value={currency} onChange={setCurrency} label="Payment currency" />
         </span>
