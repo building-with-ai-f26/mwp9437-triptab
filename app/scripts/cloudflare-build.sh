@@ -3,7 +3,8 @@
 # "Build command"), and GitHub Actions runs it on every pull request (.github/workflows/ci.yml).
 #
 # 1. The tests, always against TripTab dev: lint, unit tests, type check, and the live database
-#    security tests. If any fails, the script stops, so nothing is built and nothing deploys.
+#    security tests (Cloudflare's builds only, 11/30). If any fails, the script stops, so nothing
+#    is built and nothing deploys.
 #    On a pull request's build, the branch's Edge Functions and migrations go to TripTab dev first,
 #    just before the live tests, so those test what the branch changes (C15, Mike's 11/19 call).
 # 2. On main only: production's Edge Functions and migrations, from the repo (supabase-deploy.sh;
@@ -36,7 +37,15 @@ npx tsc -b
 # A pull request's Cloudflare build (a branch other than main) deploys to dev with Previews Base's
 # key; GitHub Actions has no branch name here and no key, so it skips this.
 if [ -n "$BRANCH" ] && [ "$BRANCH" != "main" ]; then bash scripts/supabase-deploy.sh dev; fi
-npm run test:rls
+# The live database tests run in Cloudflare's builds only (11/30). GitHub Actions ran them too, so
+# each commit ran them up to four times against dev and used up its Disk IO budget. Cloudflare's
+# run is the one that counts: on a pull request it tests the branch's own functions and migrations
+# on dev, and on main it is the gate before production. GitHub Actions still runs everything else.
+if [ "${GITHUB_ACTIONS:-}" = "true" ]; then
+  echo "== Live database tests: skipped here, Cloudflare's build runs them =="
+else
+  npm run test:rls
+fi
 
 if [ "$BRANCH" = "main" ]; then
   bash scripts/supabase-deploy.sh production
