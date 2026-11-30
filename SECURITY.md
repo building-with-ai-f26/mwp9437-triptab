@@ -7,9 +7,10 @@ and nothing here is estimated or made up.
 **In one paragraph.** A second account is refused everything on someone else's trip, in the app and
 straight at the database, on the live site. No secret key is in the site's code, the repository or
 its history. `npm audit` is at 0. The audit ran 16 attacks and two code reviews; they found 13
-things worth fixing, four of them serious, and all 13 are fixed and live. A rollback was tried on
-triptab.org and works, and a manual backup of production was made on 11/23. Five things are left,
-each listed at the end with why.
+things worth fixing, four of them serious, and all 13 are fixed and live. Since the Build 3 feedback
+(11/30), one account can make only so many trips, plans and to-dos (section 7, attack 17). A
+rollback was tried on triptab.org and works, and a manual backup of production was made on 11/23.
+Four things are left, each listed at the end with why (a fifth, the per-account caps, was fixed 11/30).
 
 ## 1. What kind of app this is
 
@@ -114,6 +115,7 @@ migrations and functions as production; attacks that make accounts or change dat
 | 14 | 11/22 | Save a plan link that runs script (`javascript:`, `data:`) for another traveler to click | dev | Refused by the database: links must start with `http://` or `https://` |
 | 15 | 11/22 | Search what PostHog already holds for tokens, codes, emails and pay details | PostHog | **Found (finding F).** One group link token since 11/19, from a browser tab still running the old build; the token was already dead |
 | 16 | 11/22 | Look for sign-ins left at the old GitHub Pages address, and for what the site sends with a page | production (counts only), triptab.org | **Found (findings G and I)** |
+| 17 | 11/30 | Attack 8's 1,100 to-dos in one request again, after the per-account caps (section 7), then 300, then one more; 501 plans in one request; a 21st trip in a day | dev | Refused: the 1,100 went in as none ("TripTab allows 300 new to-dos a day per account"), 300 went in, the 301st, the 501 plans and the 21st trip were refused, and a second account was unaffected (`app/src/caps.live.test.ts`) |
 
 ## 6. Production is out of the agent's reach
 
@@ -176,6 +178,9 @@ all of that passed, and a smoke check then confirms triptab.org serves the new b
 | Invite emails | Owners only; 3 a day to one person, 30 a trip, 50 a sender, 65 in all | The send-invite function |
 | Email into a trip | 20 a day per trip, 5 held from unknown senders, 8 MB each; only with Cloudflare's own DMARC pass and the Worker's shared secret | The Worker and the inbox-email function |
 | Forwarding addresses | 3 per account, 3 codes a day, 5 tries a code, 30 minutes | The confirm-email function |
+| Trips, one account | 20 new a day, 100 kept | The database, on every insert (since 11/30) |
+| Plans, one account | 500 new a day, 2,000 kept | The same |
+| To-dos, one account | 300 new a day, 1,000 kept | The same |
 | Sign-in attempts | 30 per 5 minutes per address; Supabase's own emails 3 an hour | Supabase Auth (read 11/22, emails lowered 11/23) |
 | Hosting, database, analytics, email | Free plans: past their limits they stop serving rather than bill | Cloudflare, Supabase, PostHog, Resend |
 
@@ -189,10 +194,13 @@ Known and not fixed, most important first.
    pass a limit before any of them is counted, so a burst can overshoot the AI caps or the email
    limits by the size of the burst. The monthly AI limit and the email provider's daily limit are
    the hard stops. The fix is to reserve before calling, in one database step.
-2. **Signed-in people can write as fast as the database lets them.** A trip, a plan and a to-do each
-   have size limits, but nothing limits how many of them one account makes (1,100 to-dos went in
-   with one request during this audit). On the free plan the worst case is a full database, not a
-   bill.
+2. **Fixed 11/30: how many trips, plans and to-dos one account makes.** During the audit 1,100
+   to-dos went in with one request. Now each insert is counted in the database against the account
+   that makes it (section 7), with the account's inserts taking turns so a burst can't overshoot,
+   and a request over the limit goes in as nothing (attack 17). The limits sit far above real use:
+   on 11/30 the busiest account on triptab.org had 4 trips, 28 plans and 11 to-dos, and at most 10
+   plans in a day. Other rows (expenses, payments, people on a trip) still have only size limits and
+   the Owner check; on the free plan the worst case is a full database, not a bill.
 3. **Supabase's own sign-up, magic-link and password-reset endpoints send email outside TripTab's
    limits** (attack 12). They can't make a usable account, but they draw on the email provider's 100
    a day. Since 11/23 Supabase sends at most 3 an hour (it was 30), so 72 a day at most, which no
