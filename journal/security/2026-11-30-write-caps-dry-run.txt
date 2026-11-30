@@ -1,0 +1,9 @@
+Per-account write caps, dry run on TripTab dev, 11/30 (before the migration was merged).
+The migration's function and triggers were created inside one transaction, run as the newest
+dev account (role authenticated), and rolled back by a final exception; a check afterwards found
+no function or trigger left behind.
+
+insert 1100 to-dos in one request: refused, "TripTab allows 300 new to-dos a day per account. Try again tomorrow."
+to-dos the account has after that: 0
+insert 300 to-dos in one request: ok
+insert one more: refused, "TripTab allows 300 new to-dos a day per account. Try again tomorrow."
