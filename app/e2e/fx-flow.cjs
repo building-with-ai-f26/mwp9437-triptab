@@ -114,7 +114,7 @@ async function run(browser, label, opts, result) {
         /Trip spend \$7,700/.test(r.spend) && /GBP 80\.00 is about \$87\.92/.test(r.confirmAbout) && r.kept &&
         /About \$329\.70 at today's rate/.test(r.estAbout) && /Priced EUR 300\.00: about \$329\.70 at 1\.099/.test(r.estNotes) &&
         /Re-converted: about \$219\.80 at today's rate/.test(r.reAbout) && /Priced GBP 200\.00: about \$219\.80/.test(r.reNotes) &&
-        !/Priced EUR/.test(r.reNotes) && r.reEst === '219.8' &&
+        !/Priced EUR/.test(r.reNotes) && r.reEst === '200.00' && // C68: reopened as written, GBP 200.00 (it's $219.80 underneath)
         r.overflow <= 0;
       if (!ok) result.failure = `${label}: a check failed`;
     }

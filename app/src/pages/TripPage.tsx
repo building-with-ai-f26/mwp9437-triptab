@@ -1410,6 +1410,7 @@ export default function TripPage() {
         state={dialog}
         trip={trip}
         hasCost={openItem ? costIsIn(openItem) : false}
+        scheduleCents={openItem && openItem.pay_mode !== "own" && scheduleOf(openItem.id).length ? summarize(scheduleOf(openItem.id)).totalCents : null}
         confirmsItself={
           openItem?.pay_mode === "own" && ownMarks.some((m) => m.item_id === openItem.id) && !costIsIn(openItem)
         }
