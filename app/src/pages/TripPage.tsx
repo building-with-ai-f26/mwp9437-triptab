@@ -120,8 +120,13 @@ import { track } from "../lib/analytics";
 /** Desktop adds Overview: the itinerary with every card beside it. A phone shows it as Itinerary. */
 type Tab = "overview" | "itinerary" | "money" | "todo" | "people";
 
-export default function TripPage() {
-  const { id = "" } = useParams();
+/**
+ * One trip. With `sample` (C73, 12/5), the made-up sample trip from the landing page: shown from
+ * memory, read-only as for someone not on the trip, and nothing is loaded from or saved to the database.
+ */
+export default function TripPage({ sample }: { sample?: TripBundle } = {}) {
+  const params = useParams();
+  const id = sample ? sample.trip.id : (params.id ?? "");
   const { user } = useAuth();
   const navigate = useNavigate();
   const [bundle, setBundle] = useState<TripBundle | null | undefined>(undefined);
@@ -193,18 +198,19 @@ export default function TripPage() {
   // What people chose to share from their profile's survey (C51), shown in People.
   const [tastes, setTastes] = useState<TripTaste[]>([]);
   useEffect(() => {
+    if (sample) return;
     tripTastes(id).then(setTastes);
-  }, [id]);
+  }, [id, sample]);
 
   const reload = useCallback(
     () =>
-      loadTrip(id)
+      (sample ? Promise.resolve(sample) : loadTrip(id))
         .then((b) => {
           setBundle(b);
           setError(null);
         })
         .catch((e: Error) => setError(e.message)),
-    [id],
+    [id, sample],
   );
 
   useEffect(() => {
@@ -225,8 +231,8 @@ export default function TripPage() {
   const inboxAddressHere = useCallback(() => tripInboxAddress(id), [id]);
   const resetInboxHere = useCallback(() => resetTripInbox(id), [id]);
   useEffect(
-    () => (loaded ? subscribeToTrip(id, reload, { payments: paymentsReady, inbox: inboxOn }) : undefined),
-    [id, loaded, reload, paymentsReady, inboxOn],
+    () => (loaded && !sample ? subscribeToTrip(id, reload, { payments: paymentsReady, inbox: inboxOn }) : undefined),
+    [id, loaded, reload, paymentsReady, inboxOn, sample],
   );
 
   // A trip just set up from a description: its follow-up questions become your to-dos, and its
@@ -256,7 +262,7 @@ export default function TripPage() {
   // The guide starts on its own the first time a trip opens on this device, once nothing else is
   // open (a review of plans from a description, the how-you-get-paid step after joining).
   useEffect(() => {
-    if (!loaded || tourSeen()) return;
+    if (!loaded || sample || tourSeen()) return;
     let tries = 0;
     const timer = window.setInterval(() => {
       tries += 1;
@@ -268,7 +274,7 @@ export default function TripPage() {
       track("tour started", { auto: true });
     }, 1000);
     return () => window.clearInterval(timer);
-  }, [loaded]);
+  }, [loaded, sample]);
 
   // T2: on plans where everyone pays their own, the status you see is yours (statusFor). Display
   // only: dialogs and saves always read the stored plan (openItem finds it in bundle.items).
@@ -960,7 +966,7 @@ export default function TripPage() {
       <PhotoFrame src={photo} />
       <div className="relative z-10">
         <TopBar
-          back={{ to: "/trips", label: "My trips" }}
+          back={sample ? { to: "/", label: "TripTab" } : { to: "/trips", label: "My trips" }}
           title={
             // T3 (Mike's 11/23 test): an Owner renames or deletes the trip where they'd look, its name.
             // The header's Trip settings button is back too (Mike's C62, 11/24).
@@ -1012,6 +1018,7 @@ export default function TripPage() {
               <UserPlus /> <span className="hidden md:inline">Invite</span>
             </Button>
           )}
+          {!sample && (
           <Button
             variant="glass"
             size="sm"
@@ -1021,6 +1028,7 @@ export default function TripPage() {
           >
             <FileText /> <span className="hidden md:inline">PDF</span>
           </Button>
+          )}
           {/* Trip settings for Owners (Mike's C62, 11/24, reversing the 11/23 removal): an icon on a phone. */}
           {editable && (
             <Button
@@ -1044,7 +1052,7 @@ export default function TripPage() {
             </span>
           )}
         </TopBar>
-        <ConfirmBanner />
+        {sample ? <SampleBanner /> : <ConfirmBanner />}
 
         {/* Desktop: the trip's sections as a banner under the header (Mike's call, 11/23). Overview is
             the itinerary with every card beside it; each other tab is that section with room to itself. */}
@@ -1987,4 +1995,29 @@ function todoTitle(before: string, plan: string, after: string): string {
   const room = 140 - before.length - after.length;
   const name = plan.length > room ? `${plan.slice(0, Math.max(1, room - 3)).trimEnd()}...` : plan;
   return `${before}${name}${after}`;
+}
+
+/** Over the sample trip (C73): what it is, and the way to start your own. */
+function SampleBanner() {
+  const { user } = useAuth();
+  const navigate = useNavigate();
+  useEffect(() => track("sample trip opened"), []);
+  return (
+    <div className="mx-auto mt-3 max-w-6xl px-4" data-testid="sample-banner">
+      <div className="glass-card-solid flex flex-wrap items-center justify-between gap-3 rounded-2xl px-4 py-3">
+        <p className="text-sm text-foreground">
+          <b>A sample trip.</b> Four made-up friends on a ski weekend: look around, nothing here is saved.
+        </p>
+        <Button
+          size="sm"
+          onClick={() => {
+            track("landing start", { where: "sample" });
+            navigate(user ? "/trips/new" : "/sign-in?next=/trips/new");
+          }}
+        >
+          Start your own trip
+        </Button>
+      </div>
+    </div>
+  );
 }
