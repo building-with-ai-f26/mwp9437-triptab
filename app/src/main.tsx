@@ -15,6 +15,12 @@ import SignIn from "./pages/SignIn";
 const Trips = lazy(() => import("./pages/Trips"));
 const NewTrip = lazy(() => import("./pages/NewTrip"));
 const TripPage = lazy(() => import("./pages/TripPage"));
+// The made-up sample trip from the landing page (C73, 12/5), open to anyone.
+const SampleTrip = lazy(() =>
+  Promise.all([import("./pages/TripPage"), import("./lib/sample")]).then(([page, data]) => ({
+    default: () => <page.default sample={data.SAMPLE_TRIP} />,
+  })),
+);
 const Join = lazy(() => import("./pages/Join"));
 const PrintTrip = lazy(() => import("./pages/PrintTrip"));
 const ResetPassword = lazy(() => import("./pages/ResetPassword"));
@@ -92,6 +98,7 @@ function App() {
             <Route path="/reset-password" element={<ResetPassword />} />
             <Route path="/privacy" element={<Privacy />} />
             <Route path="/guide" element={<Guide />} />
+            <Route path="/sample" element={<SampleTrip />} />
             <Route path="/confirm-email" element={<ConfirmEmail />} />
             <Route path="/trips" element={<RequireUser><Trips /></RequireUser>} />
             <Route path="/you" element={<RequireUser><You /></RequireUser>} />
