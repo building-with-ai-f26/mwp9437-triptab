@@ -1,10 +1,10 @@
 /**
  * Who's going, on a plan's card (Mike's 11/19 review: "are all 10 people on the trip going, or is
- * there just a group of 5?"). Initials (MP, JB) for a few, "+3" for the rest, or "Everyone" when
+ * there just a group of 5?"). Initials (MP, TT) for a few, "+3" for the rest, or "Everyone" when
  * the whole group is in. No imports, so the unit tests run it as is.
  */
 
-/** "Mike Pezza" is MP, "Vic" is V, "julia b." is JB. */
+/** "Mike Pezza" is MP, "Vic" is V, "test t." is TT. */
 export function initials(name: string): string {
   const words = name.trim().split(/\s+/).filter(Boolean);
   if (words.length === 0) return "?";
