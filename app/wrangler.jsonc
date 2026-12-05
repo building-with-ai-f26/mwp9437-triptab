@@ -21,6 +21,8 @@
   // Where the email handler sends a trip's mail: production's inbox-email function (a public
   // address). Its shared secret, INBOX_SECRET, is a Worker secret Mike sets in Cloudflare.
   "vars": { "INBOX_URL": "https://pptzbogslzicfyjooqra.supabase.co/functions/v1/inbox-email" },
+  // Workers Logs (Build 5): the site's runtime logs in Cloudflare, free up to 200,000 lines a day.
+  "observability": { "enabled": true },
   "preview_urls": true,
   // Workers Builds deploys a branch with `wrangler preview`, which won't run without this block. It
   // stays empty: assets and compatibility settings above apply to Previews too.

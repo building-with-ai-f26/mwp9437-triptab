@@ -51,7 +51,7 @@ export default function Landing() {
   const { user } = useAuth();
   const navigate = useNavigate();
   const start = () => navigate(user ? "/trips/new" : "/sign-in?next=/trips/new");
-  const show = (id: string, from: "card" | "see how") => {
+  const show = (id: string, from: "card") => {
     track("landing section opened", { section: id, from });
     document.getElementById(`how-${id}`)?.scrollIntoView({ behavior: "smooth", block: "start" });
   };
@@ -91,8 +91,8 @@ export default function Landing() {
           <Button size="lg" onClick={() => (track("landing start", { where: "top" }), start())}>
             Start a trip <ArrowRight />
           </Button>
-          <Button size="lg" variant="light" className="!border-white/40 !bg-black/30 font-semibold" onClick={() => show("invite", "see how")}>
-            See how it works
+          <Button size="lg" variant="light" className="!border-white/40 !bg-black/30 font-semibold" onClick={() => navigate("/sample")}>
+            See a sample trip
           </Button>
         </div>
         <p className="mt-3 text-sm text-white drop-shadow">Nothing to install. Friends join from one link.</p>

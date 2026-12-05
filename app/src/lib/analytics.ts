@@ -125,6 +125,7 @@ function run(fn: (ph: PostHog) => void) {
 export type EventName =
   | "signed up"
   | "landing start"
+  | "sample trip opened"
   | "landing section opened"
   | "signed in"
   | "google linked"
