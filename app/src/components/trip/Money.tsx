@@ -11,6 +11,7 @@ import { foreignLabel, toUsdCents } from "../../lib/rates";
 import { CurrencySelect } from "./Currency";
 import { useUsdRate } from "../../lib/useUsdRate";
 import { journeyOrder } from "../../lib/journey";
+import { initials } from "../../lib/initials";
 
 export type ExpenseTarget = { kind: "item"; item: Item; expense?: ExpenseRow } | { kind: "general"; expense?: ExpenseRow };
 
@@ -640,28 +641,16 @@ export function TravelCard({
       </Button>
       <Dialog open={everyone} onClose={() => setEveryone(false)} title="Everyone's travel and lodging">
         {everyone && (
-          <ul className="space-y-3">
-            {travelers.map((t) => {
-              const theirs = travel.filter((f) => isGoing(f, t.id, itemPeople));
-              return (
-                <li key={t.id} className="rounded-2xl bg-white/5 px-4 py-3 text-white">
-                  <p className="font-semibold">
-                    {t.name}
-                    {t.id === meId ? " (you)" : ""}
-                  </p>
-                  {theirs.length ? (
-                    theirs.map((f) => (
-                      <p key={f.id} className="text-sm text-white/75">
-                        {when(f)}: {f.title}
-                      </p>
-                    ))
-                  ) : (
-                    <p className="text-sm italic text-white/70">Nothing added yet</p>
-                  )}
-                </li>
-              );
-            })}
-          </ul>
+          <EveryonesTravel
+            travel={travel}
+            travelers={travelers}
+            itemPeople={itemPeople}
+            meId={meId}
+            onOpen={(f) => {
+              setEveryone(false);
+              onOpen(f);
+            }}
+          />
         )}
       </Dialog>
     </>
@@ -756,6 +745,139 @@ export function TravelCard({
         </div>
       )}
     </section>
+  );
+}
+
+type EveryoneView = "person" | "plan";
+const EVERYONE_VIEW_KEY = "triptab.everyone_view";
+
+function readEveryoneView(): EveryoneView {
+  try {
+    return localStorage.getItem(EVERYONE_VIEW_KEY) === "plan" ? "plan" : "person";
+  } catch {
+    return "person";
+  }
+}
+
+/**
+ * Everyone's travel and lodging, two ways (Mike's 12/6 ask): By person, each traveler and their
+ * flights and stays; or By plan, each flight and stay with initials for who's on it, so you can see
+ * who's on the 6 PM flight and who still has nothing booked. The choice is remembered on this device.
+ */
+function EveryonesTravel({
+  travel,
+  travelers,
+  itemPeople,
+  meId,
+  onOpen,
+}: {
+  travel: Item[];
+  travelers: Traveler[];
+  itemPeople: ItemPerson[];
+  meId: string | null;
+  onOpen: (item: Item) => void;
+}) {
+  const [view, setViewState] = useState<EveryoneView>(readEveryoneView);
+  const setView = (v: EveryoneView) => {
+    setViewState(v);
+    try {
+      localStorage.setItem(EVERYONE_VIEW_KEY, v);
+    } catch {
+      // Private window or blocked storage: it just isn't remembered.
+    }
+  };
+  const name = (t: Traveler) => (t.id === meId ? "You" : t.name);
+  // You first, then the trip's order.
+  const ordered = [...travelers].sort((a, b) => (a.id === meId ? -1 : b.id === meId ? 1 : 0));
+  const without = ordered.filter((t) => !travel.some((f) => isGoing(f, t.id, itemPeople)));
+
+  return (
+    <div className="space-y-3">
+      <Segmented
+        label="Show by"
+        value={view}
+        onChange={setView}
+        options={[
+          { value: "person", label: "By person" },
+          { value: "plan", label: "By plan" },
+        ]}
+      />
+      {view === "person" ? (
+        <ul className="space-y-3" data-testid="everyone-by-person">
+          {travelers.map((t) => {
+            const theirs = travel.filter((f) => isGoing(f, t.id, itemPeople));
+            return (
+              <li key={t.id} className="rounded-2xl bg-white/5 px-4 py-3 text-white">
+                <p className="font-semibold">
+                  {t.name}
+                  {t.id === meId ? " (you)" : ""}
+                </p>
+                {theirs.length ? (
+                  theirs.map((f) => (
+                    <p key={f.id} className="text-sm text-white/75">
+                      {when(f)}: {f.title}
+                    </p>
+                  ))
+                ) : (
+                  <p className="text-sm italic text-white/70">Nothing added yet</p>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      ) : (
+        <>
+          <ul className="space-y-3" data-testid="everyone-by-plan">
+            {travel.map((f) => {
+              const Icon = KIND_ICON[f.kind];
+              const on = ordered.filter((t) => isGoing(f, t.id, itemPeople));
+              const all = travelers.length > 1 && on.length === travelers.length;
+              const label = on.length ? `On it: ${on.map(name).join(", ")}` : "Nobody on it yet";
+              return (
+                <li key={f.id}>
+                  <button
+                    type="button"
+                    onClick={() => onOpen(f)}
+                    className="flex w-full items-start gap-3 rounded-2xl bg-white/5 px-4 py-3 text-left text-white hover:bg-white/10"
+                  >
+                    <Icon className="mt-0.5 size-4 shrink-0 text-white/80" aria-hidden />
+                    <span className="min-w-0 flex-1">
+                      <span className="block font-semibold" data-testid="plan-title">
+                        {f.title}
+                      </span>
+                      <span className="block text-sm text-white/75">{when(f)}</span>
+                      <span className="mt-2 flex flex-wrap items-center gap-1.5" role="img" aria-label={label} title={label} data-testid="plan-people">
+                        {on.length ? (
+                          on.map((t) => (
+                            <span
+                              key={t.id}
+                              title={name(t)}
+                              className="grid size-7 place-items-center rounded-full bg-[#efe6da] text-[10px] font-bold tracking-tight text-foreground"
+                            >
+                              {initials(t.name)}
+                            </span>
+                          ))
+                        ) : (
+                          <span className="text-sm italic text-white/70">Nobody on it yet</span>
+                        )}
+                        {on.length > 0 && travelers.length > 1 && (
+                          <span className="ml-1 text-xs text-white/70">{all ? "Everyone" : `${on.length} of ${travelers.length}`}</span>
+                        )}
+                      </span>
+                    </span>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+          {without.length > 0 && (
+            <p className="text-sm text-white/75" data-testid="everyone-without">
+              No travel or lodging yet: {without.map(name).join(", ")}
+            </p>
+          )}
+        </>
+      )}
+    </div>
   );
 }
 
