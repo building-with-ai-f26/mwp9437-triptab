@@ -39,6 +39,7 @@ import type { ItemInput } from "../../lib/api";
 import { whenText } from "../../lib/timeline";
 import { repeatable, repeatOnDays, splitDays, type RepeatCost } from "../../lib/repeat";
 import { PlaceInput } from "../PlaceInput";
+import { FindPlace } from "./FindPlace";
 import { TravelWhen } from "./TravelWhen";
 import { travelPlacement, type TravelWhenValue } from "../../lib/travelTimes";
 import { searchAddresses, type AddressPlace } from "../../lib/places";
@@ -554,6 +555,16 @@ function ItemForm({
     }
   };
 
+  const whatInput = (
+    <input
+      className="field-dark min-w-0 flex-1"
+      value={title}
+      onChange={(e) => setTitle(e.target.value)}
+      placeholder={isStay ? "Chamonix Airbnb" : travel ? "Ski school" : "Ski school, or search a place"}
+      autoFocus={!it}
+    />
+  );
+
   return (
     <form
       onSubmit={(e) => {
@@ -608,13 +619,27 @@ function ItemForm({
       )}
 
       <DarkField label="What">
-        <input
-          className="field-dark"
-          value={title}
-          onChange={(e) => setTitle(e.target.value)}
-          placeholder={isStay ? "Chamonix Airbnb" : "Ski school"}
-          autoFocus={!it}
-        />
+        {travel ? (
+          whatInput
+        ) : (
+          // Find a place (Mike's 12/6 ask): part of a name, then Search, then pick from Google's list.
+          <FindPlace
+            tripId={trip.id}
+            query={title}
+            near={stopOn?.(day) ?? null}
+            onPick={(p) => {
+              setTitle(p.name);
+              if (p.address) setLocation(p.address);
+              if (p.maps_uri && !link.trim()) setLink(p.maps_uri);
+              if (p.food && kind === "activity") {
+                setKind("meal");
+                if (!it && !payPicked) setPayMode(defaultPayMode("meal"));
+              }
+            }}
+          >
+            {whatInput}
+          </FindPlace>
+        )}
       </DarkField>
 
       <DarkField label="Kind" group>
