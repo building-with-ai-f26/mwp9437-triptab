@@ -8,6 +8,7 @@
 //   on the trip as Suggested with the Maps link, and the to-do is there.
 // - Consider group preferences starts on (C64) and is sent off when unticked.
 // - Reopened, Ask AI shows your last conversation (kept for you alone, C60).
+// - Import that finds nothing offers Ask AI instead, with the same words written in (12/6 session).
 const { chromium } = require('playwright');
 const h = require('./helpers.cjs');
 const LIVE = process.argv.includes('--live');
@@ -59,7 +60,6 @@ async function run(browser, label, opts, result) {
   await h.shot(p, `ask-refined-${label}`);
 
   // Add the first: Sat evening, Book it on your To do list.
-  await cards.first().getByRole('button', { name: 'Add', exact: true }).click();
   await cards.first().getByLabel('Day for La Fondue Test', { exact: true }).selectOption('2027-02-06');
   await cards.first().getByLabel('Part of the day for La Fondue Test').selectOption('evening');
   r.bookTicked = await cards.first().getByLabel(/Add "Book La Fondue Test" to To do/).isChecked();
@@ -97,6 +97,23 @@ async function run(browser, label, opts, result) {
   await h.dlg(p).getByText('Bistrot Test', { exact: true }).first().waitFor({ timeout: 15000 });
   r.restored = await h.dlg(p).getByTestId('ask-option').count();
   r.overflow = await h.overflowX(p);
+  await h.dlg(p).getByRole('button', { name: 'Close' }).first().click();
+  await p.locator('dialog[open]').waitFor({ state: 'detached' });
+
+  // Import that finds nothing (Mike's 12/6 session): Ask AI instead, with the same words written in.
+  await p.route('**/functions/v1/import-bookings', (route) =>
+    route.request().method() === 'POST'
+      ? route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify({ plans: [], note: 'No bookings in that.', call_id: null, usage: { cost_usd: 0, searches: 0, input_tokens: 0, output_tokens: 0, latency_ms: 0, model: '', effort: '' } }) })
+      : route.fulfill({ status: 200, headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' }, body: 'ok' }),
+  );
+  await h.pickAdd(p, 'Import');
+  await h.dlg(p).getByLabel('Paste it here').fill('Apres ski bars near the chalet');
+  await h.dlg(p).getByRole('button', { name: 'Find the plans' }).click();
+  await h.dlg(p).getByTestId('ask-instead').click();
+  const seeded = h.dlg(p).getByLabel('What would you like ideas for?');
+  await seeded.waitFor();
+  r.askSeeded = await seeded.inputValue();
+  await h.shot(p, `import-to-ask-${label}`);
 }
 
 (async () => {
@@ -122,6 +139,7 @@ async function run(browser, label, opts, result) {
         want('reservation to-do', /Book La Fondue Test/.test(r.todo) && /Dec 15/.test(r.todo));
         want('conversation kept', r.restored >= 6);
         want('no sideways scroll', r.overflow <= 0);
+        want('import that finds nothing hands its words to Ask AI', r.askSeeded === 'Apres ski bars near the chalet');
       }
       if (fail.length) result.failure = `${result.failure ? `${result.failure} | ` : ''}${label}: ${fail.join('; ')}`;
     }

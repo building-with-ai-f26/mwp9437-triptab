@@ -181,6 +181,8 @@ export default function TripPage({ sample }: { sample?: TripBundle } = {}) {
   const [askSlot, setAskSlot] = useState<{ day: string; part: DayPart } | null>(null);
   // Ask AI (T10): three option cards and Refine your request.
   const [asking, setAsking] = useState(false);
+  // Import that found nothing hands its words to Ask AI (12/6 session).
+  const [askSeed, setAskSeed] = useState<string | null>(null);
   // One AI button, two choices (Mike's 11/18 call): I have bookings (Import) or Give me ideas (Plan with AI).
   const [choosingAi, setChoosingAi] = useState(false);
   // Describe your trip: what Start a trip found, picked up once when this new trip first loads.
@@ -803,6 +805,7 @@ export default function TripPage({ sample }: { sample?: TripBundle } = {}) {
     else {
       // T10: Ask AI, with the slot written in when it came from one.
       setAskSlot(slot ?? null);
+      setAskSeed(null);
       setAsking(true);
     }
   };
@@ -1690,13 +1693,13 @@ export default function TripPage({ sample }: { sample?: TripBundle } = {}) {
       )}
       {editable && (
         <AskAiDialog
-          key={`ask-${askSlot ? `${askSlot.day}-${askSlot.part}` : ""}`}
+          key={`ask-${askSlot ? `${askSlot.day}-${askSlot.part}` : ""}-${askSeed ?? ""}`}
           open={asking}
           trip={trip}
           travelers={travelers}
           meId={meId}
           emptySlots={days.flatMap((d) => PARTS.filter((p) => d.parts[p].length === 0).map((p) => `${d.date} ${p}`))}
-          initialRequest={askSlot ? `Ideas for ${longDay(askSlot.day)}, ${PART_LABEL[askSlot.part].toLowerCase()}: ` : undefined}
+          initialRequest={askSeed ?? (askSlot ? `Ideas for ${longDay(askSlot.day)}, ${PART_LABEL[askSlot.part].toLowerCase()}: ` : undefined)}
           onClose={() => setAsking(false)}
           onFillSlots={() => {
             setAsking(false);
@@ -1758,6 +1761,12 @@ export default function TripPage({ sample }: { sample?: TripBundle } = {}) {
             await reload();
           }}
           onSave={saveImported}
+          onAskInstead={(request) => {
+            track("import to ask");
+            setAskSlot(null);
+            setAskSeed(request);
+            setAsking(true);
+          }}
           forward={<ForwardAddress ready={inboxReady} getAddress={inboxAddressHere} resetAddress={resetInboxHere} />}
           onDone={(result, keptCount) =>
             track("ai import", {

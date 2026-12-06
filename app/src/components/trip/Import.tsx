@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ClipboardEvent, type ReactNode } from "react";
-import { AlertTriangle, CalendarPlus, Check, ChevronDown, ExternalLink, FileUp, Info, Plane, Sparkles, X } from "lucide-react";
+import { AlertTriangle, CalendarPlus, Check, ChevronDown, ExternalLink, FileUp, Info, Plane, Sparkles, Wand2, X } from "lucide-react";
 import { Button, DarkField, Dialog } from "../ui";
 import { importBookings } from "../../lib/api";
 import { costToCome, draftCents, draftForeign, draftProblems, draftUsdCents, mergedTitle, noteTotalCents, oneFare, sharedFareLegs, toDraft, type Draft, type ImportResult } from "../../lib/importPlans";
@@ -43,6 +43,7 @@ export function ImportDialog({
   questions = [],
   onQuestions,
   forward,
+  onAskInstead,
 }: {
   open: boolean;
   trip: Trip;
@@ -73,6 +74,11 @@ export function ImportDialog({
   onQuestions?: (parked: string[]) => void;
   /** On the first screen, under attaching a file: the trip's address to forward bookings to (email-in). */
   forward?: ReactNode;
+  /**
+   * Found nothing in what was typed (Mike's 12/6 session: a request for ideas put into Import): Ask
+   * AI instead, with the same words written in.
+   */
+  onAskInstead?: (request: string) => void;
 }) {
   const [text, setText] = useState("");
   // Several screenshots or PDFs at once, picked or pasted (C29, Mike's call 11/21).
@@ -93,6 +99,9 @@ export function ImportDialog({
     answered.current = true;
     onQuestions(questions.filter((_, i) => park[i]));
   };
+
+  // What was typed, when it's short enough to be a request for ideas (Ask AI takes up to 600).
+  const askable = !files.length && text.trim() && text.trim().length <= 600 ? text.trim() : "";
 
   const reset = () => {
     setText("");
@@ -654,10 +663,27 @@ export function ImportDialog({
               untick {needFix === 1 ? "it" : "them"}, then add.
             </p>
           )}
+          {drafts.length === 0 && onAskInstead && askable && (
+            <p className="mb-1 text-sm text-white/85" data-testid="ask-instead-hint">
+              Looking for ideas rather than a booking? Ask AI finds real places for it.
+            </p>
+          )}
           <div className="mt-3 flex flex-wrap justify-end gap-2">
             <Button variant="light" onClick={close} disabled={busy}>
               {drafts.length ? "Discard" : "Close"}
             </Button>
+            {drafts.length === 0 && onAskInstead && askable && (
+              <Button
+                data-testid="ask-instead"
+                onClick={() => {
+                  const request = askable;
+                  close();
+                  onAskInstead(request);
+                }}
+              >
+                <Wand2 /> Ask AI instead
+              </Button>
+            )}
             {drafts.length > 0 && (
               <Button onClick={save} disabled={busy || kept.length === 0}>
                 <Check /> {busy ? "Saving..." : `Add ${kept.length} to the trip`}
