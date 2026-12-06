@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
-import { CalendarCheck, ExternalLink, MapPin, Plus, Send, Wand2 } from "lucide-react";
+import { CalendarCheck, ExternalLink, History, MapPin, Plus, Send, Wand2 } from "lucide-react";
 import { Button, DarkField, Dialog } from "../ui";
-import { askAi, clearAskTurns, myAskTurns, saveAskTurn, type AskOption } from "../../lib/api";
+import { askAi, clearAskTurns, myAskTurns, saveAskTurn, type AskOption, type AskTurn } from "../../lib/api";
 import { dueDayOk, longDay, PART_LABEL, PARTS, tripDays, type DayPart, type Traveler, type Trip } from "../../lib/model";
 import { mapsLink } from "../../lib/maps";
 import { GoogleStars } from "./GoogleStars";
@@ -94,22 +94,41 @@ function AskPanel({
   const [tastesNote, setTastesNote] = useState<string | null>(null);
   const [added, setAdded] = useState<Record<string, true>>({});
 
-  // Your last conversation on this trip, as you left it (kept for you alone, C60).
-  useEffect(() => {
-    if (initialRequest) return;
-    let live = true;
+  // Your earlier asks on this trip (kept for you alone, C60). Reopening starts a new ask; the history
+  // button lists the earlier ones to open again (Mike's 12/6 session: a reopened sheet stuck on the last
+  // ask, and New ask was hard to find).
+  const [past, setPast] = useState<AskTurn[]>([]);
+  const [showPast, setShowPast] = useState(false);
+  const loadPast = () =>
     myAskTurns(trip.id).then((rows) => {
-      if (!live || !rows?.length) return;
-      const last = rows[rows.length - 1].thread_id;
-      const mine = rows.filter((r) => r.thread_id === last);
-      setThread(last);
-      setRequest(mine[0].request);
-      setTurns(mine.map((r, i) => ({ request: r.request, refine: i > 0, options: r.options })));
+      if (rows) setPast(rows);
     });
-    return () => {
-      live = false;
-    };
-  }, [trip.id, initialRequest]);
+  useEffect(() => {
+    loadPast();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [trip.id]);
+  const threads = [...new Set(past.map((r) => r.thread_id))]
+    .map((id) => past.filter((r) => r.thread_id === id))
+    .sort((a, b) => b[0].created_at.localeCompare(a[0].created_at));
+  const openThread = (rows: AskTurn[]) => {
+    setThread(rows[0].thread_id);
+    setRequest(rows[0].request);
+    setTurns(rows.map((r, i) => ({ request: r.request, refine: i > 0, options: r.options })));
+    setAdded({});
+    setError(null);
+    setTastesNote(null);
+    setShowPast(false);
+  };
+  const newAsk = () => {
+    setTurns([]);
+    setRequest("");
+    setRefine("");
+    setAdded({});
+    setError(null);
+    setTastesNote(null);
+    setThread(crypto.randomUUID());
+    setShowPast(false);
+  };
 
   const ask = async (refineText: string | null) => {
     const base = turns.length && refineText != null ? turns[0].request : request.trim();
@@ -128,7 +147,9 @@ function AskPanel({
       if (refineText == null) setThread(id);
       setTurns((all) => (refineText != null ? [...all, turn] : [turn]));
       setRefine("");
-      saveAskTurn(trip.id, id, turn.request, r.options).catch(() => {});
+      saveAskTurn(trip.id, id, turn.request, r.options)
+        .then(loadPast)
+        .catch(() => {});
       if (!r.options.length) setError(r.note ?? "No options came back for that. Try saying it another way.");
     } catch (e) {
       setError((e as Error).message);
@@ -138,6 +159,55 @@ function AskPanel({
 
   return (
     <div className="space-y-3 text-white" data-testid="ask-ai">
+      {threads.length > 0 && (
+        <div className="flex flex-wrap items-center justify-end gap-2">
+          {turns.length > 0 && (
+            <button type="button" onClick={newAsk} className="flex min-h-9 items-center gap-1.5 rounded-full border border-white/20 bg-white/5 px-3 text-sm hover:bg-white/15">
+              <Wand2 className="size-4" aria-hidden /> New ask
+            </button>
+          )}
+          <button
+            type="button"
+            aria-expanded={showPast}
+            onClick={() => setShowPast((v) => !v)}
+            className="flex min-h-9 items-center gap-1.5 rounded-full border border-white/20 bg-white/5 px-3 text-sm hover:bg-white/15"
+          >
+            <History className="size-4" aria-hidden /> Past asks ({threads.length})
+          </button>
+        </div>
+      )}
+      {showPast && (
+        <section aria-label="Past asks" className="space-y-1.5 rounded-2xl border border-white/15 bg-white/5 p-2" data-testid="past-asks">
+          <ul className="space-y-1">
+            {threads.map((rows) => (
+              <li key={rows[0].thread_id}>
+                <button
+                  type="button"
+                  onClick={() => openThread(rows)}
+                  className={`w-full rounded-xl px-3 py-2 text-left text-sm hover:bg-white/10 ${rows[0].thread_id === thread && turns.length ? "bg-white/10" : ""}`}
+                >
+                  <span className="block truncate font-semibold">{rows[0].request}</span>
+                  <span className="block text-xs text-white/65">
+                    {new Date(rows[0].created_at).toLocaleDateString("en-US", { month: "short", day: "numeric" })} ·{" "}
+                    {rows.reduce((n, r) => n + r.options.length, 0)} ideas{rows.length > 1 ? `, refined ${rows.length - 1}x` : ""}
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+          <button
+            type="button"
+            className="min-h-9 px-3 text-xs text-white/70 underline underline-offset-4"
+            onClick={async () => {
+              await clearAskTurns(trip.id).catch(() => {});
+              setPast([]);
+              newAsk();
+            }}
+          >
+            Clear my past asks
+          </button>
+        </section>
+      )}
       {turns.length === 0 && (
         <>
           <DarkField label="What would you like ideas for?">
@@ -231,16 +301,7 @@ function AskPanel({
               <input type="checkbox" className="size-5 accent-[#8c7054]" checked={useTastes} onChange={(e) => setUseTastes(e.target.checked)} />
               Consider group preferences
             </label>
-            <button
-              type="button"
-              className="min-h-9 underline underline-offset-4"
-              onClick={async () => {
-                await clearAskTurns(trip.id).catch(() => {});
-                setTurns([]);
-                setRequest("");
-                setTastesNote(null);
-              }}
-            >
+            <button type="button" className="min-h-9 underline underline-offset-4" onClick={newAsk}>
               New ask
             </button>
           </div>

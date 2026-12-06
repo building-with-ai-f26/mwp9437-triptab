@@ -7,7 +7,7 @@
 // - Add the first (it needs a booking) on Sat evening with "Book ..." on the To do list for you: it's
 //   on the trip as Suggested with the Maps link, and the to-do is there.
 // - Consider group preferences starts on (C64) and is sent off when unticked.
-// - Reopened, Ask AI shows your last conversation (kept for you alone, C60).
+// - Reopened, Ask AI starts a new ask; Past asks opens your last conversation (kept for you alone, C60; 12/6).
 // - Import that finds nothing offers Ask AI instead, with the same words written in (12/6 session).
 const { chromium } = require('playwright');
 const h = require('./helpers.cjs');
@@ -91,11 +91,19 @@ async function run(browser, label, opts, result) {
   await p.getByRole('tab', { name: /To do/ }).click();
   r.todo = (await p.locator('section[aria-labelledby="actions-title"] li', { hasText: 'Book La Fondue Test' }).innerText().catch(() => '')).replace(/\s+/g, ' ');
 
-  // Reopened: your last conversation is there.
+  // Reopened: a new ask (12/6 session), with your last conversation under Past asks.
   await p.getByRole('tab', { name: phone ? /Itinerary/ : 'Overview' }).click();
   await h.pickAdd(p, 'Ask AI');
+  const past = h.dlg(p).getByRole('button', { name: /^Past asks \(1\)/ });
+  await past.waitFor({ timeout: 15000 });
+  r.freshOnReopen = (await h.dlg(p).getByLabel('What would you like ideas for?').inputValue()) === '' && (await h.dlg(p).getByTestId('ask-option').count()) === 0;
+  await past.click();
+  await h.shot(p, `ask-past-${label}`);
+  await h.dlg(p).getByTestId('past-asks').getByRole('button', { name: /A fondue dinner in Chamonix/ }).click();
   await h.dlg(p).getByText('Bistrot Test', { exact: true }).first().waitFor({ timeout: 15000 });
   r.restored = await h.dlg(p).getByTestId('ask-option').count();
+  await h.dlg(p).getByRole('button', { name: 'New ask' }).first().click();
+  r.newAskBlank = (await h.dlg(p).getByTestId('ask-option').count()) === 0;
   r.overflow = await h.overflowX(p);
   await h.dlg(p).getByRole('button', { name: 'Close' }).first().click();
   await p.locator('dialog[open]').waitFor({ state: 'detached' });
@@ -138,6 +146,8 @@ async function run(browser, label, opts, result) {
         want('added as suggested with maps link', r.planStatus === 'suggested' && /^https:\/\/www\.google\.com\/maps\/search\//.test(r.planLink ?? ''));
         want('reservation to-do', /Book La Fondue Test/.test(r.todo) && /Dec 15/.test(r.todo));
         want('conversation kept', r.restored >= 6);
+        want('reopens on a new ask', r.freshOnReopen);
+        want('New ask clears the cards', r.newAskBlank);
         want('no sideways scroll', r.overflow <= 0);
         want('import that finds nothing hands its words to Ask AI', r.askSeeded === 'Apres ski bars near the chalet');
       }
