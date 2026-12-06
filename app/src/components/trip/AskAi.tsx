@@ -282,7 +282,6 @@ function OptionCard({
   const [book, setBook] = useState(o.needs_reservation);
   const [assignee, setAssignee] = useState(meId ?? "");
   const [due, setDue] = useState("");
-  const [picking, setPicking] = useState(false);
   const [busy, setBusy] = useState(false);
   const days = tripDays(trip.start_date, trip.end_date);
 
@@ -312,11 +311,9 @@ function OptionCard({
         <p className="mt-2 flex items-center gap-1 text-sm font-semibold text-green-200">
           <CalendarCheck className="size-4" /> Added as Suggested
         </p>
-      ) : !picking ? (
-        <Button type="button" size="sm" className="mt-2" onClick={() => setPicking(true)}>
-          <Plus /> Add
-        </Button>
       ) : (
+        // One tap adds it (Mike's 12/6 session: a lone Add that only opened these read as done). The day
+        // and part start on an empty slot that fits; change them first if you like.
         <div className="mt-2 space-y-2" role="group" aria-label={`Add ${o.title}`}>
           <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-2">
             <select className="field-dark !h-10 !py-0 text-sm" value={day} onChange={(e) => setDay(e.target.value)} aria-label={`Day for ${o.title}`}>
