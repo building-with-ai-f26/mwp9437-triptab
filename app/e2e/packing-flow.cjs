@@ -31,13 +31,13 @@ async function run(browser, label, opts, result) {
 
   await list.getByLabel('New packing item').fill('Bluetooth speaker');
   await list.getByLabel('Kind of thing').selectOption('gear');
-  await list.getByText('One for the group').click();
+  await list.getByText('One for the group', { exact: true }).click();
   await list.getByRole('button', { name: 'Add', exact: true }).click();
   const speaker = list.locator('li', { hasText: 'Bluetooth speaker' });
   await speaker.getByText("Nobody's bringing it yet").waitFor();
   await speaker.getByRole('checkbox').check();
   await speaker.getByText('Bringing it: you').waitFor();
-  const first = list.locator('li').filter({ hasNot: o.getByText('One for the group') }).first();
+  const first = list.locator('li').filter({ hasNotText: 'One for the group' }).filter({ hasNotText: 'Bringing it' }).first();
   await first.getByRole('checkbox').check();
   await o.getByText(/You've packed 1 of/).waitFor();
   r.ticked = true;

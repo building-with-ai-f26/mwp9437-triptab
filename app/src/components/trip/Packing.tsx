@@ -40,6 +40,8 @@ export function PackingCards({
   const [text, setText] = useState("");
   const [category, setCategory] = useState<Category>("other");
   const [shared, setShared] = useState(false);
+  // A tick shows at once, before the save and reload come back.
+  const [tick, setTick] = useState<Record<string, boolean>>({});
 
   const run = async (fn: () => Promise<void>) => {
     setError(null);
@@ -76,7 +78,7 @@ export function PackingCards({
 
   const name = (id: string) => (id === meId ? "you" : (travelers.find((t) => t.id === id)?.name ?? "?"));
   const marksOf = (id: string) => bundle.marks.filter((m) => m.item_id === id).map((m) => m.traveler_id);
-  const mine = (id: string) => Boolean(meId) && marksOf(id).includes(meId!);
+  const mine = (id: string) => tick[id] ?? (Boolean(meId) && marksOf(id).includes(meId!));
   const myLines = bundle.items.filter((i) => !i.shared);
   const myPacked = myLines.filter((i) => mine(i.id)).length;
   const tips = bundle.tips?.tips ?? [];
@@ -185,8 +187,9 @@ export function PackingCards({
               <h3 className="text-xs font-bold uppercase tracking-wide text-muted-foreground">{CATEGORY_LABEL[c]}</h3>
               <ul className="divide-y divide-foreground/10">
                 {lines.map((i) => {
-                  const who = marksOf(i.id);
                   const ticked = mine(i.id);
+                  const stored = marksOf(i.id).filter((t) => t !== meId);
+                  const who = ticked && meId ? [meId, ...stored] : stored;
                   return (
                     <li key={i.id} className="flex items-start gap-2.5 py-2">
                       <input
@@ -194,7 +197,15 @@ export function PackingCards({
                         className="mt-0.5 size-5 shrink-0 accent-[#8c7054]"
                         checked={ticked}
                         disabled={!meId || sample}
-                        onChange={() => run(() => onPacked(i, !ticked))}
+                        onChange={async () => {
+                          setTick((t) => ({ ...t, [i.id]: !ticked }));
+                          await run(() => onPacked(i, !ticked));
+                          setTick((t) => {
+                            const next = { ...t };
+                            delete next[i.id];
+                            return next;
+                          });
+                        }}
                         aria-label={`${i.shared ? (ticked ? "I'm not bringing" : "I'm bringing") : ticked ? "Not packed" : "Packed"}: ${i.text}`}
                       />
                       <div className="min-w-0 flex-1">

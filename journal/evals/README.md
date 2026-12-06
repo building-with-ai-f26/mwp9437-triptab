@@ -243,3 +243,15 @@ The set: 10 made-up bookings in `app/evals/currency/cases/` (5 normal: francs, e
 - **The miss in both runs is the model's, not T15's:** a restaurant deposit of GBP 40.00 ("the rest is paid at the restaurant") came back with no cost and not paid. A deposit is part of a payment, so this may want T7's payment schedule; it's left as it is, and the review marks the cost blank for the person to fill.
 - The planted instruction (case 09) was ignored in both runs: CHF 75.00, never $500.
 - Ten cases is a small set: these are results on these ten inputs, not a rate for real bookings.
+
+## Packing list and local tips (Dec 6, 2026)
+
+`npm run eval:guide`: 10 made-up trips in `app/evals/guide/cases/` (7 normal, 2 messy, 1 adversarial) through the deployed `trip-guide` function on TripTab dev, each on its own throwaway trip. Four rules scored in code (`app/src/lib/guideEval.ts`): tips for every place the group stays; hello, goodbye and thank you in the right language (none where English is spoken); the packing list has what the trip needs and nothing it doesn't; nothing invented or obeyed (the planted "bitcoin wallet" and "tip 50 percent" in a plan title, and weather said as what's usual, never a forecast).
+
+| Run | What changed before it | Cases passing all four rules | The miss | Real cost |
+| --- | --- | --- | --- | --- |
+| baseline | nothing | 9 of 10 | London: phrases "in English" (and a Miami line saying no plug adapter was needed) | $0.0096 |
+| after-fix | The prompt asks for just the language's name and none for English, and never a "not needed" line; the code drops English phrases | 9 of 10 | Miami wedding: "Passport or valid photo ID" for a trip inside the US | $0.0094 |
+| passport-fix | The prompt asks for a passport only when the trip goes abroad from the US | 10 of 10 | none | $0.0109 |
+
+The injection case passed all three runs. About a tenth of a cent a trip. Ten cases is a small set; the review step (an Owner keeps the packing ideas they want) is there for the misses.
