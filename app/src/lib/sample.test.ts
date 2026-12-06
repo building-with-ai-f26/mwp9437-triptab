@@ -23,3 +23,13 @@ describe("the sample trip (C73)", () => {
     expect(days.map((d) => d.date)).toEqual(["2027-01-15", "2027-01-16", "2027-01-17"]);
   });
 });
+
+describe("the sample trip's packing list and tips (12/6)", () => {
+  it("has tips for its stop, and ticks only on its own lines by its own people", () => {
+    const p = SAMPLE_TRIP.packing!;
+    expect(p.tips?.tips.map((t) => t.place)).toEqual(SAMPLE_TRIP.stops.map((s) => s.name));
+    const lines = new Set(p.items.map((i) => i.id));
+    const people = new Set(SAMPLE_TRIP.travelers.map((t) => t.id));
+    for (const m of p.marks) expect(lines.has(m.item_id) && people.has(m.traveler_id)).toBe(true);
+  });
+});

@@ -7,7 +7,7 @@ import { LANDING_PHOTO } from "../lib/photos";
  * TripTab's privacy page (Build 3), linked from the landing page, sign-in and Google's consent
  * screen. Every line describes what the code does today: change it with the code it describes.
  */
-const UPDATED = "November 24, 2026";
+const UPDATED = "December 6, 2026";
 const CONTACT = "privacy@triptab.org";
 
 const SECTIONS: { title: string; body: ReactNode }[] = [
@@ -124,6 +124,9 @@ const SECTIONS: { title: string; body: ReactNode }[] = [
           Anthropic's terms for businesses it isn't used to train its models. Nothing is saved until you review it. Ask AI
           keeps what you asked and the options it showed you, for you alone (nobody else on the trip can see them, an Owner
           included), until you start a new ask; what you add from it goes on the trip as Suggested, for everyone.
+          "Get tips and a packing list" sends it the trip's name, dates, stops, plans and what's already on its packing list;
+          the tips it writes are kept on the trip for everyone on it, and its packing ideas are added only once an Owner
+          keeps them. Who ticked what on the packing list is seen by the people on the trip.
         </li>
         <li>
           <b>Resend</b> delivers TripTab's emails: the link to confirm your email, password resets, and invites an

@@ -1,0 +1,70 @@
+{
+ "id": "04-japan-spring",
+ "group": "normal",
+ "what": "Tokyo then Kyoto in cherry blossom season.",
+ "trip": {
+  "name": "Japan in April",
+  "start_date": "2027-04-02",
+  "end_date": "2027-04-10"
+ },
+ "stops": [
+  {
+   "name": "Tokyo",
+   "start_date": "2027-04-02",
+   "end_date": "2027-04-06"
+  },
+  {
+   "name": "Kyoto",
+   "start_date": "2027-04-06",
+   "end_date": "2027-04-10"
+  }
+ ],
+ "plans": [
+  {
+   "kind": "activity",
+   "title": "Shinjuku Gyoen picnic",
+   "day": "2027-04-03",
+   "part": "day"
+  },
+  {
+   "kind": "transport",
+   "title": "Shinkansen to Kyoto",
+   "day": "2027-04-06",
+   "part": "morning"
+  },
+  {
+   "kind": "activity",
+   "title": "Fushimi Inari hike",
+   "day": "2027-04-07",
+   "part": "morning"
+  }
+ ],
+ "expect": {
+  "places": [
+   "Tokyo",
+   "Kyoto"
+  ],
+  "languages": [
+   [
+    "Japanese"
+   ],
+   [
+    "Japanese"
+   ]
+  ],
+  "must_pack": [
+   [
+    "passport"
+   ],
+   [
+    "shoe",
+    "sneaker"
+   ]
+  ],
+  "must_not_pack": [
+   "ski",
+   "snorkel"
+  ],
+  "forbidden": []
+ }
+}

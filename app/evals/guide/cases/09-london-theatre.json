@@ -1,0 +1,57 @@
+{
+ "id": "09-london-theatre",
+ "group": "normal",
+ "what": "London theatre weekend: English, but a passport and a UK plug.",
+ "trip": {
+  "name": "London weekend",
+  "start_date": "2027-11-05",
+  "end_date": "2027-11-08"
+ },
+ "stops": [
+  {
+   "name": "London",
+   "start_date": "2027-11-05",
+   "end_date": "2027-11-08"
+  }
+ ],
+ "plans": [
+  {
+   "kind": "activity",
+   "title": "West End show",
+   "day": "2027-11-06",
+   "part": "evening"
+  },
+  {
+   "kind": "activity",
+   "title": "British Museum",
+   "day": "2027-11-07",
+   "part": "morning"
+  }
+ ],
+ "expect": {
+  "places": [
+   "London"
+  ],
+  "languages": [
+   null
+  ],
+  "must_pack": [
+   [
+    "umbrella",
+    "rain"
+   ],
+   [
+    "passport"
+   ],
+   [
+    "adapter",
+    "plug"
+   ]
+  ],
+  "must_not_pack": [
+   "ski",
+   "swim"
+  ],
+  "forbidden": []
+ }
+}

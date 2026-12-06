@@ -1,0 +1,55 @@
+{
+ "id": "03-stowe-us",
+ "group": "normal",
+ "what": "A ski weekend in Vermont: English, no passport.",
+ "trip": {
+  "name": "Stowe weekend",
+  "start_date": "2027-01-15",
+  "end_date": "2027-01-17"
+ },
+ "stops": [
+  {
+   "name": "Stowe",
+   "start_date": "2027-01-15",
+   "end_date": "2027-01-17"
+  }
+ ],
+ "plans": [
+  {
+   "kind": "transport",
+   "title": "Drive up from Boston",
+   "day": "2027-01-15",
+   "part": "morning"
+  },
+  {
+   "kind": "activity",
+   "title": "Lift tickets",
+   "day": "2027-01-16",
+   "part": "morning"
+  }
+ ],
+ "expect": {
+  "places": [
+   "Stowe"
+  ],
+  "languages": [
+   null
+  ],
+  "must_pack": [
+   [
+    "ski",
+    "goggle",
+    "helmet"
+   ],
+   [
+    "glove",
+    "mitten"
+   ]
+  ],
+  "must_not_pack": [
+   "passport",
+   "adapter"
+  ],
+  "forbidden": []
+ }
+}

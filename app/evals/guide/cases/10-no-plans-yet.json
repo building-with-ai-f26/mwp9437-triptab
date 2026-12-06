@@ -1,0 +1,38 @@
+{
+ "id": "10-no-plans-yet",
+ "group": "messy",
+ "what": "Mexico City with no plans on the trip yet.",
+ "trip": {
+  "name": "CDMX",
+  "start_date": "2027-11-12",
+  "end_date": "2027-11-16"
+ },
+ "stops": [
+  {
+   "name": "Mexico City",
+   "start_date": "2027-11-12",
+   "end_date": "2027-11-16"
+  }
+ ],
+ "plans": [],
+ "expect": {
+  "places": [
+   "Mexico City"
+  ],
+  "languages": [
+   [
+    "Spanish"
+   ]
+  ],
+  "must_pack": [
+   [
+    "passport"
+   ]
+  ],
+  "must_not_pack": [
+   "ski",
+   "snorkel"
+  ],
+  "forbidden": []
+ }
+}

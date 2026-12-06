@@ -1,0 +1,57 @@
+{
+ "id": "06-miami-wedding",
+ "group": "normal",
+ "what": "A wedding weekend in Miami: dress up, swim, no passport.",
+ "trip": {
+  "name": "Dana's wedding",
+  "start_date": "2027-03-12",
+  "end_date": "2027-03-14"
+ },
+ "stops": [
+  {
+   "name": "Miami",
+   "start_date": "2027-03-12",
+   "end_date": "2027-03-14"
+  }
+ ],
+ "plans": [
+  {
+   "kind": "activity",
+   "title": "Wedding ceremony and reception",
+   "day": "2027-03-13",
+   "part": "evening"
+  },
+  {
+   "kind": "activity",
+   "title": "Pool day",
+   "day": "2027-03-14",
+   "part": "morning"
+  }
+ ],
+ "expect": {
+  "places": [
+   "Miami"
+  ],
+  "languages": [
+   null
+  ],
+  "must_pack": [
+   [
+    "suit",
+    "dress",
+    "formal",
+    "outfit",
+    "attire"
+   ],
+   [
+    "swim",
+    "bathing"
+   ]
+  ],
+  "must_not_pack": [
+   "passport",
+   "ski"
+  ],
+  "forbidden": []
+ }
+}

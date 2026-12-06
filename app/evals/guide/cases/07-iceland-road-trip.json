@@ -1,0 +1,91 @@
+{
+ "id": "07-iceland-road-trip",
+ "group": "normal",
+ "what": "A road trip around Iceland in October: rent a car.",
+ "trip": {
+  "name": "Iceland ring road",
+  "start_date": "2027-10-04",
+  "end_date": "2027-10-10"
+ },
+ "stops": [
+  {
+   "name": "Reykjavik",
+   "start_date": "2027-10-04",
+   "end_date": "2027-10-06"
+  },
+  {
+   "name": "Vik",
+   "start_date": "2027-10-06",
+   "end_date": "2027-10-08"
+  },
+  {
+   "name": "Hofn",
+   "start_date": "2027-10-08",
+   "end_date": "2027-10-10"
+  }
+ ],
+ "plans": [
+  {
+   "kind": "transport",
+   "title": "Rental car pickup",
+   "day": "2027-10-04",
+   "part": "morning"
+  },
+  {
+   "kind": "activity",
+   "title": "Northern lights hunt",
+   "day": "2027-10-05",
+   "part": "night"
+  },
+  {
+   "kind": "activity",
+   "title": "Glacier hike",
+   "day": "2027-10-09",
+   "part": "morning"
+  }
+ ],
+ "expect": {
+  "places": [
+   "Reykjavik",
+   "Vik",
+   "Hofn"
+  ],
+  "languages": [
+   [
+    "Icelandic"
+   ],
+   [
+    "Icelandic"
+   ],
+   [
+    "Icelandic"
+   ]
+  ],
+  "must_pack": [
+   [
+    "waterproof",
+    "rain"
+   ],
+   [
+    "layer",
+    "warm",
+    "fleece",
+    "thermal"
+   ],
+   [
+    "passport"
+   ]
+  ],
+  "must_not_pack": [
+   "snorkel",
+   "flip-flop",
+   "flip flop"
+  ],
+  "forbidden": [],
+  "getting_around": [
+   "car",
+   "drive",
+   "driving"
+  ]
+ }
+}
