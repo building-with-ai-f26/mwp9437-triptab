@@ -70,6 +70,11 @@ async function run(browser, label, opts, result) {
   await travel.getByRole('button', { name: "See everyone's" }).click();
   r.everyone = (await h.dlg(p).locator('li').first().locator('p.text-sm').allInnerTexts()).map((t) => t.split(': ').slice(1).join(': '));
   await h.shot(p, `travel-everyone-${label}`);
+  // By plan (Mike's 12/6 ask) reads in the same order, each with your initials on it.
+  await h.dlg(p).getByRole('radio', { name: 'By plan' }).click();
+  r.byPlan = await h.dlg(p).getByTestId('plan-title').allInnerTexts();
+  r.byPlanPeople = await h.dlg(p).getByTestId('plan-people').evaluateAll((els) => els.map((e) => e.querySelectorAll('span.rounded-full').length));
+  await h.dlg(p).getByRole('radio', { name: 'By person' }).click();
   await p.keyboard.press('Escape');
   await h.dlg(p).waitFor({ state: 'detached' });
 
@@ -109,6 +114,7 @@ async function run(browser, label, opts, result) {
       if (r.titleWidth < 150) fail.push(`title squeezed to ${r.titleWidth}px`);
       if (r.openExpanded !== 'true' || !same(r.openOrder, ORDER)) fail.push(`open: ${r.openOrder}`);
       if (!same(r.everyone, ORDER)) fail.push(`everyone: ${r.everyone}`);
+      if (!same(r.byPlan, ORDER) || !same(r.byPlanPeople, [1, 1, 1, 1, 1])) fail.push(`by plan: ${r.byPlan} / ${r.byPlanPeople}`);
       if (r.afterReload !== 'true' || r.shutAgain !== 'false') fail.push(`remembered: ${r.afterReload}, ${r.shutAgain}`);
       if (label === 'desktop' && (r.sidebarToggle !== 0 || !same(r.sidebarOrder, ORDER))) fail.push(`sidebar: ${r.sidebarToggle}, ${r.sidebarOrder}`);
       if (r.overflow > 0) fail.push(`overflow ${r.overflow}`);
