@@ -1279,7 +1279,8 @@ export default function TripPage({ sample }: { sample?: TripBundle } = {}) {
                   <PackingCards
                     bundle={packing}
                     travelers={travelers}
-                    meId={meId}
+                    // The sample shows its first person's list (Alex), read-only.
+                    meId={sample ? (travelers[0]?.id ?? null) : meId}
                     canEdit={editable}
                     sample={Boolean(sample)}
                     onSuggest={async () => {
@@ -1289,8 +1290,8 @@ export default function TripPage({ sample }: { sample?: TripBundle } = {}) {
                       return g;
                     }}
                     onAdd={async (lines) => {
-                      await addPackingItems(trip.id, lines);
-                      track("packing added", { lines: lines.length, ai: lines.some((l) => l.ai) });
+                      await addPackingItems(trip.id, meId, lines);
+                      track("packing added", { lines: lines.length, ai: lines.some((l) => l.ai), kinds: [...new Set(lines.map((l) => l.kind))] });
                       await reload();
                     }}
                     onRemove={async (i) => {
