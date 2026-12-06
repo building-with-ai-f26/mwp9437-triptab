@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Check, ExternalLink, MapPin, Wand2 } from "lucide-react";
 import { mapsLink } from "../../lib/maps";
+import { BookTable } from "./BookTable";
 import { GoogleStars } from "./GoogleStars";
 import { Button, DarkField, Dialog } from "../ui";
 import { planWithAi, type PlanAiResult, type PlanIdea } from "../../lib/api";
@@ -179,6 +180,7 @@ export function PlanWithAiDialog({
                       <MapPin className="size-3.5 shrink-0" />
                       <span className="truncate">Open in Google Maps</span>
                     </a>
+                    {idea.kind === "meal" && <BookTable name={idea.title} location={idea.location} className="mt-0.5" />}
                     <a
                       href={idea.source_url}
                       target="_blank"

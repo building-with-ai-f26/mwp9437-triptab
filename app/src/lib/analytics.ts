@@ -204,6 +204,7 @@ export type EventName =
   | "plan vote removed"
   | "place searched"
   | "place picked"
+  | "book link opened"
   | "opted in";
 
 export function track(event: EventName, props: Record<string, unknown> = {}): void {
