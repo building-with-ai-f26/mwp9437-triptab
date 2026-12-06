@@ -98,7 +98,7 @@ export async function withGoogle<T extends { title: string; location: string | n
   const none = ideas.map((i) => ({ ...i, google: null }));
   if (!opts.key || ideas.length === 0) return none;
   try {
-    const { count, error } = await admin.from("places_calls").select("id", { count: "exact", head: true }).gte("created_at", opts.since);
+    const { count, error } = await admin.from("places_calls").select("id", { count: "exact", head: true }).in("feature", ["plan", "ask"]).gte("created_at", opts.since);
     if (error) return none;
     const looked = await lookupPlaces(ideas, opts.key, lookupsAllowed(count ?? 0, ideas.length));
     const sent = looked.filter((l) => l.result !== "skipped");
@@ -110,5 +110,128 @@ export async function withGoogle<T extends { title: string; location: string | n
     return ideas.map((i, k) => ({ ...i, google: looked[k].place }));
   } catch {
     return none;
+  }
+}
+
+// ---------- Find a place (Mike's 12/6 ask): search Google when adding a plan ----------
+//
+// A typed, non-exact name ("barmes de l'ours") sent once on a tap of Search, never per keystroke,
+// and a short list back to pick from. Only Pro fields (name, short address, kind of place, where it
+// is, Maps link): no rating, hours or website, which would bill at Enterprise. Text Search Pro
+// (checked 12/6 on Google's pricing page): 5,000 free a month, then $32 per 1,000. Its own daily
+// count in places_calls (feature "search"), apart from T13's 32 a day, which is a different SKU.
+
+export const SEARCH_FIELD_MASK =
+  "places.id,places.displayName,places.shortFormattedAddress,places.formattedAddress,places.primaryType,places.primaryTypeDisplayName,places.googleMapsUri";
+/** App-wide searches a day: 150 x 31 days = 4,650, inside the 5,000 free a month. */
+export const SEARCH_DAILY_CAP = 150;
+/** One person's searches a day, so one traveler can't use up the day for everyone. */
+export const SEARCH_PERSON_CAP = 30;
+export const SEARCH_RESULTS = 6;
+export const SEARCH_MAX_CHARS = 120;
+export const SEARCH_LIST_COST_USD = 0.032;
+/** How far around the day's stop results lean (they can still come from further away). */
+export const SEARCH_BIAS_METERS = 30000;
+
+export interface FoundPlace {
+  place_id: string;
+  name: string;
+  /** "Rue du Coin, Val-d'Isère": what tells two places with one name apart. */
+  address: string | null;
+  /** Google's own label for it, "Restaurant" or "Ski resort". */
+  type: string | null;
+  /** True for somewhere to eat or drink, so the plan can be a meal. */
+  food: boolean;
+  /** True for somewhere to sleep. */
+  lodging: boolean;
+  maps_uri: string | null;
+}
+
+// Google's place types (primaryType): "restaurant", "french_restaurant", "wine_bar"; never "barber_shop".
+const FOOD = /(^|_)(restaurant|cafe|cafeteria|coffee_shop|bakery|bar|pub|bistro|brasserie|pizzeria|diner|food_court|meal_takeaway|meal_delivery|steak_house|brewery|winery|tea_house|deli|ice_cream_shop|dessert_shop|bar_and_grill|confectionery)$/;
+const LODGING = /(^|_)(lodging|hotel|motel|hostel|inn|bed_and_breakfast|guest_house|campground|cottage|farmstay|private_guest_room|chalet)$/;
+const MAPS = /^https:\/\/(maps\.google\.com|www\.google\.com\/maps|maps\.app\.goo\.gl)\//;
+
+/** The search text, trimmed and squeezed; null when it's too short or too long to send. */
+export function searchText(raw: unknown): string | null {
+  if (typeof raw !== "string") return null;
+  const q = raw.replace(/\s+/g, " ").trim();
+  return q.length >= 2 && q.length <= SEARCH_MAX_CHARS ? q : null;
+}
+
+/** A point to lean toward, read defensively; null unless it's a real latitude and longitude. */
+export function searchNear(raw: unknown): { lat: number; lon: number } | null {
+  const r = raw as { lat?: unknown; lon?: unknown } | null;
+  const lat = typeof r?.lat === "number" ? r.lat : NaN;
+  const lon = typeof r?.lon === "number" ? r.lon : NaN;
+  return Number.isFinite(lat) && Number.isFinite(lon) && Math.abs(lat) <= 90 && Math.abs(lon) <= 180 ? { lat, lon } : null;
+}
+
+/** Google's request body for one search. */
+export function searchBody(q: string, near: { lat: number; lon: number } | null) {
+  return {
+    textQuery: q,
+    pageSize: SEARCH_RESULTS,
+    languageCode: "en",
+    ...(near ? { locationBias: { circle: { center: { latitude: near.lat, longitude: near.lon }, radius: SEARCH_BIAS_METERS } } } : {}),
+  };
+}
+
+/** Google's reply as a list to pick from, read defensively: named places only, one row each. */
+export function parseFound(body: unknown): FoundPlace[] {
+  const raw = (body as { places?: unknown[] } | null)?.places;
+  if (!Array.isArray(raw)) return [];
+  const seen = new Set<string>();
+  const out: FoundPlace[] = [];
+  for (const r of raw as Record<string, unknown>[]) {
+    const id = typeof r?.id === "string" ? r.id : "";
+    const name = typeof (r?.displayName as { text?: unknown })?.text === "string" ? String((r.displayName as { text: string }).text).trim() : "";
+    if (!id || !name || seen.has(id)) continue;
+    seen.add(id);
+    const short = typeof r.shortFormattedAddress === "string" ? r.shortFormattedAddress.trim() : "";
+    const long = typeof r.formattedAddress === "string" ? r.formattedAddress.trim() : "";
+    const primary = typeof r.primaryType === "string" ? r.primaryType : "";
+    const label = typeof (r.primaryTypeDisplayName as { text?: unknown })?.text === "string" ? String((r.primaryTypeDisplayName as { text: string }).text).trim() : "";
+    out.push({
+      place_id: id,
+      name: name.slice(0, 120),
+      address: (long || short || null)?.slice(0, 200) ?? null,
+      type: label ? label.slice(0, 60) : null,
+      food: FOOD.test(primary),
+      lodging: !FOOD.test(primary) && LODGING.test(primary),
+      maps_uri: typeof r.googleMapsUri === "string" && MAPS.test(r.googleMapsUri) ? r.googleMapsUri : null,
+    });
+    if (out.length === SEARCH_RESULTS) break;
+  }
+  return out;
+}
+
+/** Whether one more search may go now: the app's day and this person's day. */
+export function searchAllowed(usedToday: number, mineToday: number): "ok" | "app_cap" | "person_cap" {
+  if (usedToday >= SEARCH_DAILY_CAP) return "app_cap";
+  if (mineToday >= SEARCH_PERSON_CAP) return "person_cap";
+  return "ok";
+}
+
+/** One search, never throwing: the places, or why there are none. */
+export async function findPlaces(
+  q: string,
+  near: { lat: number; lon: number } | null,
+  key: string,
+  doFetch: Fetch = fetch,
+): Promise<{ places: FoundPlace[]; result: LookupResult }> {
+  try {
+    const res = await doFetch(PLACES_URL, {
+      method: "POST",
+      signal: AbortSignal.timeout(PLACES_TIMEOUT_MS),
+      headers: { "Content-Type": "application/json", "X-Goog-Api-Key": key, "X-Goog-FieldMask": SEARCH_FIELD_MASK },
+      body: JSON.stringify(searchBody(q, near)),
+    });
+    if (res.status === 429) return { places: [], result: "quota" };
+    if (!res.ok) return { places: [], result: "error" };
+    const places = parseFound(await res.json());
+    return { places, result: places.length ? "found" : "no_match" };
+  } catch {
+    return { places: [], result: "error" };
   }
 }

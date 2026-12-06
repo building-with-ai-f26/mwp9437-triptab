@@ -897,6 +897,45 @@ export async function planWithAi(tripId: string, request: string): Promise<PlanA
   return data as PlanAiResult;
 }
 
+/** One place from Find a place (supabase/functions/find-place), to fill a plan's What, Where and link. */
+export interface FoundPlace {
+  place_id: string;
+  name: string;
+  address: string | null;
+  type: string | null;
+  food: boolean;
+  lodging: boolean;
+  maps_uri: string | null;
+}
+
+/**
+ * Find a place (Mike's 12/6 ask): one Google search for part of a place's name, leaning toward
+ * `near` (the day's stop) when known. Owners only; the function checks and holds the daily caps.
+ */
+export async function findPlace(tripId: string, query: string, near: { lat: number; lon: number } | null): Promise<FoundPlace[]> {
+  let testRun = false;
+  try {
+    testRun = localStorage.getItem("triptab.test_run") === "1";
+  } catch {
+    // storage can be unavailable
+  }
+  const { data, error } = await supabase.functions.invoke("find-place", { body: { trip_id: tripId, query, near, test_run: testRun } });
+  if (error) {
+    let message = "Can't search right now. Type the name and Where by hand, or try again.";
+    const response = (error as { context?: unknown }).context;
+    if (response instanceof Response) {
+      try {
+        const body = (await response.json()) as { error?: string };
+        if (body?.error) message = body.error;
+      } catch {
+        // not JSON; keep the general message
+      }
+    }
+    throw new Error(message);
+  }
+  return ((data as { places?: FoundPlace[] } | null)?.places ?? []) as FoundPlace[];
+}
+
 /** What describing a trip hands back: the trip's name and stops, plans in import's format, and follow-up questions. */
 export interface DescribeResult extends ImportResult {
   trip: { name: string; stops: { name: string; start_date: string; end_date: string }[] };
