@@ -1,6 +1,6 @@
 // Find a place (Mike's 12/6 ask), at 1280 and 390 wide, against TripTab dev's find-place function
 // and the real Google search (two searches a width, logged as test runs). Adding a plan to an
-// evening: type part of a restaurant's name, tap Search, pick the first result. What, Where and the
+// evening: type a word (fondue), tap Search, pick the first result. What, Where and the
 // link fill in, a restaurant becomes a Meal, and the plan lands on the day. A flight has no Search.
 // Run with `npm run dev` going.
 const { chromium } = require('playwright');
@@ -14,7 +14,7 @@ async function run(browser, label, opts, result) {
   await h.showDay(p, dayId);
   await p.locator(`#day-${dayId}`).getByRole('button', { name: 'Add to evening' }).click();
   const d = h.dlg(p);
-  await d.getByLabel('What').fill('caleche chamonix');
+  await d.getByLabel('What').fill('fondue');
   const search = d.getByTestId('find-place');
   r.tapTarget = Math.round((await search.boundingBox()).height);
   await search.click();
@@ -54,7 +54,7 @@ async function run(browser, label, opts, result) {
     await run(browser, 'desktop', h.DESKTOP, result);
     await run(browser, 'phone', h.PHONE, result);
     for (const [label, r] of Object.entries(result)) {
-      const ok = r.results > 0 && r.tapTarget >= 44 && r.overflow <= 0 && r.whatAfter === r.firstName && r.whereAfter.length > 0 &&
+      const ok = r.results >= 2 && r.tapTarget >= 44 && r.overflow <= 0 && r.whatAfter === r.firstName && r.whereAfter.length > 0 &&
         r.listClosed && r.added && /Nothing found/.test(r.noneText) && r.flightSearch === 0;
       if (!ok) result.failure = `${label}: a check failed`;
     }
