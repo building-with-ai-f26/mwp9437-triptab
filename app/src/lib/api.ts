@@ -201,6 +201,8 @@ export interface TripBundle {
   inbox: InboxItem[] | null;
   /** Payment schedules on plans (T7), in order. Null when this database doesn't have them yet. */
   planPayments: PlanPayment[] | null;
+  /** Only the sample trip carries its packing list and tips here; real trips load them apart (lib/packing.ts). */
+  packing?: import("./packing").PackingBundle | null;
 }
 
 export async function loadTrip(id: string): Promise<TripBundle | null> {

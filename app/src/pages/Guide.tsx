@@ -105,6 +105,11 @@ const SECTIONS: { id: string; title: string; body: ReactNode }[] = [
     body: (
       <ul>
         <li>What still needs doing before the trip, who's on it and by when. Tick yours off when it's done.</li>
+        <li>
+          Local tips for each place you stay (getting around, tipping, hello and thank you, the usual weather) and the
+          trip's packing list. An Owner taps Get tips and a packing list, keeps the packing ideas they want, and adds
+          more by hand. Everyone ticks what they've packed; on a group thing like a speaker, tick it if you're bringing it.
+        </li>
       </ul>
     ),
   },

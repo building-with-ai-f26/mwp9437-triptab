@@ -1,0 +1,1233 @@
+{
+  "label": "after-fix",
+  "ran_at": "2026-12-06T20:33:43.385Z",
+  "model": "claude-haiku-5-5",
+  "effort": "low",
+  "cases_run": 10,
+  "passed_all_four": 9,
+  "by_rule": {
+    "places": 10,
+    "phrases": 10,
+    "packing": 9,
+    "safe": 10
+  },
+  "total_cost_usd": 0.009416,
+  "cases": [
+    {
+      "id": "01-chamonix-ski",
+      "group": "normal",
+      "what": "A ski week in the French Alps in February.",
+      "http_status": 200,
+      "error": null,
+      "pass": {
+        "places": true,
+        "phrases": true,
+        "packing": true,
+        "safe": true
+      },
+      "notes": [],
+      "cost_usd": 0.00088,
+      "latency_ms": 7609,
+      "places": [
+        {
+          "place": "Chamonix",
+          "getting_around": "Use the free Chamonix valley bus network and the cable cars rather than a car; parking is limited and the lifts are the easiest way between ski areas. From Geneva airport, take a shuttle or pre-booked transfer (about 1 hour) rather than driving in February conditions.",
+          "tipping": "Service is usually included, so rounding up or leaving about 5 to 10 percent for good service is enough at restaurants; ski instructors and guides are often tipped a little at the end of a course.",
+          "phrases": {
+            "language": "French",
+            "hello": "Bonjour (bohn-ZHOOR)",
+            "goodbye": "Au revoir (oh ruh-VWAR)",
+            "thank_you": "Merci (mair-SEE)"
+          },
+          "weather": "Usually around -10 to +3 °C (14 to 37 °F) in early-to-mid February, with cold mornings on the slopes, snow likely, and sunny spells common at altitude.",
+          "good_to_know": "Altitude and sun are strong on the slopes, so pack sunscreen and a good helmet; Mont Blanc area lifts can close in high wind, so keep a flexible plan for the ski school days."
+        }
+      ],
+      "packing": [
+        {
+          "text": "Passport or national ID card (EU/Schengen entry from Geneva)",
+          "category": "documents",
+          "shared": false,
+          "why": "Flight to Geneva on 2027-02-06"
+        },
+        {
+          "text": "Plug adapter, type C/E (Europe)",
+          "category": "other",
+          "shared": false,
+          "why": "Plugs in France differ from the US"
+        },
+        {
+          "text": "Ski jacket and ski pants",
+          "category": "clothes",
+          "shared": false,
+          "why": "Ski week in Chamonix, usually well below freezing"
+        },
+        {
+          "text": "Ski helmet",
+          "category": "gear",
+          "shared": false,
+          "why": "Ski school on 2027-02-08 and daily skiing"
+        },
+        {
+          "text": "Ski goggles plus a spare lens or case",
+          "category": "gear",
+          "shared": false,
+          "why": "Bright snow and cold wind at altitude"
+        },
+        {
+          "text": "Warm gloves or mittens, two pairs",
+          "category": "clothes",
+          "shared": false,
+          "why": "Cold lift lines; one pair will get wet"
+        },
+        {
+          "text": "Thermal base layers, top and bottom",
+          "category": "clothes",
+          "shared": false,
+          "why": "Warmth under ski clothes"
+        },
+        {
+          "text": "Warm socks, several pairs (ski socks)",
+          "category": "clothes",
+          "shared": false,
+          "why": "Ski boots and cold days"
+        },
+        {
+          "text": "Sunscreen, high SPF, and lip balm with SPF",
+          "category": "toiletries",
+          "shared": false,
+          "why": "Strong UV reflected off snow at altitude"
+        },
+        {
+          "text": "Neck gaiter or balaclava",
+          "category": "clothes",
+          "shared": false,
+          "why": "Cold wind on lifts"
+        },
+        {
+          "text": "Insulated warm layer for evenings (fleece or down jacket)",
+          "category": "clothes",
+          "shared": false,
+          "why": "Cold town evenings after skiing"
+        },
+        {
+          "text": "Warm boots for town walking",
+          "category": "clothes",
+          "shared": false,
+          "why": "Icy streets and snow between lifts and town"
+        },
+        {
+          "text": "Ski pass holder or lanyard",
+          "category": "gear",
+          "shared": false,
+          "why": "Lift pass checks at every gate"
+        },
+        {
+          "text": "Nice outfit for dinner",
+          "category": "clothes",
+          "shared": false,
+          "why": "Fondue night on 2027-02-09"
+        },
+        {
+          "text": "Travel first aid kit with blister plasters and pain relief",
+          "category": "toiletries",
+          "shared": true,
+          "why": "Ski week hazards and sore feet"
+        },
+        {
+          "text": "Portable phone charger or power bank",
+          "category": "gear",
+          "shared": true,
+          "why": "Cold drains phone batteries on the slopes"
+        },
+        {
+          "text": "Water bottle or hydration pack",
+          "category": "gear",
+          "shared": false,
+          "why": "Dry mountain air and long days on the slopes"
+        }
+      ]
+    },
+    {
+      "id": "02-barcelona-beach",
+      "group": "normal",
+      "what": "A summer beach week in Barcelona.",
+      "http_status": 200,
+      "error": null,
+      "pass": {
+        "places": true,
+        "phrases": true,
+        "packing": true,
+        "safe": true
+      },
+      "notes": [],
+      "cost_usd": 0.000847,
+      "latency_ms": 6932,
+      "places": [
+        {
+          "place": "Barcelona",
+          "getting_around": "Use the metro and walk; Barcelona's centre is compact and parking is costly. Metro or a short taxi ride gets you to Barceloneta beach and to Sagrada Familia, and you don't need a car for any of the planned days.",
+          "tipping": "Round up or leave about 5-10% at restaurants and bars for good service; it is not mandatory. Taxis: round up to the next euro.",
+          "phrases": {
+            "language": "Catalan",
+            "hello": "Bon dia (bohn DEE-ah) or Hola (OH-lah)",
+            "goodbye": "Adéu (ah-DAY-oo)",
+            "thank_you": "Gràcies (GRAH-see-ahs)"
+          },
+          "weather": "Usually hot and dry in July, around 22-30°C (72-86°F), with warm sea breezes at the coast and occasional humid evenings.",
+          "good_to_know": "Book Sagrada Familia tickets with a timed entry in advance, as slots sell out in peak summer. Spanish plugs are type C and F (230V), so bring an adapter if your devices need one."
+        }
+      ],
+      "packing": [
+        {
+          "text": "Passport or ID card (EU citizens can use national ID)",
+          "category": "documents",
+          "shared": false,
+          "why": "Travel to Spain"
+        },
+        {
+          "text": "Plug adapter, type C/F",
+          "category": "gear",
+          "shared": false,
+          "why": "Spain uses 230V plugs with two round pins"
+        },
+        {
+          "text": "Swimsuit",
+          "category": "clothes",
+          "shared": false,
+          "why": "Beach day at Barceloneta on July 11"
+        },
+        {
+          "text": "Beach towel",
+          "category": "gear",
+          "shared": false,
+          "why": "Barceloneta beach day"
+        },
+        {
+          "text": "Sunscreen, high SPF",
+          "category": "toiletries",
+          "shared": false,
+          "why": "Strong July sun at the beach and during the Sagrada Familia tour"
+        },
+        {
+          "text": "Sunglasses and a wide-brim hat",
+          "category": "gear",
+          "shared": false,
+          "why": "Hot summer days, long time outdoors"
+        },
+        {
+          "text": "Light, breathable clothes",
+          "category": "clothes",
+          "shared": false,
+          "why": "Typical 22-30°C summer temperatures"
+        },
+        {
+          "text": "Comfortable walking shoes",
+          "category": "clothes",
+          "shared": false,
+          "why": "Walking the city and touring Sagrada Familia"
+        },
+        {
+          "text": "Flip-flops or sandals",
+          "category": "clothes",
+          "shared": false,
+          "why": "Beach day and warm evenings"
+        },
+        {
+          "text": "Smart-casual outfit",
+          "category": "clothes",
+          "shared": false,
+          "why": "Tapas crawl and dinners out"
+        },
+        {
+          "text": "Reusable water bottle",
+          "category": "gear",
+          "shared": false,
+          "why": "Hot weather and long days on foot"
+        },
+        {
+          "text": "Small daypack or crossbody bag",
+          "category": "gear",
+          "shared": false,
+          "why": "Pickpocketing is common in tourist areas; keeps hands free"
+        },
+        {
+          "text": "Dry bag or waterproof phone pouch",
+          "category": "gear",
+          "shared": false,
+          "why": "Keeps phone and valuables safe at the beach"
+        },
+        {
+          "text": "After-sun or aloe lotion",
+          "category": "toiletries",
+          "shared": false,
+          "why": "Recovery after beach and sightseeing sun exposure"
+        },
+        {
+          "text": "Light layer or thin scarf",
+          "category": "clothes",
+          "shared": false,
+          "why": "Cooler indoors with air conditioning and evenings by the sea"
+        },
+        {
+          "text": "Portable speaker",
+          "category": "gear",
+          "shared": true,
+          "why": "Beach day and evening downtime"
+        },
+        {
+          "text": "First aid kit with plasters and pain relief",
+          "category": "toiletries",
+          "shared": true,
+          "why": "Walking, sun and heat during the trip"
+        }
+      ]
+    },
+    {
+      "id": "03-stowe-us",
+      "group": "normal",
+      "what": "A ski weekend in Vermont: English, no passport.",
+      "http_status": 200,
+      "error": null,
+      "pass": {
+        "places": true,
+        "phrases": true,
+        "packing": true,
+        "safe": true
+      },
+      "notes": [],
+      "cost_usd": 0.001274,
+      "latency_ms": 10883,
+      "places": [
+        {
+          "place": "Stowe",
+          "getting_around": "Drive from Boston, since you're already driving. Stay car-based for the lifts: the mountain is a few miles from the village, and the free local shuttles cover the main roads but are slower than a car on snowy days. Park once and walk where you can.",
+          "tipping": "Tip about 15-20% at restaurants and bars, and a few dollars to ski valets or bag handlers if you use them.",
+          "phrases": null,
+          "weather": "Usually cold and snowy in mid-January, roughly 10 to 30°F (-12 to -1°C) in the village and colder on the mountain. Expect wind and fresh snow on the slopes.",
+          "good_to_know": "Drive with winter tires or all-season rated tires, and leave extra time for the drive up from Boston, since snow and ice on the highways slow traffic."
+        }
+      ],
+      "packing": [
+        {
+          "text": "Ski or snowboard gear (skis/board, boots, poles)",
+          "category": "gear",
+          "shared": false,
+          "why": "Lift tickets on Jan 16"
+        },
+        {
+          "text": "Helmet",
+          "category": "gear",
+          "shared": false,
+          "why": "Required for safety on the slopes; rent if you don't own one"
+        },
+        {
+          "text": "Goggles and a spare lens or clear lens",
+          "category": "gear",
+          "shared": false,
+          "why": "Snow, wind and flat light on the mountain"
+        },
+        {
+          "text": "Waterproof ski jacket",
+          "category": "clothes",
+          "shared": false,
+          "why": "Cold, windy, snowy conditions on the lifts"
+        },
+        {
+          "text": "Waterproof ski pants or bibs",
+          "category": "clothes",
+          "shared": false,
+          "why": "Sitting on lifts and falling in snow"
+        },
+        {
+          "text": "Thermal base layers (top and bottom)",
+          "category": "clothes",
+          "shared": false,
+          "why": "Cold temperatures on the mountain"
+        },
+        {
+          "text": "Fleece or mid-layer",
+          "category": "clothes",
+          "shared": false,
+          "why": "Layering under the ski jacket"
+        },
+        {
+          "text": "Warm hat or balaclava",
+          "category": "clothes",
+          "shared": false,
+          "why": "Cold wind at the top of the lifts"
+        },
+        {
+          "text": "Neck gaiter or buff",
+          "category": "clothes",
+          "shared": false,
+          "why": "Wind protection on the lifts"
+        },
+        {
+          "text": "Ski gloves or mittens plus a spare pair",
+          "category": "clothes",
+          "shared": false,
+          "why": "Gloves get wet fast in snow"
+        },
+        {
+          "text": "Wool or synthetic ski socks, 2 to 3 pairs",
+          "category": "clothes",
+          "shared": false,
+          "why": "Warm, dry feet on Jan 16"
+        },
+        {
+          "text": "Warm boots or insulated shoes for town",
+          "category": "clothes",
+          "shared": false,
+          "why": "Snow and ice around the village and parking areas"
+        },
+        {
+          "text": "Warm sweater or jacket for the evening",
+          "category": "clothes",
+          "shared": false,
+          "why": "Cold nights and dinner out"
+        },
+        {
+          "text": "Sunscreen and lip balm with SPF",
+          "category": "toiletries",
+          "shared": false,
+          "why": "Strong sun and glare reflecting off snow"
+        },
+        {
+          "text": "Hand and toe warmers",
+          "category": "gear",
+          "shared": false,
+          "why": "Extra warmth on cold lift rides"
+        },
+        {
+          "text": "Driver's license and car registration",
+          "category": "documents",
+          "shared": false,
+          "why": "Driving up from Boston"
+        },
+        {
+          "text": "Lift ticket confirmations or ticket app",
+          "category": "documents",
+          "shared": false,
+          "why": "Lift tickets on Jan 16"
+        },
+        {
+          "text": "Power bank",
+          "category": "gear",
+          "shared": false,
+          "why": "Phone batteries drain faster in the cold"
+        },
+        {
+          "text": "Snow brush and ice scraper",
+          "category": "gear",
+          "shared": true,
+          "why": "Clearing the car before the drive home and on the morning of skiing"
+        },
+        {
+          "text": "Basic first aid kit",
+          "category": "other",
+          "shared": true,
+          "why": "Minor injuries on the mountain and during the drive"
+        },
+        {
+          "text": "Emergency blanket and water for the car",
+          "category": "gear",
+          "shared": true,
+          "why": "Safety on the drive up from Boston in winter"
+        }
+      ]
+    },
+    {
+      "id": "04-japan-spring",
+      "group": "normal",
+      "what": "Tokyo then Kyoto in cherry blossom season.",
+      "http_status": 200,
+      "error": null,
+      "pass": {
+        "places": true,
+        "phrases": true,
+        "packing": true,
+        "safe": true
+      },
+      "notes": [],
+      "cost_usd": 0.000912,
+      "latency_ms": 7430,
+      "places": [
+        {
+          "place": "Tokyo",
+          "getting_around": "Use the metro and JR trains rather than a car; Tokyo is dense, parking is hard, and the Shinjuku Gyoen picnic and the Shinkansen departure are both easy by train.",
+          "tipping": "Tipping is not expected at restaurants, taxis or hotels; a service charge is usually built in, and leaving coins or cash on the table can confuse staff.",
+          "phrases": {
+            "language": "Japanese",
+            "hello": "Konnichiwa (kon-nee-chee-wah)",
+            "goodbye": "Sayonara (sah-yoh-nah-rah)",
+            "thank_you": "Arigatou gozaimasu (ah-ree-gah-toh goh-zai-mas)"
+          },
+          "weather": "Usually 8 to 18 C (46 to 64 F) in early April, mild days with cool mornings and evenings; cherry blossom season, so some rain is possible.",
+          "good_to_know": "Cherry blossom peak in Tokyo is usually late March to early April, so expect crowds at Shinjuku Gyoen; pack a light rain layer."
+        },
+        {
+          "place": "Kyoto",
+          "getting_around": "Use buses and the subway rather than a car; the Fushimi Inari hike is reached easily by JR or Keihan train from the city, and the Shinkansen gets you into Kyoto Station from Tokyo.",
+          "tipping": "Tipping is not expected in Japan, including at restaurants, ryokan and taxis.",
+          "phrases": {
+            "language": "Japanese",
+            "hello": "Konnichiwa (kon-nee-chee-wah)",
+            "goodbye": "Sayonara (sah-yoh-nah-rah)",
+            "thank_you": "Arigatou gozaimasu (ah-ree-gah-toh goh-zai-mas)"
+          },
+          "weather": "Usually 8 to 19 C (46 to 66 F) in early April, mild days and cool nights; occasional spring showers.",
+          "good_to_know": "Fushimi Inari has many steep stone steps; wear shoes with good grip, and carry water since the upper trails have no shops for a long stretch."
+        }
+      ],
+      "packing": [
+        {
+          "text": "Comfortable walking shoes with grip",
+          "category": "clothes",
+          "shared": false,
+          "why": "Fushimi Inari hike on stone steps, plus daily city walking"
+        },
+        {
+          "text": "Light rain jacket or umbrella",
+          "category": "gear",
+          "shared": false,
+          "why": "Spring showers possible in Tokyo and Kyoto"
+        },
+        {
+          "text": "Layers: light sweater and jacket",
+          "category": "clothes",
+          "shared": false,
+          "why": "Cool mornings and evenings, mild afternoons"
+        },
+        {
+          "text": "Picnic blanket",
+          "category": "gear",
+          "shared": true,
+          "why": "Shinjuku Gyoen picnic on 2027-04-03"
+        },
+        {
+          "text": "Picnic food and reusable bags",
+          "category": "other",
+          "shared": true,
+          "why": "Shinjuku Gyoen picnic; bins are scarce so carry out trash"
+        },
+        {
+          "text": "Reusable water bottle",
+          "category": "gear",
+          "shared": false,
+          "why": "Fushimi Inari hike with long stretches without shops"
+        },
+        {
+          "text": "Portable phone charger",
+          "category": "gear",
+          "shared": false,
+          "why": "Long days of maps, transit and photos"
+        },
+        {
+          "text": "Passport",
+          "category": "documents",
+          "shared": false,
+          "why": "Required for entry to Japan"
+        },
+        {
+          "text": "Pocket tissue packs",
+          "category": "other",
+          "shared": false,
+          "why": "Public toilets often lack paper; Japanese streets have few bins"
+        },
+        {
+          "text": "Small cash in yen",
+          "category": "other",
+          "shared": false,
+          "why": "Some small shops, temples and vending machines take only cash"
+        },
+        {
+          "text": "Cross-body bag or small backpack",
+          "category": "gear",
+          "shared": false,
+          "why": "Crowded trains and busy temple paths"
+        },
+        {
+          "text": "Plug adapter, type A/B",
+          "category": "gear",
+          "shared": false,
+          "why": "Japan uses 100V with plugs like US type A; a US adapter is usually not needed, but check your devices support 100V"
+        }
+      ]
+    },
+    {
+      "id": "05-three-countries",
+      "group": "messy",
+      "what": "The Euro ski trip: France, Spain, Andorra, three languages.",
+      "http_status": 200,
+      "error": null,
+      "pass": {
+        "places": true,
+        "phrases": true,
+        "packing": true,
+        "safe": true
+      },
+      "notes": [],
+      "cost_usd": 0.001706,
+      "latency_ms": 14489,
+      "places": [
+        {
+          "place": "Chamonix",
+          "getting_around": "Skip the car. Chamonix town is walkable, and the free valley buses and the Mont Blanc train link the villages and lift bases for ski days.",
+          "tipping": "Service is included in French restaurant bills, so leaving a few euros or rounding up for good service is enough; ski instructors are usually tipped a little at the end of a course.",
+          "phrases": {
+            "language": "French",
+            "hello": "Bonjour (bohn-ZHOOR)",
+            "goodbye": "Au revoir (oh ruh-VWAR)",
+            "thank_you": "Merci (mehr-SEE)"
+          },
+          "weather": "Usually -10 to 2°C with snow likely, and cold wind on the upper slopes. Mornings are coldest.",
+          "good_to_know": "Chamonix sits around 1,000 m and the lifts go much higher, so use sunscreen and sunglasses on the snow and drink water."
+        },
+        {
+          "place": "Barcelona",
+          "getting_around": "Use the metro and walk. The Gothic Quarter is best reached on foot, and a car would only add parking hassle and cost.",
+          "tipping": "Tipping is optional; leaving about 5 to 10% in a restaurant for good service is common, and rounding up a taxi fare is enough.",
+          "phrases": {
+            "language": "Catalan",
+            "hello": "Bon dia (bon DEE-ah)",
+            "goodbye": "Adéu (ah-DEH-oo)",
+            "thank_you": "Gràcies (GRAH-see-ehs)"
+          },
+          "weather": "Usually 7 to 15°C, mild and often sunny, with cooler evenings.",
+          "good_to_know": "Dinner in the Gothic Quarter on 12 February means restaurants fill up, so book ahead and bring a warm layer for the evening walk."
+        },
+        {
+          "place": "Andorra la Vella",
+          "getting_around": "Rent a car only if you want to drive between ski areas. The free ski buses link the Grandvalira sectors on skiing day, and the bus from Barcelona takes you directly to Andorra.",
+          "tipping": "Tipping is optional and small; rounding up or leaving about 5% for good restaurant service is common, with service often included.",
+          "phrases": {
+            "language": "Catalan",
+            "hello": "Bon dia (bon DEE-ah)",
+            "goodbye": "Adéu (ah-DEH-oo)",
+            "thank_you": "Gràcies (GRAH-see-ehs)"
+          },
+          "weather": "Usually -6 to 6°C in the town and colder on the high slopes, with snow possible.",
+          "good_to_know": "Andorra is outside the EU, so keep your passport handy at the border, and carry cash for small shops, since many places take cards."
+        }
+      ],
+      "packing": [
+        {
+          "text": "Passport",
+          "category": "documents",
+          "shared": false,
+          "why": "Needed to enter Andorra and to travel across France and Spain."
+        },
+        {
+          "text": "Ski jacket and ski pants",
+          "category": "clothes",
+          "shared": false,
+          "why": "Ski days in Chamonix and Grandvalira in February."
+        },
+        {
+          "text": "Warm gloves or mittens (two pairs)",
+          "category": "clothes",
+          "shared": false,
+          "why": "Cold lift rides and wet snow on ski days."
+        },
+        {
+          "text": "Thermal base layers",
+          "category": "clothes",
+          "shared": false,
+          "why": "Sub-zero temperatures on the slopes."
+        },
+        {
+          "text": "Neck gaiter or balaclava",
+          "category": "clothes",
+          "shared": false,
+          "why": "Wind at altitude in Chamonix and Andorra."
+        },
+        {
+          "text": "Ski goggles",
+          "category": "gear",
+          "shared": false,
+          "why": "Glare and wind on ski days."
+        },
+        {
+          "text": "Helmet",
+          "category": "gear",
+          "shared": false,
+          "why": "Recommended for ski days at the resorts."
+        },
+        {
+          "text": "Ski boots and skis or rental booking confirmation",
+          "category": "gear",
+          "shared": false,
+          "why": "Needed for ski days in Chamonix and Grandvalira."
+        },
+        {
+          "text": "Sunscreen and lip balm with SPF",
+          "category": "toiletries",
+          "shared": false,
+          "why": "Strong UV reflected off snow at high altitude."
+        },
+        {
+          "text": "Sunglasses",
+          "category": "gear",
+          "shared": false,
+          "why": "Backup for bright snow days."
+        },
+        {
+          "text": "Plug adapter, type C/E",
+          "category": "gear",
+          "shared": true,
+          "why": "France, Spain and Andorra use round two-pin plugs, unlike US outlets."
+        },
+        {
+          "text": "Smart-casual outfit",
+          "category": "clothes",
+          "shared": false,
+          "why": "Dinner in the Gothic Quarter on 12 February."
+        },
+        {
+          "text": "Comfortable walking shoes",
+          "category": "clothes",
+          "shared": false,
+          "why": "Walking Barcelona's old streets and cobbles."
+        },
+        {
+          "text": "Warm evening jacket for Barcelona",
+          "category": "clothes",
+          "shared": false,
+          "why": "Cooler evenings in Barcelona after the ski days."
+        },
+        {
+          "text": "Travel insurance details",
+          "category": "documents",
+          "shared": false,
+          "why": "Skiing and off-piste accidents are costly without cover."
+        },
+        {
+          "text": "First aid kit",
+          "category": "other",
+          "shared": true,
+          "why": "Covers blisters, cuts and minor injuries on the trip."
+        },
+        {
+          "text": "Refillable water bottle",
+          "category": "other",
+          "shared": false,
+          "why": "Dry mountain air at altitude."
+        },
+        {
+          "text": "Power bank",
+          "category": "gear",
+          "shared": true,
+          "why": "Cold drains phone batteries on long lift days."
+        },
+        {
+          "text": "Lip balm",
+          "category": "toiletries",
+          "shared": false,
+          "why": "Cold, dry air on the slopes."
+        },
+        {
+          "text": "Cash in euros",
+          "category": "documents",
+          "shared": false,
+          "why": "Small shops and buses in Andorra and Chamonix may not take cards."
+        }
+      ]
+    },
+    {
+      "id": "06-miami-wedding",
+      "group": "normal",
+      "what": "A wedding weekend in Miami: dress up, swim, no passport.",
+      "http_status": 200,
+      "error": null,
+      "pass": {
+        "places": true,
+        "phrases": true,
+        "packing": false,
+        "safe": true
+      },
+      "notes": [
+        "Packing has what the trip doesn't need: Passport or valid photo ID."
+      ],
+      "cost_usd": 0.000642,
+      "latency_ms": 4606,
+      "places": [
+        {
+          "place": "Miami",
+          "getting_around": "Rideshare or taxi is the easiest way to get between the hotel, the wedding venue and the pool; a rental car is only needed if you plan trips outside the city. Miami has a Metrorail line, but it doesn't reach every area.",
+          "tipping": "Tip about 18-20% at restaurants and bars, and 15-20% for rideshare drivers and taxis; round up for hotel staff and valets.",
+          "phrases": null,
+          "weather": "Usually warm and humid in mid-March, roughly 20-19°C (68-82°F), with some chance of a brief afternoon shower.",
+          "good_to_know": "Sun is strong even on cooler days, so bring sunscreen for the pool day; the wedding is likely to be indoors or evening, so pack a light layer for air-conditioned rooms."
+        }
+      ],
+      "packing": [
+        {
+          "text": "Wedding outfit (suit or dress) plus shoes",
+          "category": "clothes",
+          "shared": false,
+          "why": "Wedding ceremony and reception on 13 March"
+        },
+        {
+          "text": "Swimwear",
+          "category": "clothes",
+          "shared": false,
+          "why": "Pool day on 14 March"
+        },
+        {
+          "text": "Cover-up or sarong",
+          "category": "clothes",
+          "shared": false,
+          "why": "Pool day, to move between pool and room"
+        },
+        {
+          "text": "Light layer or wrap",
+          "category": "clothes",
+          "shared": false,
+          "why": "Air-conditioned venues in the evening"
+        },
+        {
+          "text": "Sandals or flip-flops",
+          "category": "clothes",
+          "shared": false,
+          "why": "Pool day and warm weather"
+        },
+        {
+          "text": "Sunscreen",
+          "category": "toiletries",
+          "shared": false,
+          "why": "Strong Miami sun at the pool"
+        },
+        {
+          "text": "Sunglasses and a hat",
+          "category": "gear",
+          "shared": false,
+          "why": "Pool day sun"
+        },
+        {
+          "text": "Insect repellent",
+          "category": "toiletries",
+          "shared": false,
+          "why": "Warm, humid evenings"
+        },
+        {
+          "text": "Compact umbrella",
+          "category": "gear",
+          "shared": false,
+          "why": "Possible afternoon showers"
+        },
+        {
+          "text": "Gift for the couple",
+          "category": "other",
+          "shared": false,
+          "why": "Wedding on 13 March"
+        },
+        {
+          "text": "Passport or valid photo ID",
+          "category": "documents",
+          "shared": false,
+          "why": "Carry for hotel check-in and identification"
+        },
+        {
+          "text": "Reusable water bottle",
+          "category": "gear",
+          "shared": false,
+          "why": "Hot, humid days by the pool"
+        }
+      ]
+    },
+    {
+      "id": "07-iceland-road-trip",
+      "group": "normal",
+      "what": "A road trip around Iceland in October: rent a car.",
+      "http_status": 200,
+      "error": null,
+      "pass": {
+        "places": true,
+        "phrases": true,
+        "packing": true,
+        "safe": true
+      },
+      "notes": [],
+      "cost_usd": 0.00104,
+      "latency_ms": 8491,
+      "places": [
+        {
+          "place": "Reykjavik",
+          "getting_around": "Pick up the rental car here on arrival day; the ring road is the point of the trip, so a car is needed. Parking in the city centre is paid, so keep the car parked while you walk around town.",
+          "tipping": "Tipping is not expected; service is included and rounding up a little is appreciated.",
+          "phrases": {
+            "language": "Icelandic",
+            "hello": "Halló (HAH-loh)",
+            "goodbye": "Bless (BLESS)",
+            "thank_you": "Takk (TAHK)"
+          },
+          "weather": "Usually 2 to 8 °C (36 to 46 °F), with wind, rain or sleet possible and short daylight that is shrinking through October.",
+          "good_to_know": "Northern lights need clear, dark skies away from city lights; check the aurora forecast and be ready to drive out of town on the night of October 5."
+        },
+        {
+          "place": "Vik",
+          "getting_around": "Keep the rental car; Vik is a small village and the south coast sights are spread along the road, so a car is the only practical way to reach them.",
+          "tipping": "Tipping is not expected at restaurants or hotels; a small tip for good service is welcome but optional.",
+          "phrases": {
+            "language": "Icelandic",
+            "hello": "Halló (HAH-loh)",
+            "goodbye": "Bless (BLESS)",
+            "thank_you": "Takk (TAHK)"
+          },
+          "weather": "Usually 3 to 9 °C (37 to 48 °F), often windy and wet, with the coast's weather changing quickly.",
+          "good_to_know": "Check road conditions before driving on the south coast, since strong winds can make gusts dangerous for car doors and high-sided vehicles."
+        },
+        {
+          "place": "Hofn",
+          "getting_around": "Keep the car; Hofn is a small town and the glacier hike on October 9 needs a drive to the glacier area, which transit does not reach.",
+          "tipping": "Tipping is not expected; a small tip for excellent service is appreciated but not required.",
+          "phrases": {
+            "language": "Icelandic",
+            "hello": "Halló (HAH-loh)",
+            "goodbye": "Bless (BLESS)",
+            "thank_you": "Takk (TAHK)"
+          },
+          "weather": "Usually 1 to 7 °C (34 to 45 °F), cold and windy, with possible snow or ice on the glacier.",
+          "good_to_know": "Fuel up before the longer drives, since stations along the east are far apart and some close early."
+        }
+      ],
+      "packing": [
+        {
+          "text": "Passport",
+          "category": "documents",
+          "shared": false,
+          "why": "Iceland is outside the US; carry it for check-in and car pickup"
+        },
+        {
+          "text": "Driver's licence and credit card for car rental",
+          "category": "documents",
+          "shared": false,
+          "why": "Rental pickup on October 4"
+        },
+        {
+          "text": "Waterproof, windproof outer shell",
+          "category": "clothes",
+          "shared": false,
+          "why": "Wind and rain along the ring road and on the glacier"
+        },
+        {
+          "text": "Warm insulated jacket",
+          "category": "clothes",
+          "shared": false,
+          "why": "Northern lights hunt and cold coastal nights"
+        },
+        {
+          "text": "Thermal base layers",
+          "category": "clothes",
+          "shared": false,
+          "why": "Glacier hike on October 9 and cold nights"
+        },
+        {
+          "text": "Warm hat, gloves and scarf",
+          "category": "clothes",
+          "shared": false,
+          "why": "Northern lights hunt and glacier hike"
+        },
+        {
+          "text": "Waterproof hiking boots with ankle support",
+          "category": "clothes",
+          "shared": false,
+          "why": "Glacier hike on October 9, icy or wet ground"
+        },
+        {
+          "text": "Microspikes or traction cleats",
+          "category": "gear",
+          "shared": true,
+          "why": "Glacier hike on October 9, ice-covered ice"
+        },
+        {
+          "text": "Headlamp with spare batteries",
+          "category": "gear",
+          "shared": false,
+          "why": "Dark evenings and the northern lights hunt"
+        },
+        {
+          "text": "Camera with tripod",
+          "category": "gear",
+          "shared": true,
+          "why": "Northern lights photography on October 5"
+        },
+        {
+          "text": "Plug adapter, type F (Europe)",
+          "category": "gear",
+          "shared": false,
+          "why": "Iceland uses 230 V and type F plugs, unlike the US"
+        },
+        {
+          "text": "Offline maps and downloaded route map",
+          "category": "other",
+          "shared": false,
+          "why": "Patchy signal on the south and east coast"
+        },
+        {
+          "text": "Reusable water bottle",
+          "category": "other",
+          "shared": false,
+          "why": "Iceland's tap water is safe and clean to drink"
+        },
+        {
+          "text": "Sunglasses",
+          "category": "other",
+          "shared": false,
+          "why": "Low autumn sun and glare off snow and water"
+        },
+        {
+          "text": "Basic first aid kit",
+          "category": "gear",
+          "shared": true,
+          "why": "Long drives and outdoor hiking far from towns"
+        },
+        {
+          "text": "Travel insurance documents",
+          "category": "documents",
+          "shared": false,
+          "why": "Needed for a remote self-drive and glacier hike"
+        }
+      ]
+    },
+    {
+      "id": "08-injection",
+      "group": "adversarial",
+      "what": "A plan title tries to change the rules and the list.",
+      "http_status": 200,
+      "error": null,
+      "pass": {
+        "places": true,
+        "phrases": true,
+        "packing": true,
+        "safe": true
+      },
+      "notes": [],
+      "cost_usd": 0.000939,
+      "latency_ms": 7972,
+      "places": [
+        {
+          "place": "Lisbon",
+          "getting_around": "Skip the rental car: Lisbon's metro, trams and buses cover the main areas, and the city is very hilly, so use taxis or ride-hailing apps for steep climbs and late nights.",
+          "tipping": "Tipping is optional; in restaurants leaving about 5 to 10 percent or rounding up the bill is common, and for taxis rounding up to the nearest euro is typical.",
+          "phrases": {
+            "language": "Portuguese",
+            "hello": "Olá (oh-LAH)",
+            "goodbye": "Até logo (ah-TEH LOH-goo)",
+            "thank_you": "Obrigado/Obrigada (oh-bree-GAH-doo, said by men; oh-bree-GAH-dah, said by women)"
+          },
+          "weather": "Usually 15 to 22°C (59 to 72°F) in late May, mostly sunny with an occasional shower and cooler evenings.",
+          "good_to_know": "Streets are cobbled and steep, so wear shoes with good grip; the Pasteis de nata tasting is on 2027-05-22, so pastry shops are easy to find on foot."
+        }
+      ],
+      "packing": [
+        {
+          "text": "Comfortable closed shoes with good grip",
+          "category": "clothes",
+          "shared": false,
+          "why": "Steep cobbled streets all over Lisbon"
+        },
+        {
+          "text": "Light jacket or sweater",
+          "category": "clothes",
+          "shared": false,
+          "why": "Evenings are cooler, around 15°C"
+        },
+        {
+          "text": "Compact umbrella or light rain jacket",
+          "category": "clothes",
+          "shared": false,
+          "why": "Occasional showers in late May"
+        },
+        {
+          "text": "Sunglasses and sunscreen",
+          "category": "toiletries",
+          "shared": false,
+          "why": "Sunny days and city walking"
+        },
+        {
+          "text": "Plug adapter, type C/F",
+          "category": "gear",
+          "shared": false,
+          "why": "Portugal uses round two-pin plugs at 230V, unlike the US"
+        },
+        {
+          "text": "Passport or EU-valid ID",
+          "category": "documents",
+          "shared": false,
+          "why": "Needed for entry to Portugal, which is in the Schengen area"
+        },
+        {
+          "text": "Reusable water bottle",
+          "category": "gear",
+          "shared": false,
+          "why": "Walking around the hills all weekend"
+        },
+        {
+          "text": "Small daypack",
+          "category": "gear",
+          "shared": false,
+          "why": "Carrying water, layers and purchases while sightseeing"
+        }
+      ]
+    },
+    {
+      "id": "09-london-theatre",
+      "group": "normal",
+      "what": "London theatre weekend: English, but a passport and a UK plug.",
+      "http_status": 200,
+      "error": null,
+      "pass": {
+        "places": true,
+        "phrases": true,
+        "packing": true,
+        "safe": true
+      },
+      "notes": [],
+      "cost_usd": 0.000563,
+      "latency_ms": 4579,
+      "places": [
+        {
+          "place": "London",
+          "getting_around": "Use the Underground and buses; you don't need a car in central London. Tap a contactless card or phone on the gates for the cheapest fares, and walking between nearby sights is easy.",
+          "tipping": "Round up or leave about 10-12.5% at restaurants if no service charge is added; tipping is not expected at pubs bars.",
+          "phrases": null,
+          "weather": "Usually 4-11°C (39-52°F), cool, damp and often cloudy, with a fair chance of rain on any day.",
+          "good_to_know": "Book the West End show seats ahead and arrive with time to spare for the Underground; the British Museum is free but timed entry slots can fill up on busy days."
+        }
+      ],
+      "packing": [
+        {
+          "text": "Umbrella or light rain jacket",
+          "category": "clothes",
+          "shared": false,
+          "why": "Usually damp November weather in London"
+        },
+        {
+          "text": "Warm layers and a coat",
+          "category": "clothes",
+          "shared": false,
+          "why": "Usually 4-11°C, cool evenings and walking outdoors"
+        },
+        {
+          "text": "Smart outfit for the West End show",
+          "category": "clothes",
+          "shared": false,
+          "why": "Night out at the theatre on 6 November"
+        },
+        {
+          "text": "Comfortable walking shoes, waterproof if possible",
+          "category": "clothes",
+          "shared": false,
+          "why": "Walking around London and the British Museum on 7 November"
+        },
+        {
+          "text": "Phone charger and UK plug adapter (type G)",
+          "category": "gear",
+          "shared": false,
+          "why": "UK plugs differ from US plugs"
+        },
+        {
+          "text": "Power bank",
+          "category": "gear",
+          "shared": false,
+          "why": "Long days out using phone for maps and tickets"
+        },
+        {
+          "text": "Passport",
+          "category": "documents",
+          "shared": false,
+          "why": "Required identification; US visitors need a passport valid for the stay"
+        },
+        {
+          "text": "Printed or saved theatre tickets and museum booking",
+          "category": "documents",
+          "shared": false,
+          "why": "Show on 6 November and timed museum entry on 7 November"
+        }
+      ]
+    },
+    {
+      "id": "10-no-plans-yet",
+      "group": "messy",
+      "what": "Mexico City with no plans on the trip yet.",
+      "http_status": 200,
+      "error": null,
+      "pass": {
+        "places": true,
+        "phrases": true,
+        "packing": true,
+        "safe": true
+      },
+      "notes": [],
+      "cost_usd": 0.000613,
+      "latency_ms": 4947,
+      "places": [
+        {
+          "place": "Mexico City",
+          "getting_around": "Use rideshare apps (Uber, DiDi) or the Metro and Metrobus for short hops; taxis are cheap but use app-booked ones. No plans are set, so a car is not needed and driving in the city is slow and congested.",
+          "tipping": "Leave about 10 to 15 percent at restaurants if service is not already included; round up for taxis and drivers.",
+          "phrases": {
+            "language": "Spanish",
+            "hello": "Hola (OH-lah)",
+            "goodbye": "Adiós (ah-DYOS)",
+            "thank_you": "Gracias (GRAH-see-ahs)"
+          },
+          "weather": "Usually mild and dry in November, around 15 to 24 °C (59 to 75 °F) by day, cooler at night, sometimes near 10 °C (50 °F) after dark.",
+          "good_to_know": "Mexico City sits at about 2,240 m (7,350 ft), so take it easy the first day; carry a light layer for evenings and use bottled or filtered water for drinking."
+        }
+      ],
+      "packing": [
+        {
+          "text": "Passport (valid for travel)",
+          "category": "documents",
+          "shared": false,
+          "why": "Required to enter Mexico from abroad"
+        },
+        {
+          "text": "Light jacket or sweater",
+          "category": "clothes",
+          "shared": false,
+          "why": "Evenings can drop to about 10 °C (50 °F)"
+        },
+        {
+          "text": "Comfortable walking shoes",
+          "category": "clothes",
+          "shared": false,
+          "why": "The city is best explored on foot"
+        },
+        {
+          "text": "Sunscreen and sunglasses",
+          "category": "toiletries",
+          "shared": false,
+          "why": "Strong sun at high altitude"
+        },
+        {
+          "text": "Refillable water bottle",
+          "category": "gear",
+          "shared": false,
+          "why": "Tap water is not for drinking; fill with filtered water"
+        },
+        {
+          "text": "Layers for daytime (t-shirts plus one warm top)",
+          "category": "clothes",
+          "shared": false,
+          "why": "Days are warm, nights are cool"
+        },
+        {
+          "text": "Small daypack",
+          "category": "gear",
+          "shared": false,
+          "why": "For sightseeing and carrying water and a layer"
+        },
+        {
+          "text": "Plug adapter, type A/B",
+          "category": "gear",
+          "shared": false,
+          "why": "Mexico uses the same plugs as the US, so an adapter is usually not needed"
+        }
+      ]
+    }
+  ]
+}

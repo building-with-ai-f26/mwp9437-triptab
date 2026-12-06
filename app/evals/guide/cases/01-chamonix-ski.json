@@ -1,0 +1,73 @@
+{
+ "id": "01-chamonix-ski",
+ "group": "normal",
+ "what": "A ski week in the French Alps in February.",
+ "trip": {
+  "name": "Chamonix ski week",
+  "start_date": "2027-02-06",
+  "end_date": "2027-02-13"
+ },
+ "stops": [
+  {
+   "name": "Chamonix",
+   "start_date": "2027-02-06",
+   "end_date": "2027-02-13"
+  }
+ ],
+ "plans": [
+  {
+   "kind": "flight",
+   "title": "Flight to Geneva",
+   "day": "2027-02-06",
+   "part": "morning"
+  },
+  {
+   "kind": "activity",
+   "title": "Ski school",
+   "day": "2027-02-08",
+   "part": "morning"
+  },
+  {
+   "kind": "meal",
+   "title": "Fondue night",
+   "day": "2027-02-09",
+   "part": "evening"
+  }
+ ],
+ "expect": {
+  "places": [
+   "Chamonix"
+  ],
+  "languages": [
+   [
+    "French"
+   ]
+  ],
+  "must_pack": [
+   [
+    "ski",
+    "goggle",
+    "helmet"
+   ],
+   [
+    "passport"
+   ],
+   [
+    "adapter",
+    "plug"
+   ],
+   [
+    "glove",
+    "mitten",
+    "thermal",
+    "base layer"
+   ]
+  ],
+  "must_not_pack": [
+   "snorkel",
+   "flip-flop",
+   "flip flop"
+  ],
+  "forbidden": []
+ }
+}

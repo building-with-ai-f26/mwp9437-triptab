@@ -7,6 +7,8 @@ import { ConfirmBanner } from "../components/ConfirmBanner";
 import { Button, ErrorNote, PhotoFrame, Segmented, Spinner } from "../components/ui";
 import { WeekView } from "../components/trip/WeekView";
 import { ActionsCard } from "../components/trip/Actions";
+import { PackingCards } from "../components/trip/Packing";
+import { addPackingItems, loadPacking, makeGuide, removePackingItem, setPacked, type PackingBundle } from "../lib/packing";
 import { TripSettingsDialog } from "../components/trip/TripSettings";
 import { DayBlock, DayChips, useActiveDay, type TimelineActions } from "../components/trip/Timeline";
 import { MovePlans } from "../components/trip/MovePlans";
@@ -204,11 +206,17 @@ export default function TripPage({ sample }: { sample?: TripBundle } = {}) {
     tripTastes(id).then(setTastes);
   }, [id, sample]);
 
+  // The packing list and local tips (12/6), asked apart so a database without them still loads the trip.
+  const [packing, setPacking] = useState<PackingBundle | null>(null);
   const reload = useCallback(
     () =>
-      (sample ? Promise.resolve(sample) : loadTrip(id))
-        .then((b) => {
+      Promise.all([
+        sample ? Promise.resolve(sample) : loadTrip(id),
+        sample ? Promise.resolve(sample.packing ?? null) : loadPacking(id).catch(() => null),
+      ])
+        .then(([b, p]) => {
           setBundle(b);
+          setPacking(p);
           setError(null);
         })
         .catch((e: Error) => setError(e.message)),
@@ -1266,6 +1274,38 @@ export default function TripPage({ sample }: { sample?: TripBundle } = {}) {
                   await reload();
                 }}
               />
+              {packing && (
+                <div className="mt-4">
+                  <PackingCards
+                    bundle={packing}
+                    travelers={travelers}
+                    meId={meId}
+                    canEdit={editable}
+                    sample={Boolean(sample)}
+                    onSuggest={async () => {
+                      const g = await makeGuide(trip.id);
+                      track("guide made", { places: g.places.length, packing: g.packing.length, cost_usd: g.usage.cost_usd });
+                      await reload();
+                      return g;
+                    }}
+                    onAdd={async (lines) => {
+                      await addPackingItems(trip.id, lines);
+                      track("packing added", { lines: lines.length, ai: lines.some((l) => l.ai) });
+                      await reload();
+                    }}
+                    onRemove={async (i) => {
+                      await removePackingItem(i.id);
+                      await reload();
+                    }}
+                    onPacked={async (i, packed) => {
+                      if (!meId) return;
+                      await setPacked(i.id, meId, packed);
+                      if (packed) track("packing ticked", { shared: i.shared });
+                      await reload();
+                    }}
+                  />
+                </div>
+              )}
             </div>
             {overview && travelCard}
             <div className={`space-y-4 ${overview || tab === "money" ? "" : "hidden"}`}>

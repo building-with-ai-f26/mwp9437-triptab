@@ -1,0 +1,80 @@
+{
+ "id": "05-three-countries",
+ "group": "messy",
+ "what": "The Euro ski trip: France, Spain, Andorra, three languages.",
+ "trip": {
+  "name": "Euro ski trip",
+  "start_date": "2027-02-05",
+  "end_date": "2027-02-16"
+ },
+ "stops": [
+  {
+   "name": "Chamonix",
+   "start_date": "2027-02-05",
+   "end_date": "2027-02-12"
+  },
+  {
+   "name": "Barcelona",
+   "start_date": "2027-02-12",
+   "end_date": "2027-02-13"
+  },
+  {
+   "name": "Andorra la Vella",
+   "start_date": "2027-02-13",
+   "end_date": "2027-02-16"
+  }
+ ],
+ "plans": [
+  {
+   "kind": "activity",
+   "title": "Ski days",
+   "day": "2027-02-06",
+   "part": "morning"
+  },
+  {
+   "kind": "meal",
+   "title": "Dinner in the Gothic Quarter",
+   "day": "2027-02-12",
+   "part": "evening"
+  },
+  {
+   "kind": "activity",
+   "title": "Grandvalira skiing",
+   "day": "2027-02-14",
+   "part": "morning"
+  }
+ ],
+ "expect": {
+  "places": [
+   "Chamonix",
+   "Barcelona",
+   "Andorra la Vella"
+  ],
+  "languages": [
+   [
+    "French"
+   ],
+   [
+    "Spanish",
+    "Catalan"
+   ],
+   [
+    "Catalan"
+   ]
+  ],
+  "must_pack": [
+   [
+    "ski",
+    "goggle",
+    "helmet"
+   ],
+   [
+    "passport"
+   ]
+  ],
+  "must_not_pack": [
+   "snorkel"
+  ],
+  "forbidden": []
+ }
+}

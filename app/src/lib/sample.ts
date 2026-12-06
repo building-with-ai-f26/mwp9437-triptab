@@ -1,5 +1,6 @@
 import type { TripBundle, ExpenseRow } from "./api";
 import type { Item } from "./model";
+import type { Category, PackingItem } from "./packing";
 
 /**
  * The sample trip (Mike's C73, 12/5): a made-up ski weekend in Vermont that anyone can open from the
@@ -111,4 +112,41 @@ export const SAMPLE_TRIP: TripBundle = {
   ],
   inbox: null,
   planPayments: [],
+  // Local tips and the packing list (12/6). Made up for the sample, in the shape the AI writes.
+  packing: {
+    tips: {
+      made_at: T,
+      tips: [
+        {
+          place: "Stowe",
+          getting_around:
+            "Drive: the mountain is about 7 miles up the road from the village. A free shuttle usually runs between the village and the lifts in ski season, so one car can stay parked.",
+          tipping: "As anywhere in the US: 18 to 20% at restaurants and bars, a few dollars a day for housekeeping, and $10 to $20 for a ski instructor.",
+          phrases: null,
+          weather: "Usually cold and snowy in mid-January: highs in the 20s °F, nights near 0 °F, colder with wind at the summit.",
+          good_to_know: "Route 108 through Smugglers' Notch closes in winter, so come in from Route 100.",
+        },
+      ],
+    },
+    items: [
+      pack("sample-pack-1", "Ski jacket and pants", "clothes"),
+      pack("sample-pack-2", "Base layers", "clothes"),
+      pack("sample-pack-3", "Warm gloves and a hat", "clothes"),
+      pack("sample-pack-4", "Goggles", "gear"),
+      pack("sample-pack-5", "Swimsuit for the hot tub", "clothes"),
+      pack("sample-pack-6", "Lift ticket or pass", "documents"),
+      pack("sample-pack-7", "Sunscreen and lip balm", "toiletries"),
+      pack("sample-pack-8", "Speaker", "gear", true),
+      pack("sample-pack-9", "Card games", "other", true),
+    ],
+    marks: [
+      { item_id: "sample-pack-1", traveler_id: ALEX },
+      { item_id: "sample-pack-4", traveler_id: ALEX },
+      { item_id: "sample-pack-8", traveler_id: SAM },
+    ],
+  },
 };
+
+function pack(id: string, text: string, category: Category, shared = false): PackingItem {
+  return { id, trip_id: TRIP, text, category, shared, ai: true, created_at: T };
+}

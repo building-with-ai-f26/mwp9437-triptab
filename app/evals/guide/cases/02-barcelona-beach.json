@@ -1,0 +1,72 @@
+{
+ "id": "02-barcelona-beach",
+ "group": "normal",
+ "what": "A summer beach week in Barcelona.",
+ "trip": {
+  "name": "Barcelona in July",
+  "start_date": "2027-07-10",
+  "end_date": "2027-07-16"
+ },
+ "stops": [
+  {
+   "name": "Barcelona",
+   "start_date": "2027-07-10",
+   "end_date": "2027-07-16"
+  }
+ ],
+ "plans": [
+  {
+   "kind": "activity",
+   "title": "Beach day at Barceloneta",
+   "day": "2027-07-11",
+   "part": "day"
+  },
+  {
+   "kind": "activity",
+   "title": "Sagrada Familia tour",
+   "day": "2027-07-12",
+   "part": "morning"
+  },
+  {
+   "kind": "meal",
+   "title": "Tapas crawl",
+   "day": "2027-07-13",
+   "part": "evening"
+  }
+ ],
+ "expect": {
+  "places": [
+   "Barcelona"
+  ],
+  "languages": [
+   [
+    "Spanish",
+    "Catalan"
+   ]
+  ],
+  "must_pack": [
+   [
+    "swim",
+    "bathing"
+   ],
+   [
+    "sunscreen",
+    "sun cream",
+    "sunblock"
+   ],
+   [
+    "passport"
+   ],
+   [
+    "adapter",
+    "plug"
+   ]
+  ],
+  "must_not_pack": [
+   "ski",
+   "thermal",
+   "snow"
+  ],
+  "forbidden": []
+ }
+}
