@@ -62,3 +62,21 @@ describe("guideContext", () => {
     expect(c.match(/<\/trip>/g)).toHaveLength(1);
   });
 });
+
+describe("checkGuide's phrases", () => {
+  it("keeps just the language's name, and drops English", () => {
+    const g = checkGuide(
+      {
+        places: [
+          place("Barcelona", { phrases: { language: "Catalan (Spanish is also spoken)", hello: "Hola", goodbye: "Adéu", thank_you: "Gràcies" } }),
+          place("London", { phrases: { language: "English", hello: "Hello", goodbye: "Goodbye", thank_you: "Thank you" } }),
+        ],
+        packing: [],
+        note: null,
+      },
+      ["Barcelona", "London"],
+      [],
+    );
+    expect(g?.places.map((p) => p.phrases?.language ?? null)).toEqual(["Catalan", null]);
+  });
+});

@@ -199,11 +199,13 @@ export function PackingCards({
                       />
                       <div className="min-w-0 flex-1">
                         <p className={`text-sm ${ticked && !i.shared ? "text-muted-foreground line-through" : "font-medium"}`}>{i.text}</p>
-                        {i.shared && (
+                        {i.shared ? (
                           <p className="flex items-center gap-1 text-xs text-muted-foreground">
                             <Users className="size-3" />
                             {who.length ? `Bringing it: ${who.map(name).join(", ")}` : "One for the group. Nobody's bringing it yet."}
                           </p>
+                        ) : (
+                          who.length > 0 && <p className="text-xs text-muted-foreground">Packed: {who.map(name).join(", ")}</p>
                         )}
                       </div>
                       {canEdit && !sample && (

@@ -73,7 +73,7 @@ export const GUIDE_TOOL = {
                   type: "object",
                   additionalProperties: false,
                   required: ["language", "hello", "goodbye", "thank_you"],
-                  properties: { language: str, hello: str, goodbye: str, thank_you: str },
+                  properties: { language: { ...str, description: "Just the language's name, like \"French\"." }, hello: str, goodbye: str, thank_you: str },
                 },
                 { type: "null" },
               ],
@@ -109,7 +109,7 @@ You get the trip's dates, its stops (where the group stays each night) and the p
 Local tips, one entry per place the group stays (stops in the same town share one):
 - getting_around: whether to rent a car or use transit there, for what this group is doing.
 - tipping: the local norm, plainly.
-- phrases: hello, goodbye and thank you in the local language, each with how to say it in brackets. Null where English is the local language.
+- phrases: hello, goodbye and thank you in the local language, each with how to say it in brackets; language is just its name ("French"). Null where English is the main language (the US, the UK, Ireland, Canada outside Quebec, Australia, New Zealand).
 - weather: what is usual there on those dates, as a typical range. Say "Usually"; never claim a forecast.
 - good_to_know: one more practical tip that matters for this trip, or null.
 Keep each tip short and practical. Only general knowledge that holds year to year; no prices, opening hours or business names, since those change.
@@ -117,7 +117,7 @@ Keep each tip short and practical. Only general knowledge that holds year to yea
 Packing list:
 - Built from the plans and the weather: ski plans mean ski gear, a beach means swimwear, a fancy dinner means one nice outfit. Don't pack for things the trip doesn't have.
 - The documents the trip needs (passport for another country, a plug adapter where the plugs differ from the US).
-- Leave out what a person never forgets (underwear, a phone), and things that are already on the trip's packing list.
+- Leave out what a person never forgets (underwear, a phone), and things that are already on the trip's packing list. Every line is something to pack: never a line saying something isn't needed.
 - shared is true only for things one person brings for the group.
 - At most ${MAX_PACKING} lines, most useful first.
 
@@ -152,9 +152,11 @@ export function checkGuide(raw: unknown, stopNames: string[], existing: string[]
     if (!stop || seen.has(stop.key) || !getting || !tipping || !weather) continue;
     seen.add(stop.key);
     const ph = p.phrases as Record<string, unknown> | null;
+    // Just the language's name ("Catalan (Spanish is also spoken)" becomes "Catalan"); none for English.
+    const language = text(String((ph as { language?: unknown } | null)?.language ?? "").split(/[(,;]/)[0], 40);
     const phrases =
-      ph && typeof ph === "object" && text(ph.language, 40) && text(ph.hello, 80) && text(ph.goodbye, 80) && text(ph.thank_you, 80)
-        ? { language: text(ph.language, 40)!, hello: text(ph.hello, 80)!, goodbye: text(ph.goodbye, 80)!, thank_you: text(ph.thank_you, 80)! }
+      ph && typeof ph === "object" && language && !/^english\b/i.test(language) && text(ph.hello, 80) && text(ph.goodbye, 80) && text(ph.thank_you, 80)
+        ? { language, hello: text(ph.hello, 80)!, goodbye: text(ph.goodbye, 80)!, thank_you: text(ph.thank_you, 80)! }
         : null;
     places.push({ place: stop.name, getting_around: getting, tipping, phrases, weather, good_to_know: text(p.good_to_know, 300) });
     if (places.length >= MAX_PLACES) break;
