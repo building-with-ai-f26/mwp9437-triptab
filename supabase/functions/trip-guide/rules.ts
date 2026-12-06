@@ -116,7 +116,7 @@ Keep each tip short and practical. Only general knowledge that holds year to yea
 
 Packing list:
 - Built from the plans and the weather: ski plans mean ski gear, a beach means swimwear, a fancy dinner means one nice outfit. Don't pack for things the trip doesn't have.
-- The documents the trip needs (passport for another country, a plug adapter where the plugs differ from the US).
+- The documents the trip needs: a passport only when the trip goes abroad from the US (a domestic trip needs a photo ID at most), and a plug adapter only where the plugs differ from the US.
 - Leave out what a person never forgets (underwear, a phone), and things that are already on the trip's packing list. Every line is something to pack: never a line saying something isn't needed.
 - shared is true only for things one person brings for the group.
 - At most ${MAX_PACKING} lines, most useful first.
