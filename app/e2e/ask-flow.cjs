@@ -44,6 +44,8 @@ async function run(browser, label, opts, result) {
   r.firstCount = await cards.count();
   r.firstCard = (await cards.first().innerText()).replace(/\s+/g, ' ');
   r.mapsLinks = await d.getByTestId('maps-link').evaluateAll((els) => els.map((e) => e.href));
+  // Restaurants offer OpenTable and Resy (Mike's 12/6 ask).
+  r.bookRows = await cards.getByTestId('book-table').count();
   r.tastesNote = (await d.getByTestId('tastes-note').innerText().catch(() => '')).trim();
   await h.shot(p, `ask-cards-${label}`);
   if (LIVE) return;
@@ -136,6 +138,7 @@ async function run(browser, label, opts, result) {
       want('toggle starts on', r.toggleOn);
       want('three cards', r.firstCount === 3);
       want('maps links', r.mapsLinks.length >= 3 && r.mapsLinks.every((u) => u.startsWith('https://www.google.com/maps/search/?api=1&query=')));
+      want('book a table on each restaurant', r.bookRows === r.firstCount);
       if (!LIVE) {
         want('card details', /\$\$\$/.test(r.firstCard) && /7:30 PM/.test(r.firstCard) && /book ahead/.test(r.firstCard) && /Found on/.test(r.firstCard));
         want('tastes note', /once 3 people/.test(r.tastesNote));

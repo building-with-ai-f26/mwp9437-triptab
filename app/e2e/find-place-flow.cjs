@@ -30,6 +30,11 @@ async function run(browser, label, opts, result) {
   r.whereAfter = await d.getByLabel('Where (optional)').inputValue();
   r.meal = await d.getByRole('radio', { name: 'Meal' }).getAttribute('aria-checked');
   r.listClosed = (await d.getByTestId('find-place-results').count()) === 0;
+  // A meal offers OpenTable and Resy (Mike's 12/6 ask): a search of each site for the place and its town.
+  const book = d.getByTestId('book-table');
+  r.bookLinks = await book.getByRole('link').evaluateAll((as) => as.map((a) => decodeURIComponent(new URL(a.href).searchParams.get('q') || '')));
+  await book.scrollIntoViewIfNeeded();
+  await h.shot(p, `book-table-${label}`);
   await d.getByRole('button', { name: 'Add to trip' }).click();
   await p.locator(`#day-${dayId}`).getByText(r.whatAfter).first().waitFor();
   r.added = true;
@@ -55,7 +60,8 @@ async function run(browser, label, opts, result) {
     await run(browser, 'phone', h.PHONE, result);
     for (const [label, r] of Object.entries(result)) {
       const ok = r.results >= 2 && r.tapTarget >= 44 && r.overflow <= 0 && r.whatAfter === r.firstName && r.whereAfter.length > 0 &&
-        r.listClosed && r.added && /Nothing found/.test(r.noneText) && r.flightSearch === 0;
+        r.listClosed && r.added &&
+        r.bookLinks.length === 2 && r.bookLinks[0] === `"${r.firstName}" Chamonix-Mont-Blanc site:opentable.com` && r.bookLinks[1].endsWith('site:resy.com') && /Nothing found/.test(r.noneText) && r.flightSearch === 0;
       if (!ok) result.failure = `${label}: a check failed`;
     }
   } catch (e) {

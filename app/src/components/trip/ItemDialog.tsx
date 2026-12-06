@@ -40,6 +40,7 @@ import { whenText } from "../../lib/timeline";
 import { repeatable, repeatOnDays, splitDays, type RepeatCost } from "../../lib/repeat";
 import { PlaceInput } from "../PlaceInput";
 import { FindPlace } from "./FindPlace";
+import { BookTable } from "./BookTable";
 import { TravelWhen } from "./TravelWhen";
 import { travelPlacement, type TravelWhenValue } from "../../lib/travelTimes";
 import { searchAddresses, type AddressPlace } from "../../lib/places";
@@ -509,6 +510,7 @@ function ItemForm({
             {it.location}
           </p>
         )}
+        {it.kind === "meal" && <BookTable name={it.title} location={it.location} near={stopOn?.(it.day) ?? null} />}
         {it.link && (
           <p>
             <span className="label-luxury block text-white/55">Link</span>
@@ -667,6 +669,11 @@ function ItemForm({
           placeholder="Address or place"
         />
       </DarkField>
+
+      {kind === "meal" && title.trim() && (
+        // Mike's 12/6 ask: a restaurant's OpenTable and Resy pages, a tap away.
+        <BookTable name={title} location={location} near={stopOn?.(day) ?? null} className="-mt-1 mb-3" />
+      )}
 
       {isStay ? (
         <>

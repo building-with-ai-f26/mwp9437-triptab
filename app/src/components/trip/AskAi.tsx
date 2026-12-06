@@ -4,6 +4,7 @@ import { Button, DarkField, Dialog } from "../ui";
 import { askAi, clearAskTurns, myAskTurns, saveAskTurn, type AskOption, type AskTurn } from "../../lib/api";
 import { dueDayOk, longDay, PART_LABEL, PARTS, tripDays, type DayPart, type Traveler, type Trip } from "../../lib/model";
 import { mapsLink } from "../../lib/maps";
+import { BookTable } from "./BookTable";
 import { GoogleStars } from "./GoogleStars";
 
 export interface AskPick {
@@ -364,6 +365,7 @@ function OptionCard({
         <MapPin className="size-3.5 shrink-0" />
         <span className="truncate">Open in Google Maps</span>
       </a>
+      {o.kind === "meal" && <BookTable name={o.title} location={o.location} />}
       <a href={o.source_url} target="_blank" rel="noreferrer" className="flex w-fit max-w-full items-center gap-1 text-xs text-amber-200 underline underline-offset-2">
         <ExternalLink className="size-3 shrink-0" />
         <span className="truncate">Found on {hostOf(o.source_url)}</span>
