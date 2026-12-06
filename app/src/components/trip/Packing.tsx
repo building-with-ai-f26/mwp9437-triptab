@@ -1,16 +1,18 @@
 import { useState, type FormEvent, type ReactNode } from "react";
-import { Backpack, Car, CloudSun, HandCoins, Info, Languages, Lightbulb, Plus, Sparkles, Trash2, Users } from "lucide-react";
+import { Backpack, Car, Check, CloudSun, HandCoins, Info, Languages, Lightbulb, Megaphone, Plus, Sparkles, Trash2, Users, X } from "lucide-react";
 import { Button, Dialog } from "../ui";
 import type { Traveler } from "../../lib/model";
 import {
-  CATEGORY_LABEL, CATEGORY_ORDER, type Category, type GuideResult, type PackingBundle, type PackingIdea, type PackingItem,
+  CATEGORY_LABEL, CATEGORY_ORDER, kindOf, normText, type Category, type GuideResult, type NewLine, type PackingBundle, type PackingIdea, type PackingItem,
 } from "../../lib/packing";
 
 /**
- * Local tips and the packing list (the vision's "Help along the way"; built 12/6), in the To do
- * section. Owners tap Suggest with AI once: the tips for each place are saved on the trip, and the
- * packing ideas open for review, so nothing lands on the list until an Owner keeps it. Owners also
- * add and remove lines by hand. Everyone ticks their own: packed, or on a group line, bringing it.
+ * Local tips and packing (the vision's "Help along the way"; built 12/6), in the To do section.
+ * Tips: an Owner taps Get tips and packing ideas once; the tips for each place are saved on the
+ * trip for everyone. Packing is each person's own list (Mike's call, 12/6 evening): only you see and
+ * tick yours. Group things (a speaker) are apart, and anyone ticks "I'm bringing it". A line of your
+ * own can be suggested to everyone; each person adds it to their list or says no thanks. The AI's
+ * packing ideas go out as suggestions too, once an Owner keeps them.
  */
 export function PackingCards({
   bundle,
@@ -25,11 +27,12 @@ export function PackingCards({
 }: {
   bundle: PackingBundle;
   travelers: Traveler[];
+  /** Whose list this is: you, or on the sample trip, the made-up person shown. */
   meId: string | null;
   canEdit: boolean;
   sample?: boolean;
   onSuggest: () => Promise<GuideResult>;
-  onAdd: (lines: { text: string; category: Category; shared: boolean; ai?: boolean }[]) => Promise<void>;
+  onAdd: (lines: NewLine[]) => Promise<void>;
   onRemove: (item: PackingItem) => Promise<void>;
   onPacked: (item: PackingItem, packed: boolean) => Promise<void>;
 }) {
@@ -39,7 +42,9 @@ export function PackingCards({
   const [keep, setKeep] = useState<Set<number>>(new Set());
   const [text, setText] = useState("");
   const [category, setCategory] = useState<Category>("other");
-  const [shared, setShared] = useState(false);
+  const [forGroup, setForGroup] = useState(false);
+  const [tellAll, setTellAll] = useState(false);
+  const [showAll, setShowAll] = useState(false);
   // A tick shows at once, before the save and reload come back.
   const [tick, setTick] = useState<Record<string, boolean>>({});
 
@@ -64,24 +69,47 @@ export function PackingCards({
     setBusy(false);
   };
 
+  const readOnly = sample || !meId;
+  const name = (id: string | null) => (id === meId && !sample ? "you" : (travelers.find((t) => t.id === id)?.name ?? "?"));
+  const marksOf = (id: string) => bundle.marks.filter((m) => m.item_id === id).map((m) => m.traveler_id);
+  const ticked = (id: string) => tick[id] ?? (Boolean(meId) && marksOf(id).includes(meId!));
+
+  const mine = bundle.items.filter((i) => kindOf(i) === "personal" && i.traveler_id === meId);
+  const group = bundle.items.filter((i) => kindOf(i) === "group");
+  const myTexts = new Set(mine.map((i) => normText(i.text)));
+  const suggestions = bundle.items.filter((i) => kindOf(i) === "suggestion");
+  // Suggestions you haven't answered: not yours, not already on your list, and no "no thanks" from you.
+  const open = suggestions.filter((i) => i.suggested_by !== meId && !myTexts.has(normText(i.text)) && !ticked(i.id));
+  const suggestedByMe = new Set(suggestions.filter((i) => i.suggested_by === meId).map((i) => normText(i.text)));
+  const packedCount = mine.filter((i) => ticked(i.id)).length;
+  const tips = bundle.tips?.tips ?? [];
+  const who = sample ? name(meId) : "you";
+
   const add = async (e: FormEvent) => {
     e.preventDefault();
     if (!text.trim()) return;
     setBusy(true);
     await run(async () => {
-      await onAdd([{ text, category, shared }]);
+      const lines: NewLine[] = forGroup ? [{ text, category, kind: "group" }] : [{ text, category, kind: "personal" }];
+      if (!forGroup && tellAll && !suggestedByMe.has(normText(text))) lines.push({ text, category, kind: "suggestion" });
+      await onAdd(lines);
       setText("");
-      setShared(false);
+      setForGroup(false);
+      setTellAll(false);
     });
     setBusy(false);
   };
 
-  const name = (id: string) => (id === meId ? "you" : (travelers.find((t) => t.id === id)?.name ?? "?"));
-  const marksOf = (id: string) => bundle.marks.filter((m) => m.item_id === id).map((m) => m.traveler_id);
-  const mine = (id: string) => tick[id] ?? (Boolean(meId) && marksOf(id).includes(meId!));
-  const myLines = bundle.items.filter((i) => !i.shared);
-  const myPacked = myLines.filter((i) => mine(i.id)).length;
-  const tips = bundle.tips?.tips ?? [];
+  const toggle = async (i: PackingItem) => {
+    const now = ticked(i.id);
+    setTick((t) => ({ ...t, [i.id]: !now }));
+    await run(() => onPacked(i, !now));
+    setTick((t) => {
+      const next = { ...t };
+      delete next[i.id];
+      return next;
+    });
+  };
 
   const aiButton = (label: string) =>
     canEdit && !sample ? (
@@ -89,6 +117,17 @@ export function PackingCards({
         <Sparkles /> {busy ? "Working on it..." : label}
       </Button>
     ) : null;
+
+  const removeButton = (i: PackingItem) => (
+    <button
+      type="button"
+      onClick={() => run(() => onRemove(i))}
+      className="grid size-9 shrink-0 place-items-center rounded-full text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+      aria-label={`Remove ${i.text}`}
+    >
+      <Trash2 className="size-4" />
+    </button>
+  );
 
   return (
     <div className="space-y-4">
@@ -103,9 +142,9 @@ export function PackingCards({
           <div className="mt-1 space-y-2">
             <p className="text-sm text-muted-foreground">
               Getting around, tipping, hello and thank you, and the usual weather for each place you stay.
-              {canEdit && !sample ? " One tap makes them, with a packing list to go with them." : " An owner can add them."}
+              {canEdit && !sample ? " One tap makes them, with packing ideas to go with them." : " An owner can add them."}
             </p>
-            {aiButton("Get tips and a packing list")}
+            {aiButton("Get tips and packing ideas")}
           </div>
         ) : (
           <div className="mt-2 space-y-3">
@@ -135,35 +174,86 @@ export function PackingCards({
       <section className="glass-card-solid rounded-2xl p-4" aria-labelledby="packing-title" data-testid="packing-card">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 id="packing-title" className="flex items-center gap-2 font-display text-lg font-bold">
-            <Backpack className="size-4 text-primary" /> Packing list
+            <Backpack className="size-4 text-primary" /> {sample && meId ? `${who}'s packing list` : "Your packing list"}
           </h2>
-          {bundle.items.length > 0 && aiButton("Suggest more with AI")}
+          {tips.length > 0 && aiButton("Packing ideas with AI")}
         </div>
         <p className="mb-2 text-xs text-muted-foreground">
-          {bundle.items.length === 0
-            ? "Nothing on the list yet."
-            : meId
-              ? `You've packed ${myPacked} of ${myLines.length}. Tick what you've packed; on a group thing, tick if you're bringing it.`
-              : `${bundle.items.length} things. Each person ticks what they've packed; group things show who's bringing them.`}
+          {!meId
+            ? "Each person on the trip has their own list."
+            : `${mine.length ? `${sample ? `${who} has` : "You've"} packed ${packedCount} of ${mine.length}. ` : ""}Only ${who} can see this list.`}
         </p>
-        {bundle.items.length === 0 && tips.length > 0 && aiButton("Suggest a packing list with AI")}
 
-        {canEdit && !sample && (
-          <form onSubmit={add} className="mb-2 mt-2 space-y-2 rounded-2xl bg-white/30 p-2.5">
+        {open.length > 0 && (
+          <div className="mb-3 rounded-2xl bg-white/40 p-3" data-testid="packing-suggested">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h3 className="text-xs font-bold uppercase tracking-wide text-muted-foreground">Suggested for everyone ({open.length})</h3>
+              {!readOnly && open.length > 1 && (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="glass"
+                  disabled={busy}
+                  onClick={() => run(() => onAdd(open.map((i) => ({ text: i.text, category: i.category, kind: "personal" as const }))))}
+                >
+                  <Check /> Add all {open.length}
+                </Button>
+              )}
+            </div>
+            <ul className="divide-y divide-foreground/10">
+              {(showAll ? open : open.slice(0, 5)).map((i) => (
+                <li key={i.id} className="py-2">
+                  <p className="text-sm font-medium">{i.text}</p>
+                  <p className="text-xs text-muted-foreground">
+                    {CATEGORY_LABEL[i.category]}, suggested by {i.suggested_by ? name(i.suggested_by) : "TripTab AI"}
+                  </p>
+                  {!readOnly && (
+                    <div className="mt-1 flex items-center gap-1.5">
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="glass"
+                        className="!h-11"
+                        disabled={busy}
+                        onClick={() => run(() => onAdd([{ text: i.text, category: i.category, kind: "personal" }]))}
+                        aria-label={`Add ${i.text} to my list`}
+                      >
+                        <Check /> Add
+                      </Button>
+                      <Button type="button" size="sm" variant="ghost" className="!h-11" disabled={busy} onClick={() => toggle(i)} aria-label={`No thanks: ${i.text}`}>
+                        <X /> No thanks
+                      </Button>
+                      <span className="flex-1" />
+                      {canEdit && !sample && removeButton(i)}
+                    </div>
+                  )}
+                </li>
+              ))}
+            </ul>
+            {open.length > 5 && (
+              <button type="button" className="min-h-11 text-sm font-semibold text-foreground underline" onClick={() => setShowAll((v) => !v)}>
+                {showAll ? "Show fewer" : `Show ${open.length - 5} more`}
+              </button>
+            )}
+          </div>
+        )}
+
+        {!readOnly && (
+          <form onSubmit={add} className="mb-2 space-y-2 rounded-2xl bg-white/30 p-2.5">
             <div className="flex gap-2">
               <input
                 className="field min-w-0 flex-1"
                 value={text}
                 maxLength={80}
                 onChange={(e) => setText(e.target.value)}
-                placeholder="Add to the list, like ski gloves"
+                placeholder={forGroup ? "A group thing, like a speaker" : "Add to your list, like a rain jacket"}
                 aria-label="New packing item"
               />
               <Button type="submit" className="!h-11 shrink-0" disabled={busy || !text.trim()}>
                 <Plus /> Add
               </Button>
             </div>
-            <div className="flex flex-wrap items-center gap-2 text-xs">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
               <select className="field !w-auto min-w-32" value={category} onChange={(e) => setCategory(e.target.value as Category)} aria-label="Kind of thing">
                 {CATEGORY_ORDER.map((c) => (
                   <option key={c} value={c}>
@@ -171,64 +261,59 @@ export function PackingCards({
                   </option>
                 ))}
               </select>
-              <label className="flex min-h-11 items-center gap-2 font-semibold text-foreground">
-                <input type="checkbox" className="size-5 accent-[#8c7054]" checked={shared} onChange={(e) => setShared(e.target.checked)} />
-                One for the group
-              </label>
+              {!forGroup && (
+                <label className="flex min-h-11 items-center gap-2 font-semibold text-foreground">
+                  <input type="checkbox" className="size-5 accent-[#8c7054]" checked={tellAll} onChange={(e) => setTellAll(e.target.checked)} />
+                  Suggest to everyone
+                </label>
+              )}
+              {canEdit && (
+                <label className="flex min-h-11 items-center gap-2 font-semibold text-foreground">
+                  <input type="checkbox" className="size-5 accent-[#8c7054]" checked={forGroup} onChange={(e) => setForGroup(e.target.checked)} />
+                  One for the group
+                </label>
+              )}
             </div>
           </form>
         )}
 
         {CATEGORY_ORDER.map((c) => {
-          const lines = bundle.items.filter((i) => i.category === c);
+          const lines = mine.filter((i) => i.category === c);
           if (!lines.length) return null;
           return (
             <div key={c} className="mt-2" data-testid={`packing-${c}`}>
               <h3 className="text-xs font-bold uppercase tracking-wide text-muted-foreground">{CATEGORY_LABEL[c]}</h3>
               <ul className="divide-y divide-foreground/10">
                 {lines.map((i) => {
-                  const ticked = mine(i.id);
-                  const stored = marksOf(i.id).filter((t) => t !== meId);
-                  const who = ticked && meId ? [meId, ...stored] : stored;
+                  const done = ticked(i.id);
+                  const told = suggestedByMe.has(normText(i.text));
                   return (
                     <li key={i.id} className="flex items-start gap-2.5 py-2">
                       <input
                         type="checkbox"
                         className="mt-0.5 size-5 shrink-0 accent-[#8c7054]"
-                        checked={ticked}
-                        disabled={!meId || sample}
-                        onChange={async () => {
-                          setTick((t) => ({ ...t, [i.id]: !ticked }));
-                          await run(() => onPacked(i, !ticked));
-                          setTick((t) => {
-                            const next = { ...t };
-                            delete next[i.id];
-                            return next;
-                          });
-                        }}
-                        aria-label={`${i.shared ? (ticked ? "I'm not bringing" : "I'm bringing") : ticked ? "Not packed" : "Packed"}: ${i.text}`}
+                        checked={done}
+                        disabled={readOnly}
+                        onChange={() => toggle(i)}
+                        aria-label={`${done ? "Not packed" : "Packed"}: ${i.text}`}
                       />
                       <div className="min-w-0 flex-1">
-                        <p className={`text-sm ${ticked && !i.shared ? "text-muted-foreground line-through" : "font-medium"}`}>{i.text}</p>
-                        {i.shared ? (
-                          <p className="flex items-center gap-1 text-xs text-muted-foreground">
-                            <Users className="size-3" />
-                            {who.length ? `Bringing it: ${who.map(name).join(", ")}` : "One for the group. Nobody's bringing it yet."}
-                          </p>
-                        ) : (
-                          who.length > 0 && <p className="text-xs text-muted-foreground">Packed: {who.map(name).join(", ")}</p>
-                        )}
+                        <p className={`text-sm ${done ? "text-muted-foreground line-through" : "font-medium"}`}>{i.text}</p>
+                        {told && <p className="text-xs text-muted-foreground">Suggested to everyone</p>}
                       </div>
-                      {canEdit && !sample && (
+                      {!readOnly && !told && (
                         <button
                           type="button"
-                          onClick={() => run(() => onRemove(i))}
-                          className="grid size-9 shrink-0 place-items-center rounded-full text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
-                          aria-label={`Remove ${i.text}`}
+                          disabled={busy}
+                          onClick={() => run(() => onAdd([{ text: i.text, category: i.category, kind: "suggestion" }]))}
+                          className="grid size-9 shrink-0 place-items-center rounded-full text-muted-foreground hover:bg-white/50 hover:text-foreground"
+                          aria-label={`Suggest ${i.text} to everyone`}
+                          title="Suggest to everyone"
                         >
-                          <Trash2 className="size-4" />
+                          <Megaphone className="size-4" />
                         </button>
                       )}
+                      {!readOnly && removeButton(i)}
                     </li>
                   );
                 })}
@@ -236,6 +321,38 @@ export function PackingCards({
             </div>
           );
         })}
+
+        {group.length > 0 && (
+          <div className="mt-3 border-t border-foreground/10 pt-2" data-testid="packing-group">
+            <h3 className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-muted-foreground">
+              <Users className="size-3.5" /> For the group
+            </h3>
+            <ul className="divide-y divide-foreground/10">
+              {group.map((i) => {
+                const bringing = ticked(i.id);
+                const stored = marksOf(i.id).filter((t) => t !== meId);
+                const people = bringing && meId ? [meId, ...stored] : stored;
+                return (
+                  <li key={i.id} className="flex items-start gap-2.5 py-2">
+                    <input
+                      type="checkbox"
+                      className="mt-0.5 size-5 shrink-0 accent-[#8c7054]"
+                      checked={bringing}
+                      disabled={readOnly}
+                      onChange={() => toggle(i)}
+                      aria-label={`${bringing ? "I'm not bringing" : "I'm bringing"}: ${i.text}`}
+                    />
+                    <div className="min-w-0 flex-1">
+                      <p className="text-sm font-medium">{i.text}</p>
+                      <p className="text-xs text-muted-foreground">{people.length ? `Bringing it: ${people.map(name).join(", ")}` : "Nobody's bringing it yet."}</p>
+                    </div>
+                    {canEdit && !sample && removeButton(i)}
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        )}
         {error && (
           <p role="alert" className="mt-2 rounded-xl bg-destructive/10 px-3 py-2 text-sm text-destructive">
             {error}
@@ -256,21 +373,33 @@ export function PackingCards({
               data-testid="packing-keep"
               disabled={busy || keep.size === 0}
               onClick={async () => {
-                const ideas = review ?? [];
+                const kept = (review ?? []).filter((_, n) => keep.has(n));
                 setBusy(true);
                 await run(async () => {
-                  await onAdd(ideas.filter((_, n) => keep.has(n)).map((i) => ({ text: i.text, category: i.category, shared: i.shared, ai: true })));
+                  // Group things go on the group list; the rest go to everyone as suggestions, and on your own list.
+                  const lines: NewLine[] = kept.flatMap((i): NewLine[] =>
+                    i.shared
+                      ? [{ text: i.text, category: i.category, kind: "group", ai: true }]
+                      : [
+                          { text: i.text, category: i.category, kind: "suggestion", ai: true },
+                          ...(myTexts.has(normText(i.text)) ? [] : [{ text: i.text, category: i.category, kind: "personal" as const, ai: true }]),
+                        ],
+                  );
+                  await onAdd(lines);
                   setReview(null);
                 });
                 setBusy(false);
               }}
             >
-              Add {keep.size} to the list
+              Add {keep.size}
             </Button>
           </>
         }
       >
-        <p className="mb-2 text-sm text-white/80">Untick anything you don't need. Nothing is added until you tap Add.</p>
+        <p className="mb-2 text-sm text-white/80">
+          What you keep goes on your list and is suggested to everyone on the trip; group things go under For the group. Untick anything you
+          don't want.
+        </p>
         <ul className="divide-y divide-white/10">
           {(review ?? []).map((i, n) => (
             <li key={n}>

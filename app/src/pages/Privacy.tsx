@@ -126,7 +126,8 @@ const SECTIONS: { title: string; body: ReactNode }[] = [
           included), until you start a new ask; what you add from it goes on the trip as Suggested, for everyone.
           "Get tips and a packing list" sends it the trip's name, dates, stops, plans and what's already on its packing list;
           the tips it writes are kept on the trip for everyone on it, and its packing ideas are added only once an Owner
-          keeps them. Who ticked what on the packing list is seen by the people on the trip.
+          keeps them. Your own packing list, and what you tick on it, is seen by you alone; what you suggest to everyone,
+          and who is bringing a group thing, is seen by the people on the trip.
         </li>
         <li>
           <b>Resend</b> delivers TripTab's emails: the link to confirm your email, password resets, and invites an

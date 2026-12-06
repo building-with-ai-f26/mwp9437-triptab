@@ -15,7 +15,26 @@ export interface PackingItem {
   /** One for the group: somebody brings it. Otherwise each person packs their own. */
   shared: boolean;
   ai: boolean;
+  /** Set on a line of someone's own list (only they see it). */
+  traveler_id: string | null;
+  /** Who suggested a line to everyone; null for the AI's, or on own and group lines. */
+  suggested_by: string | null;
   created_at: string;
+}
+
+/** Own list, group thing, or suggested to everyone (Mike's call, 12/6 evening). */
+export type PackingKind = "personal" | "group" | "suggestion";
+export function kindOf(i: Pick<PackingItem, "traveler_id" | "shared">): PackingKind {
+  return i.traveler_id ? "personal" : i.shared ? "group" : "suggestion";
+}
+/** For telling two lines are the same thing ("Rain jacket" and "rain jacket!"). */
+export const normText = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+
+export interface NewLine {
+  text: string;
+  category: Category;
+  kind: PackingKind;
+  ai?: boolean;
 }
 
 /** Your tick on a line: you packed it, or (on a group line) you're bringing it. */
@@ -59,12 +78,21 @@ export async function loadPacking(tripId: string): Promise<PackingBundle | null>
   };
 }
 
-export async function addPackingItems(tripId: string, lines: { text: string; category: Category; shared: boolean; ai?: boolean }[]): Promise<void> {
+export async function addPackingItems(tripId: string, meId: string | null, lines: NewLine[]): Promise<void> {
   if (lines.length === 0) return;
-  const { error } = await supabase
-    .from("packing_items")
-    .insert(lines.map((l) => ({ trip_id: tripId, text: l.text.trim().slice(0, 80), category: l.category, shared: l.shared, ai: l.ai ?? false })));
-  if (error) throw new Error(error.message.includes("150 things") ? "A packing list holds 150 things at most. Remove some first." : friendly(error));
+  const { error } = await supabase.from("packing_items").insert(
+    lines.map((l) => ({
+      trip_id: tripId,
+      text: l.text.trim().slice(0, 80),
+      category: l.category,
+      shared: l.kind === "group",
+      ai: l.ai ?? false,
+      traveler_id: l.kind === "personal" ? meId : null,
+      // The AI's ideas go out from no one; a person's suggestion carries their name.
+      suggested_by: l.kind === "suggestion" && !l.ai ? meId : null,
+    })),
+  );
+  if (error) throw new Error(error.message.includes("600 things") ? "This trip's packing lists hold 600 things at most. Remove some first." : friendly(error));
 }
 
 export async function removePackingItem(id: string): Promise<void> {

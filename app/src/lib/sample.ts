@@ -129,15 +129,18 @@ export const SAMPLE_TRIP: TripBundle = {
       ],
     },
     items: [
-      pack("sample-pack-1", "Ski jacket and pants", "clothes"),
-      pack("sample-pack-2", "Base layers", "clothes"),
-      pack("sample-pack-3", "Warm gloves and a hat", "clothes"),
-      pack("sample-pack-4", "Goggles", "gear"),
-      pack("sample-pack-5", "Swimsuit for the hot tub", "clothes"),
-      pack("sample-pack-6", "Lift ticket or pass", "documents"),
-      pack("sample-pack-7", "Sunscreen and lip balm", "toiletries"),
-      pack("sample-pack-8", "Speaker", "gear", true),
-      pack("sample-pack-9", "Card games", "other", true),
+      pack("sample-pack-1", "Ski jacket and pants", "clothes", ALEX),
+      pack("sample-pack-2", "Base layers", "clothes", ALEX),
+      pack("sample-pack-3", "Warm gloves and a hat", "clothes", ALEX),
+      pack("sample-pack-4", "Goggles", "gear", ALEX),
+      pack("sample-pack-5", "Swimsuit for the hot tub", "clothes", ALEX),
+      pack("sample-pack-6", "Lift ticket or pass", "documents", ALEX),
+      pack("sample-pack-7", "Sunscreen and lip balm", "toiletries", ALEX),
+      pack("sample-pack-8", "Speaker", "gear", null, { shared: true }),
+      pack("sample-pack-9", "Card games", "other", null, { shared: true }),
+      // Sam suggested hand warmers to everyone; Alex hasn't answered yet. Alex suggested the swimsuit.
+      pack("sample-pack-10", "Hand warmers", "gear", null, { suggested_by: SAM }),
+      pack("sample-pack-11", "Swimsuit for the hot tub", "clothes", null, { suggested_by: ALEX }),
     ],
     marks: [
       { item_id: "sample-pack-1", traveler_id: ALEX },
@@ -147,6 +150,6 @@ export const SAMPLE_TRIP: TripBundle = {
   },
 };
 
-function pack(id: string, text: string, category: Category, shared = false): PackingItem {
-  return { id, trip_id: TRIP, text, category, shared, ai: true, created_at: T };
+function pack(id: string, text: string, category: Category, owner: string | null, p: Partial<PackingItem> = {}): PackingItem {
+  return { id, trip_id: TRIP, text, category, shared: false, ai: false, traveler_id: owner, suggested_by: null, created_at: T, ...p };
 }

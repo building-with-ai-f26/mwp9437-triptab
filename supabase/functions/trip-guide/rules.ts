@@ -4,7 +4,8 @@
 // run this same file.
 export { capDecision, costUsd, EFFORT, MODEL, nyDayStart, readCap, TIMEOUT_MS, WORST_CASE_CALL_USD, type Usage } from "../import-bookings/rules.ts";
 
-export const MAX_TOKENS = 4_000;
+// A three-stop trip ran past 4,000 (thinking plus 20-odd lines, 12/6), so 8,000: at most $0.004 of output.
+export const MAX_TOKENS = 8_000;
 export const MAX_PLACES = 6;
 export const MAX_PACKING = 30;
 export const MAX_NOTE_CHARS = 1_000;
