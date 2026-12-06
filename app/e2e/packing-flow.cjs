@@ -1,9 +1,9 @@
 // Local tips and personal packing lists (12/6), at 1280 and 390 wide. Mike starts the ski trip and
 // adds Julia. In To do he taps Get tips and packing ideas (one real AI call per width on TripTab dev,
 // a tenth of a cent) and keeps all but one idea: they land on his own list and go to everyone as
-// suggestions. He adds a rain jacket and suggests it to everyone, adds a speaker as one for the group
+// suggestions. He adds a lucky red scarf and suggests it to everyone, adds a speaker as one for the group
 // and ticks that he's bringing it, and ticks a line of his own. Julia joins from the group link: she
-// sees none of Mike's own lines, adds his rain jacket to her list, says no thanks to another
+// sees none of Mike's own lines, adds his lucky red scarf to her list, says no thanks to another
 // suggestion, and sees Mike is bringing the speaker. Needs the packing migrations and trip-guide on
 // TripTab dev. Run with `npm run dev` going.
 const { chromium } = require('playwright');
@@ -48,11 +48,11 @@ async function run(browser, label, opts, result) {
   r.mikeSeesOwnSuggestions = await list.getByTestId('packing-suggested').count();
 
   // A line of his own, suggested to everyone; a group speaker he's bringing; one line packed.
-  await list.getByLabel('New packing item').fill('Rain jacket');
+  await list.getByLabel('New packing item').fill('Lucky red scarf');
   await list.getByLabel('Kind of thing').selectOption('clothes');
   await list.getByText('Suggest to everyone', { exact: true }).click();
   await list.getByRole('button', { name: 'Add', exact: true }).click();
-  const jacket = list.getByTestId('packing-clothes').locator('li', { hasText: 'Rain jacket' });
+  const jacket = list.getByTestId('packing-clothes').locator('li', { hasText: 'Lucky red scarf' });
   await jacket.getByText('Suggested to everyone').waitFor();
   await list.getByLabel('New packing item').fill('Bluetooth speaker');
   await list.getByText('One for the group', { exact: true }).click();
@@ -79,12 +79,16 @@ async function run(browser, label, opts, result) {
   await openTodo(j);
   const jl = j.getByTestId('packing-card');
   const sugg = jl.getByTestId('packing-suggested');
-  await sugg.locator('li', { hasText: 'Rain jacket' }).getByText('suggested by Mike').waitFor();
+  await sugg.waitFor();
+  const more = sugg.getByRole('button', { name: /^Show \d+ more$/ });
+  if (await more.count()) await more.click();
+  await sugg.locator('li', { hasText: 'Lucky red scarf' }).getByText('suggested by Mike').waitFor();
+  r.addAll = await sugg.getByRole('button', { name: /^Add all \d+$/ }).count();
   r.juliaSuggestions = await sugg.locator('li').count();
   r.juliaSeesSkipped = await sugg.locator('li', { hasText: skipped }).count();
   r.juliaOwnBefore = await jl.locator('[data-testid="packing-clothes"], [data-testid="packing-gear"], [data-testid="packing-documents"], [data-testid="packing-toiletries"], [data-testid="packing-other"]').count();
-  await sugg.getByRole('button', { name: 'Add Rain jacket to my list' }).click();
-  await jl.getByTestId('packing-clothes').locator('li', { hasText: 'Rain jacket' }).waitFor();
+  await sugg.getByRole('button', { name: 'Add Lucky red scarf to my list' }).click();
+  await jl.getByTestId('packing-clothes').locator('li', { hasText: 'Lucky red scarf' }).waitFor();
   const other = sugg.locator('li').first();
   const otherText = (await other.locator('p').first().innerText()).trim();
   await other.getByRole('button', { name: /^No thanks/ }).click();
@@ -105,7 +109,7 @@ async function run(browser, label, opts, result) {
     for (const [label, r] of Object.entries(result)) {
       const ok =
         r.ideas >= 3 && r.mikeSeesOwnSuggestions === 0 && r.places?.includes('Chamonix') && r.hasFrench && r.overflow <= 0 && r.reviewOverflow <= 0 &&
-        r.juliaSuggestions >= 2 && r.juliaSeesSkipped === 0 && r.juliaOwnBefore === 0 && r.noThanksGone && r.juliaSpeaker === 1 && r.juliaOverflow <= 0;
+        r.juliaSuggestions >= 2 && r.juliaSeesSkipped === 0 && r.juliaOwnBefore === 0 && r.noThanksGone && r.juliaSpeaker === 1 && r.juliaOverflow <= 0 && r.addAll === 1;
       if (!ok) result.failure = `${label}: a check failed`;
     }
   } catch (e) {

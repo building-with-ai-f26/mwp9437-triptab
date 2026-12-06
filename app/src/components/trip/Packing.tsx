@@ -44,6 +44,7 @@ export function PackingCards({
   const [category, setCategory] = useState<Category>("other");
   const [forGroup, setForGroup] = useState(false);
   const [tellAll, setTellAll] = useState(false);
+  const [showAll, setShowAll] = useState(false);
   // A tick shows at once, before the save and reload come back.
   const [tick, setTick] = useState<Record<string, boolean>>({});
 
@@ -185,18 +186,29 @@ export function PackingCards({
 
         {open.length > 0 && (
           <div className="mb-3 rounded-2xl bg-white/40 p-3" data-testid="packing-suggested">
-            <h3 className="text-xs font-bold uppercase tracking-wide text-muted-foreground">Suggested for everyone</h3>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h3 className="text-xs font-bold uppercase tracking-wide text-muted-foreground">Suggested for everyone ({open.length})</h3>
+              {!readOnly && open.length > 1 && (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="glass"
+                  disabled={busy}
+                  onClick={() => run(() => onAdd(open.map((i) => ({ text: i.text, category: i.category, kind: "personal" as const }))))}
+                >
+                  <Check /> Add all {open.length}
+                </Button>
+              )}
+            </div>
             <ul className="divide-y divide-foreground/10">
-              {open.map((i) => (
-                <li key={i.id} className="flex flex-wrap items-center gap-2 py-2">
-                  <div className="min-w-0 flex-1">
-                    <p className="text-sm font-medium">{i.text}</p>
-                    <p className="text-xs text-muted-foreground">
-                      {CATEGORY_LABEL[i.category]}, suggested by {i.suggested_by ? name(i.suggested_by) : "TripTab AI"}
-                    </p>
-                  </div>
+              {(showAll ? open : open.slice(0, 5)).map((i) => (
+                <li key={i.id} className="py-2">
+                  <p className="text-sm font-medium">{i.text}</p>
+                  <p className="text-xs text-muted-foreground">
+                    {CATEGORY_LABEL[i.category]}, suggested by {i.suggested_by ? name(i.suggested_by) : "TripTab AI"}
+                  </p>
                   {!readOnly && (
-                    <div className="flex shrink-0 gap-1.5">
+                    <div className="mt-1 flex items-center gap-1.5">
                       <Button
                         type="button"
                         size="sm"
@@ -211,12 +223,18 @@ export function PackingCards({
                       <Button type="button" size="sm" variant="ghost" className="!h-11" disabled={busy} onClick={() => toggle(i)} aria-label={`No thanks: ${i.text}`}>
                         <X /> No thanks
                       </Button>
+                      <span className="flex-1" />
+                      {canEdit && !sample && removeButton(i)}
                     </div>
                   )}
-                  {canEdit && !sample && removeButton(i)}
                 </li>
               ))}
             </ul>
+            {open.length > 5 && (
+              <button type="button" className="min-h-11 text-sm font-semibold text-foreground underline" onClick={() => setShowAll((v) => !v)}>
+                {showAll ? "Show fewer" : `Show ${open.length - 5} more`}
+              </button>
+            )}
           </div>
         )}
 
