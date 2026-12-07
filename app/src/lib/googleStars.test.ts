@@ -33,10 +33,10 @@ describe("Google star ratings (T13)", () => {
     expect(parsePlace({ places: [{ id: "x", rating: 9, googleMapsUri: "https://evil.example/" }] })).toEqual({ place_id: "x", rating: null, rating_count: null, maps_uri: null });
   });
 
-  it("holds to 32 lookups a day; past it, the rest aren't sent", async () => {
+  it("holds to 16 lookups a day (Mike's 12/7 call; 32 until then); past it, the rest aren't sent", async () => {
     expect(lookupsAllowed(0, 3)).toBe(3);
-    expect(lookupsAllowed(30, 3)).toBe(2);
-    expect(lookupsAllowed(32, 3)).toBe(0);
+    expect(lookupsAllowed(14, 3)).toBe(2);
+    expect(lookupsAllowed(16, 3)).toBe(0);
     let calls = 0;
     const r = await lookupPlaces([{ title: "A", location: null }, { title: "B", location: null }], "k", 1, async () => {
       calls++;

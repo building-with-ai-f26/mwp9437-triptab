@@ -77,3 +77,46 @@ describe("Find a place", () => {
     expect(await findPlaces("x y", null, "k", async () => { throw new Error("down"); })).toEqual({ places: [], result: "error" });
   });
 });
+
+describe("rich results (Mike's call 12/7)", () => {
+  it("rating, price and a photo bill as Enterprise and Photos, kept inside both free tiers", async () => {
+    const m = await import("../../../supabase/functions/_shared/places.ts");
+    for (const f of ["places.rating", "places.userRatingCount", "places.priceLevel", "places.photos"]) expect(m.RICH_FIELD_MASK.split(",")).toContain(f);
+    expect(m.SEARCH_FIELD_MASK).not.toContain("rating");
+    // Stars and rich searches share Text Search Enterprise's 1,000 free a month.
+    expect((m.PLACES_DAILY_CAP + m.RICH_DAILY_CAP) * 31).toBeLessThanOrEqual(1000);
+    expect(m.PHOTO_DAILY_CAP * 31).toBeLessThanOrEqual(1000);
+    // Each SKU's rows are told apart by their list price.
+    expect(new Set([m.SEARCH_LIST_COST_USD, m.RICH_LIST_COST_USD, m.PHOTO_LIST_COST_USD]).size).toBe(3);
+    expect(m.PHOTO_LIST_COST_USD).toBeLessThan(m.SEARCH_LIST_COST_USD);
+  });
+
+  it("reads rating, price and the first photo with its credit", async () => {
+    const { parseFound } = await import("../../../supabase/functions/_shared/places.ts");
+    const [p] = parseFound({
+      places: [{
+        id: "ChIJ-made-up-9", displayName: { text: "Le Faux Caquelon" }, rating: 4.56, userRatingCount: 321, priceLevel: "PRICE_LEVEL_MODERATE",
+        photos: [{ name: "places/ChIJ-made-up-9/photos/AbCdEf123456", authorAttributions: [{ displayName: "A. Photographer", uri: "//maps.google.com/maps/contrib/123" }] }],
+      }],
+    });
+    expect(p).toMatchObject({ rating: 4.6, rating_count: 321, price: "$$", photo: { name: "places/ChIJ-made-up-9/photos/AbCdEf123456", by: "A. Photographer", by_uri: "https://maps.google.com/maps/contrib/123" } });
+    const [plain] = parseFound({ places: [{ id: "ChIJ-made-up-8", displayName: { text: "Plain" }, photos: [{ name: "../../etc" }] }] });
+    expect(plain.rating).toBeUndefined();
+    expect(plain.photo).toBeUndefined();
+  });
+
+  it("a photo is one GET for a Google image address, never anything else", async () => {
+    const { photoUri, photoName } = await import("../../../supabase/functions/_shared/places.ts");
+    expect(photoName("places/ChIJ-made-up-9/photos/AbCdEf123456")).toBeTruthy();
+    expect(photoName("places/x/../../v1/places:searchText")).toBeNull();
+    const urls: string[] = [];
+    const ok = await photoUri("places/ChIJ-made-up-9/photos/AbCdEf123456", "k", async (u) => {
+      urls.push(u);
+      return new Response(JSON.stringify({ photoUri: "https://lh3.googleusercontent.com/made-up" }));
+    });
+    expect(ok).toEqual({ uri: "https://lh3.googleusercontent.com/made-up", result: "found" });
+    expect(urls[0]).toContain("/media?maxWidthPx=480&skipHttpRedirect=true");
+    expect(await photoUri("places/a/photos/b", "k", async () => new Response(JSON.stringify({ photoUri: "https://evil.example/x" })))).toEqual({ uri: null, result: "no_match" });
+    expect(await photoUri("places/a/photos/b", "k", async () => new Response("{}", { status: 429 }))).toEqual({ uri: null, result: "quota" });
+  });
+});

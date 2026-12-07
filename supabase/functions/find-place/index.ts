@@ -6,9 +6,16 @@
 // Guard rails: signed in, an Owner on the trip, the text 2 to 120 characters, the key set, and
 // today's searches counted in places_calls (feature "search"): 150 a day for the app, 30 a person.
 // Each search sent is logged there with its list price; the search text and results are not kept.
+//
+// Rich results (Mike's call 12/7): the first 16 searches a day also carry rating, price and a photo
+// reference (Enterprise SKU, shared with T13's stars); after that a search is the plain Pro one. A
+// card's photo comes from {action: "photo"}, 32 a day. Which SKU a row was is its list_cost_usd.
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { nyDayStart } from "../plan-with-ai/rules.ts";
-import { findPlaces, SEARCH_LIST_COST_USD, searchAllowed, searchNear, searchText } from "../_shared/places.ts";
+import {
+  findPlaces, PHOTO_DAILY_CAP, PHOTO_LIST_COST_USD, photoName, photoUri, RICH_DAILY_CAP, RICH_LIST_COST_USD, SEARCH_LIST_COST_USD, searchAllowed,
+  searchNear, searchText,
+} from "../_shared/places.ts";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -47,19 +54,39 @@ Deno.serve(async (req) => {
   const { data: me } = await asCaller.from("travelers").select("role").eq("trip_id", tripId).eq("user_id", user.id).maybeSingle();
   if (me?.role !== "owner") return fail(403, "not_owner", "Only the trip's owners can add plans.");
 
+  const key = Deno.env.get("GOOGLE_PLACES_KEY") ?? "";
+  const admin = createClient(url, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false, autoRefreshToken: false } });
+  const since = nyDayStart();
+  const today = (cost: number) =>
+    admin.from("places_calls").select("id", { count: "exact", head: true }).eq("feature", "search").eq("list_cost_usd", cost).gte("created_at", since);
+
+  // One card's photo, when it comes into view.
+  if (body.action === "photo") {
+    const name = photoName(body.name);
+    if (!name) return fail(400, "bad_request", "Which photo?");
+    if (!key) return fail(503, "not_set_up", "Photos aren't set up.");
+    const photos = await today(PHOTO_LIST_COST_USD);
+    if (photos.error) return fail(500, "error", "Couldn't check today's photos.");
+    if ((photos.count ?? 0) >= PHOTO_DAILY_CAP) return fail(429, "photo_cap", "Photos are resting until tomorrow.");
+    const got = await photoUri(name, key);
+    await admin.from("places_calls").insert({
+      trip_id: tripId, user_id: user.id, feature: "search", result: got.result, list_cost_usd: PHOTO_LIST_COST_USD, test_run: body.test_run === true,
+    });
+    return got.uri ? json({ uri: got.uri }) : fail(502, "error", "No photo.");
+  }
+
   const q = searchText(body.query);
   if (!q) return fail(400, "bad_request", "Type at least 2 letters of the place's name.");
   const near = searchNear(body.near);
-  const key = Deno.env.get("GOOGLE_PLACES_KEY") ?? "";
   if (!key) return fail(503, "not_set_up", "Search isn't set up yet. Type the name and Where by hand.");
 
-  const admin = createClient(url, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false, autoRefreshToken: false } });
-  const since = nyDayStart();
-  const [all, mine] = await Promise.all([
-    admin.from("places_calls").select("id", { count: "exact", head: true }).eq("feature", "search").gte("created_at", since),
-    admin.from("places_calls").select("id", { count: "exact", head: true }).eq("feature", "search").eq("user_id", user.id).gte("created_at", since),
+  // Searches, not photos: both SKUs' rows count toward the 150 and the 30.
+  const [all, mine, rich] = await Promise.all([
+    admin.from("places_calls").select("id", { count: "exact", head: true }).eq("feature", "search").gte("list_cost_usd", SEARCH_LIST_COST_USD).gte("created_at", since),
+    admin.from("places_calls").select("id", { count: "exact", head: true }).eq("feature", "search").gte("list_cost_usd", SEARCH_LIST_COST_USD).eq("user_id", user.id).gte("created_at", since),
+    today(RICH_LIST_COST_USD),
   ]);
-  if (all.error || mine.error) return fail(500, "error", "Couldn't check today's searches, so nothing was sent. Try again.");
+  if (all.error || mine.error || rich.error) return fail(500, "error", "Couldn't check today's searches, so nothing was sent. Try again.");
   const allowed = searchAllowed(all.count ?? 0, mine.count ?? 0);
   if (allowed !== "ok") {
     return fail(429, allowed, allowed === "person_cap"
@@ -67,9 +94,11 @@ Deno.serve(async (req) => {
       : "Search is resting until tomorrow. Type the name and Where by hand for now.");
   }
 
-  const found = await findPlaces(q, near, key);
+  const isRich = (rich.count ?? 0) < RICH_DAILY_CAP;
+  const found = await findPlaces(q, near, key, fetch, isRich);
   await admin.from("places_calls").insert({
-    trip_id: tripId, user_id: user.id, feature: "search", result: found.result, list_cost_usd: SEARCH_LIST_COST_USD, test_run: body.test_run === true,
+    trip_id: tripId, user_id: user.id, feature: "search", result: found.result, list_cost_usd: isRich ? RICH_LIST_COST_USD : SEARCH_LIST_COST_USD,
+    test_run: body.test_run === true,
   });
   if (found.result === "error" || found.result === "quota") return fail(502, "error", "Google didn't answer. Try again, or type it by hand.");
   return json({ places: found.places });

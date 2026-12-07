@@ -2,8 +2,9 @@
 // Search. Stars can't come from the AI, which would be guessing; they come from Google, one lookup
 // per idea, asking only for the place's id, rating, rating count and Maps link (never reviews,
 // which bill at a higher tier). Billed as Text Search Enterprise (SKU E967-44BC-B44D, checked
-// 11/29): 1,000 free a month, then $35 per 1,000. The app holds itself to 32 a day (Mike's call,
-// 11/29), counted in places_calls; Google won't let this project lower its own quota.
+// 11/29): 1,000 free a month, then $35 per 1,000. The app holds itself to 16 a day (Mike's call
+// 12/7, down from 32 on 11/29: the other 16 go to rich place searches, the same SKU), counted in
+// places_calls; Google won't let this project lower its own quota.
 //
 // No match, an error, a missing key or the cap reached: that idea gets no stars, and is kept.
 // Ratings are shown on idea cards only and never stored (Google's terms); a saved plan keeps the
@@ -11,7 +12,7 @@
 
 export const PLACES_URL = "https://places.googleapis.com/v1/places:searchText";
 export const PLACES_FIELD_MASK = "places.id,places.rating,places.userRatingCount,places.googleMapsUri";
-export const PLACES_DAILY_CAP = 32;
+export const PLACES_DAILY_CAP = 16;
 export const PLACES_TIMEOUT_MS = 5000;
 export const PLACES_LIST_COST_USD = 0.035;
 
@@ -119,7 +120,9 @@ export async function withGoogle<T extends { title: string; location: string | n
 // and a short list back to pick from. Only Pro fields (name, short address, kind of place, where it
 // is, Maps link): no rating, hours or website, which would bill at Enterprise. Text Search Pro
 // (checked 12/6 on Google's pricing page): 5,000 free a month, then $32 per 1,000. Its own daily
-// count in places_calls (feature "search"), apart from T13's 32 a day, which is a different SKU.
+// count in places_calls (feature "search"). Since Mike's call 12/7 the first 16 searches a day also
+// ask for rating, price and photos (Enterprise, sharing its 1,000 free with T13's 16 a day); see
+// RICH_FIELD_MASK below.
 
 export const SEARCH_FIELD_MASK =
   "places.id,places.displayName,places.shortFormattedAddress,places.formattedAddress,places.primaryType,places.primaryTypeDisplayName,places.googleMapsUri,places.location";
@@ -132,6 +135,33 @@ export const SEARCH_MAX_CHARS = 120;
 export const SEARCH_LIST_COST_USD = 0.032;
 /** How far around the day's stop results lean (they can still come from further away). */
 export const SEARCH_BIAS_METERS = 30000;
+
+// Rich results (Mike's call 12/7, "Free: share stars' 1,000 a month"): the first 16 searches a day
+// also ask for the rating, its count and the price level, which bills that search as Text Search
+// Enterprise, the stars' SKU: 16 + 16 a day x 31 = 992, inside its 1,000 free a month. After 16, a
+// search is the plain Pro one. Photos: one per card, fetched only when its card comes into view,
+// 32 a day (Place Details Photos: 1,000 free a month, then $7 per 1,000; 32 x 31 = 992).
+// All logged in places_calls as feature "search"; list_cost_usd tells which SKU each row was, so
+// this needs no database change.
+export const RICH_FIELD_MASK = `${SEARCH_FIELD_MASK},places.rating,places.userRatingCount,places.priceLevel,places.photos`;
+export const RICH_DAILY_CAP = 16;
+export const RICH_LIST_COST_USD = 0.035;
+export const PHOTO_DAILY_CAP = 32;
+export const PHOTO_LIST_COST_USD = 0.007;
+export const PHOTO_MAX_PX = 480;
+
+const PRICE: Record<string, string> = {
+  PRICE_LEVEL_INEXPENSIVE: "$",
+  PRICE_LEVEL_MODERATE: "$$",
+  PRICE_LEVEL_EXPENSIVE: "$$$",
+  PRICE_LEVEL_VERY_EXPENSIVE: "$$$$",
+};
+const PHOTO_NAME = /^places\/[A-Za-z0-9_-]{6,300}\/photos\/[A-Za-z0-9_-]{6,600}$/;
+
+/** A photo's name from Google ("places/<id>/photos/<ref>"), or null when it isn't one. */
+export function photoName(raw: unknown): string | null {
+  return typeof raw === "string" && PHOTO_NAME.test(raw) ? raw : null;
+}
 
 export interface FoundPlace {
   place_id: string;
@@ -148,6 +178,11 @@ export interface FoundPlace {
   /** Where it is, for the distance to the trip's lodging (12/7); null when Google gives none. */
   lat: number | null;
   lon: number | null;
+  /** Rich results only (12/7): Google's rating, its count, "$" to "$$$$", and one photo with its credit. */
+  rating?: number | null;
+  rating_count?: number | null;
+  price?: string | null;
+  photo?: { name: string; by: string | null; by_uri: string | null } | null;
 }
 
 // Google's place types (primaryType): "restaurant", "french_restaurant", "wine_bar"; never "barber_shop".
@@ -186,6 +221,26 @@ function pointOf(raw: unknown): { lat: number | null; lon: number | null } {
   return p ? { lat: p.lat, lon: p.lon } : { lat: null, lon: null };
 }
 
+/** The rich fields of one place, only those Google sent (a plain search sends none). */
+function richOf(r: Record<string, unknown>): Partial<FoundPlace> {
+  const out: Partial<FoundPlace> = {};
+  if (typeof r.rating === "number" && r.rating >= 1 && r.rating <= 5) {
+    out.rating = Math.round(r.rating * 10) / 10;
+    out.rating_count = typeof r.userRatingCount === "number" && r.userRatingCount >= 0 ? Math.floor(r.userRatingCount) : null;
+  }
+  if (typeof r.priceLevel === "string" && PRICE[r.priceLevel]) out.price = PRICE[r.priceLevel];
+  const first = Array.isArray(r.photos) ? (r.photos[0] as Record<string, unknown> | undefined) : undefined;
+  const name = photoName(first?.name);
+  if (name) {
+    const a = Array.isArray(first?.authorAttributions) ? (first!.authorAttributions[0] as Record<string, unknown> | undefined) : undefined;
+    const by = typeof a?.displayName === "string" ? a.displayName.trim().slice(0, 80) : null;
+    const rawUri = typeof a?.uri === "string" ? (a.uri.startsWith("//") ? `https:${a.uri}` : a.uri) : null;
+    const byUri = typeof rawUri === "string" && /^https:\/\/(maps\.google\.com|www\.google\.com\/maps)\//.test(rawUri) ? rawUri : null;
+    out.photo = { name, by: by || null, by_uri: byUri };
+  }
+  return out;
+}
+
 /** Google's reply as a list to pick from, read defensively: named places only, one row each. */
 export function parseFound(body: unknown): FoundPlace[] {
   const raw = (body as { places?: unknown[] } | null)?.places;
@@ -210,6 +265,7 @@ export function parseFound(body: unknown): FoundPlace[] {
       lodging: !FOOD.test(primary) && LODGING.test(primary),
       maps_uri: typeof r.googleMapsUri === "string" && MAPS.test(r.googleMapsUri) ? r.googleMapsUri : null,
       ...pointOf(r.location),
+      ...richOf(r),
     });
     if (out.length === SEARCH_RESULTS) break;
   }
@@ -229,12 +285,13 @@ export async function findPlaces(
   near: { lat: number; lon: number } | null,
   key: string,
   doFetch: Fetch = fetch,
+  rich = false,
 ): Promise<{ places: FoundPlace[]; result: LookupResult }> {
   try {
     const res = await doFetch(PLACES_URL, {
       method: "POST",
       signal: AbortSignal.timeout(PLACES_TIMEOUT_MS),
-      headers: { "Content-Type": "application/json", "X-Goog-Api-Key": key, "X-Goog-FieldMask": SEARCH_FIELD_MASK },
+      headers: { "Content-Type": "application/json", "X-Goog-Api-Key": key, "X-Goog-FieldMask": rich ? RICH_FIELD_MASK : SEARCH_FIELD_MASK },
       body: JSON.stringify(searchBody(q, near)),
     });
     if (res.status === 429) return { places: [], result: "quota" };
@@ -243,5 +300,23 @@ export async function findPlaces(
     return { places, result: places.length ? "found" : "no_match" };
   } catch {
     return { places: [], result: "error" };
+  }
+}
+
+/** One photo's address (a short-lived Google link, no key in it), never throwing: null when it can't be had. */
+export async function photoUri(name: string, key: string, doFetch: Fetch = fetch): Promise<{ uri: string | null; result: LookupResult }> {
+  try {
+    const res = await doFetch(`https://places.googleapis.com/v1/${name}/media?maxWidthPx=${PHOTO_MAX_PX}&skipHttpRedirect=true`, {
+      method: "GET",
+      signal: AbortSignal.timeout(PLACES_TIMEOUT_MS),
+      headers: { "X-Goog-Api-Key": key },
+    });
+    if (res.status === 429) return { uri: null, result: "quota" };
+    if (!res.ok) return { uri: null, result: "error" };
+    const body = (await res.json()) as { photoUri?: unknown };
+    const uri = typeof body?.photoUri === "string" && /^https:\/\/[a-z0-9.-]+\.(googleusercontent|ggpht)\.com\//.test(body.photoUri) ? body.photoUri : null;
+    return { uri, result: uri ? "found" : "no_match" };
+  } catch {
+    return { uri: null, result: "error" };
   }
 }
