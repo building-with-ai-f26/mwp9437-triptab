@@ -908,6 +908,9 @@ export interface FoundPlace {
   food: boolean;
   lodging: boolean;
   maps_uri: string | null;
+  /** Where it is (12/7), for the distance to the trip's lodging. */
+  lat?: number | null;
+  lon?: number | null;
 }
 
 /**
