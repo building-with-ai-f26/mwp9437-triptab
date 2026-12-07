@@ -1476,6 +1476,12 @@ export default function TripPage({ sample }: { sample?: TripBundle } = {}) {
             : undefined
         }
         stopOn={(day) => (stops.find((s) => day >= s.start_date && day < s.end_date) ?? stops[stops.length - 1])?.name ?? null}
+        lodgingOn={(day) => {
+          // The stay that night, else the one checked out of that morning; one with a Where first.
+          const stays = items.filter((i) => i.kind === "stay" && i.day <= day && day <= (i.end_day ?? i.day));
+          const pick = [...stays].sort((a, b) => Number(Boolean(b.location)) - Number(Boolean(a.location)) || Number((b.end_day ?? b.day) > day) - Number((a.end_day ?? a.day) > day))[0];
+          return pick ? { name: pick.title, location: pick.location } : null;
+        }}
         travelers={travelers}
         meId={meId}
         canEdit={editable}

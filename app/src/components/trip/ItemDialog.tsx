@@ -85,6 +85,7 @@ export function ItemDialog({
   extras,
   costExtras,
   stopOn,
+  lodgingOn,
   hasCost = false,
   scheduleCents = null,
   confirmsItself = false,
@@ -108,6 +109,8 @@ export function ItemDialog({
   costExtras?: ReactNode;
   /** The stop a day is at, so Where's suggestions lean toward it (11/19). */
   stopOn?: (day: string) => string | null;
+  /** The stay that covers a night, for search results' distance from it (12/7). */
+  lodgingOn?: (day: string) => { name: string; location: string | null } | null;
   /** The plan's cost is in (its bill, or everyone's own line): Confirmed stays until that's undone. */
   hasCost?: boolean;
   /** A payment schedule's whole price in dollars (paid, plus the rest at today's rate): the plan's one total. */
@@ -147,7 +150,7 @@ export function ItemDialog({
       {state && (
         <ItemForm
           key={state.item?.id ?? `${state.day}-${state.part}-${state.kind}`}
-          {...{ state, trip, travelers, meId, canEdit, stopOn, hasCost, scheduleCents, confirmsItself, onImport, onAskAi, onConfirmCost, onClose, onSave, onDelete, onAddMany, onSplit }}
+          {...{ state, trip, travelers, meId, canEdit, stopOn, lodgingOn, hasCost, scheduleCents, confirmsItself, onImport, onAskAi, onConfirmCost, onClose, onSave, onDelete, onAddMany, onSplit }}
           goingExtras={state.item ? extras : undefined}
           costExtras={state.item ? costExtras : undefined}
           onRequestClose={requestClose}
@@ -176,6 +179,7 @@ function ItemForm({
   goingExtras,
   costExtras,
   stopOn,
+  lodgingOn,
   hasCost = false,
   scheduleCents = null,
   confirmsItself = false,
@@ -202,6 +206,8 @@ function ItemForm({
   /** An existing plan's who pays, confirm and own costs (PlanPanel, cost): inside the cost section. */
   costExtras?: ReactNode;
   stopOn?: (day: string) => string | null;
+  /** The stay that covers a night, for search results' distance from it (12/7). */
+  lodgingOn?: (day: string) => { name: string; location: string | null } | null;
   hasCost?: boolean;
   scheduleCents?: number | null;
   confirmsItself?: boolean;
@@ -629,6 +635,7 @@ function ItemForm({
             tripId={trip.id}
             query={title}
             near={stopOn?.(day) ?? null}
+            lodging={lodgingOn?.(day) ?? null}
             onPick={(p) => {
               setTitle(p.name);
               if (p.address) setLocation(p.address);

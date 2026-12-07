@@ -122,7 +122,7 @@ export async function withGoogle<T extends { title: string; location: string | n
 // count in places_calls (feature "search"), apart from T13's 32 a day, which is a different SKU.
 
 export const SEARCH_FIELD_MASK =
-  "places.id,places.displayName,places.shortFormattedAddress,places.formattedAddress,places.primaryType,places.primaryTypeDisplayName,places.googleMapsUri";
+  "places.id,places.displayName,places.shortFormattedAddress,places.formattedAddress,places.primaryType,places.primaryTypeDisplayName,places.googleMapsUri,places.location";
 /** App-wide searches a day: 150 x 31 days = 4,650, inside the 5,000 free a month. */
 export const SEARCH_DAILY_CAP = 150;
 /** One person's searches a day, so one traveler can't use up the day for everyone. */
@@ -145,6 +145,9 @@ export interface FoundPlace {
   /** True for somewhere to sleep. */
   lodging: boolean;
   maps_uri: string | null;
+  /** Where it is, for the distance to the trip's lodging (12/7); null when Google gives none. */
+  lat: number | null;
+  lon: number | null;
 }
 
 // Google's place types (primaryType): "restaurant", "french_restaurant", "wine_bar"; never "barber_shop".
@@ -177,6 +180,12 @@ export function searchBody(q: string, near: { lat: number; lon: number } | null)
   };
 }
 
+/** Google's { latitude, longitude }, read defensively. */
+function pointOf(raw: unknown): { lat: number | null; lon: number | null } {
+  const p = searchNear({ lat: (raw as { latitude?: unknown } | null)?.latitude, lon: (raw as { longitude?: unknown } | null)?.longitude });
+  return p ? { lat: p.lat, lon: p.lon } : { lat: null, lon: null };
+}
+
 /** Google's reply as a list to pick from, read defensively: named places only, one row each. */
 export function parseFound(body: unknown): FoundPlace[] {
   const raw = (body as { places?: unknown[] } | null)?.places;
@@ -200,6 +209,7 @@ export function parseFound(body: unknown): FoundPlace[] {
       food: FOOD.test(primary),
       lodging: !FOOD.test(primary) && LODGING.test(primary),
       maps_uri: typeof r.googleMapsUri === "string" && MAPS.test(r.googleMapsUri) ? r.googleMapsUri : null,
+      ...pointOf(r.location),
     });
     if (out.length === SEARCH_RESULTS) break;
   }

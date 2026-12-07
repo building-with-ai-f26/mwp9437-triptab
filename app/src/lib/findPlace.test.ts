@@ -10,6 +10,7 @@ const REPLY = {
       id: "ChIJ-made-up-1", displayName: { text: "Le Petit Ours" }, shortFormattedAddress: "Rue Fictive 1, Val-d'Isère",
       formattedAddress: "Rue Fictive 1, 73150 Val-d'Isère, France", primaryType: "french_restaurant",
       primaryTypeDisplayName: { text: "French Restaurant" }, googleMapsUri: "https://maps.google.com/?cid=1",
+      location: { latitude: 45.45, longitude: 6.98 },
     },
     { id: "ChIJ-made-up-2", displayName: { text: "Chalet Imaginaire" }, primaryType: "hotel", googleMapsUri: "https://evil.example/x" },
     { id: "ChIJ-made-up-3", displayName: { text: "Coupe Nord" }, primaryType: "barber_shop" },
@@ -31,9 +32,9 @@ describe("Find a place", () => {
 
   it("reads Google's list: named places once each, food and lodging told apart, only Google's own links", () => {
     expect(parseFound(REPLY)).toEqual([
-      { place_id: "ChIJ-made-up-1", name: "Le Petit Ours", address: "Rue Fictive 1, 73150 Val-d'Isère, France", type: "French Restaurant", food: true, lodging: false, maps_uri: "https://maps.google.com/?cid=1" },
-      { place_id: "ChIJ-made-up-2", name: "Chalet Imaginaire", address: null, type: null, food: false, lodging: true, maps_uri: null },
-      { place_id: "ChIJ-made-up-3", name: "Coupe Nord", address: null, type: null, food: false, lodging: false, maps_uri: null },
+      { place_id: "ChIJ-made-up-1", name: "Le Petit Ours", address: "Rue Fictive 1, 73150 Val-d'Isère, France", type: "French Restaurant", food: true, lodging: false, maps_uri: "https://maps.google.com/?cid=1", lat: 45.45, lon: 6.98 },
+      { place_id: "ChIJ-made-up-2", name: "Chalet Imaginaire", address: null, type: null, food: false, lodging: true, maps_uri: null, lat: null, lon: null },
+      { place_id: "ChIJ-made-up-3", name: "Coupe Nord", address: null, type: null, food: false, lodging: false, maps_uri: null, lat: null, lon: null },
     ]);
     expect(parseFound(null)).toEqual([]);
     expect(parseFound({ places: "x" })).toEqual([]);

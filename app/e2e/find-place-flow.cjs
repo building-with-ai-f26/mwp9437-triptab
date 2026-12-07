@@ -1,6 +1,7 @@
 // Find a place (Mike's 12/6 ask), at 1280 and 390 wide, against TripTab dev's find-place function
 // and the real Google search (two searches a width, logged as test runs). Adding a plan to an
-// evening: type a word (fondue), tap Search, pick the first result. What, Where and the
+// evening: type a word (fondue), tap Search, swipe the cards (each says how far it is from the night's
+// lodging), pick the first. What, Where and the
 // link fill in, a restaurant becomes a Meal, and the plan lands on the day. A flight has no Search.
 // Run with `npm run dev` going.
 const { chromium } = require('playwright');
@@ -11,21 +12,42 @@ async function run(browser, label, opts, result) {
   const p = h.watch(await (await h.context(browser, opts)).newPage(), label);
   await h.startSkiTrip(p, `fp-${label}`);
   const dayId = '2027-02-06';
+  const d = h.dlg(p);
+  // The group's lodging that night, so each result says how far it is (Mike's 12/7 ask).
+  await h.showDay(p, '2027-02-05');
+  await p.locator('#day-2027-02-05').getByRole('button', { name: /Add where everyone/ }).click();
+  await d.getByLabel('What').fill('Test chalet');
+  await d.getByLabel('Where (optional)').fill('Place du Triangle de l\'Amitié, Chamonix');
+  await d.getByLabel('Check out').selectOption('2027-02-08');
+  await d.getByRole('button', { name: 'Add to trip' }).click();
+  await d.waitFor({ state: 'hidden' });
   await h.showDay(p, dayId);
   await p.locator(`#day-${dayId}`).getByRole('button', { name: 'Add to evening' }).click();
-  const d = h.dlg(p);
   await d.getByLabel('What').fill('fondue');
   const search = d.getByTestId('find-place');
   r.tapTarget = Math.round((await search.boundingBox()).height);
   await search.click();
   const list = d.getByTestId('find-place-results');
   await list.waitFor({ timeout: 15000 });
-  r.results = await list.getByRole('listitem').count();
+  const cards = list.getByTestId('place-card');
+  r.results = await cards.count();
+  await list.getByTestId('place-distance').first().waitFor({ timeout: 10000 });
+  r.distance = (await list.getByTestId('place-distance').first().innerText()).trim();
+  r.cardTapTarget = Math.round((await cards.first().getByRole('button', { name: /^Pick / }).boundingBox()).height);
+  // Swipe: Next brings the second card into view.
+  const second = cards.nth(1);
+  await list.getByRole('button', { name: 'Next place' }).click();
+  await p.waitForTimeout(600);
+  const sb = await second.boundingBox();
+  const lb = await list.boundingBox();
+  r.secondInView = sb.x >= lb.x - 1 && sb.x < lb.x + lb.width / 2;
+  await list.getByRole('button', { name: 'Previous place' }).click();
+  await p.waitForTimeout(600);
   r.overflow = await h.overflowX(p);
   await h.shot(p, `find-place-${label}`);
-  const first = list.getByRole('listitem').first();
-  r.firstName = (await first.locator('span.font-semibold').innerText()).trim();
-  await first.getByRole('button').click();
+  const first = cards.first();
+  r.firstName = (await first.getByTestId('place-name').innerText()).trim();
+  await first.getByRole('button', { name: /^Pick / }).click();
   r.whatAfter = await d.getByLabel('What').inputValue();
   r.whereAfter = await d.getByLabel('Where (optional)').inputValue();
   r.meal = await d.getByRole('radio', { name: 'Meal' }).getAttribute('aria-checked');
@@ -59,7 +81,7 @@ async function run(browser, label, opts, result) {
     await run(browser, 'desktop', h.DESKTOP, result);
     await run(browser, 'phone', h.PHONE, result);
     for (const [label, r] of Object.entries(result)) {
-      const ok = r.results >= 2 && r.tapTarget >= 44 && r.overflow <= 0 && r.whatAfter === r.firstName && r.whereAfter.length > 0 &&
+      const ok = r.results >= 2 && r.tapTarget >= 44 && r.cardTapTarget >= 44 && /mi \(.+\) from Test chalet$/.test(r.distance) && r.secondInView && r.overflow <= 0 && r.whatAfter === r.firstName && r.whereAfter.length > 0 &&
         r.listClosed && r.added &&
         r.bookLinks.length === 2 && r.bookLinks[0] === `"${r.firstName}" Chamonix-Mont-Blanc site:opentable.com` && r.bookLinks[1].endsWith('site:resy.com') && /Nothing found/.test(r.noneText) && r.flightSearch === 0;
       if (!ok) result.failure = `${label}: a check failed`;

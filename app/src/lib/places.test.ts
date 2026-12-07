@@ -43,3 +43,16 @@ describe("a plan's Where: addresses and places (Mike's 11/19 review)", () => {
     expect(toAddresses(undefined)).toEqual([]);
   });
 });
+
+describe("distance to the lodging (12/7)", () => {
+  it("measures and labels", async () => {
+    const { kmBetween, distanceLabel } = await import("./places");
+    const chamonix = { lat: 45.9237, lon: 6.8694 };
+    const argentiere = { lat: 45.9833, lon: 6.9306 };
+    expect(kmBetween(chamonix, argentiere)).toBeGreaterThan(7.5);
+    expect(kmBetween(chamonix, argentiere)).toBeLessThan(8.5);
+    expect(distanceLabel(0.62)).toBe("0.4 mi (600 m)");
+    expect(distanceLabel(8.1)).toBe("5.0 mi (8.1 km)");
+    expect(distanceLabel(30)).toBe("19 mi (30 km)");
+  });
+});

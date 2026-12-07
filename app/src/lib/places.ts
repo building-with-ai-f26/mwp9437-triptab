@@ -126,3 +126,40 @@ export async function searchAddresses(text: string, near: string | null, signal?
   const body = (await res.json()) as { features?: PhotonFeature[] };
   return toAddresses(body.features);
 }
+
+/** Where a lodging's address is (Photon, free), once per address per visit; null when it can't be found. */
+const spots = new Map<string, Promise<{ lat: number; lon: number } | null>>();
+export function addressCenter(text: string): Promise<{ lat: number; lon: number } | null> {
+  const key = text.trim().toLowerCase();
+  if (key.length < 3) return Promise.resolve(null);
+  if (!spots.has(key)) {
+    spots.set(
+      key,
+      fetch(`${PHOTON}?q=${encodeURIComponent(text.trim())}&limit=1&lang=en`)
+        .then((r) => (r.ok ? r.json() : null))
+        .then((b: { features?: PhotonFeature[] } | null) => {
+          const c = b?.features?.[0]?.geometry?.coordinates;
+          return c && c.length >= 2 && Number.isFinite(c[0]) && Number.isFinite(c[1]) ? { lat: c[1], lon: c[0] } : null;
+        })
+        .catch(() => null),
+    );
+  }
+  return spots.get(key)!;
+}
+
+/** Straight-line distance in kilometres (haversine). */
+export function kmBetween(a: { lat: number; lon: number }, b: { lat: number; lon: number }): number {
+  const rad = (d: number) => (d * Math.PI) / 180;
+  const dLat = rad(b.lat - a.lat);
+  const dLon = rad(b.lon - a.lon);
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(rad(a.lat)) * Math.cos(rad(b.lat)) * Math.sin(dLon / 2) ** 2;
+  return 2 * 6371 * Math.asin(Math.min(1, Math.sqrt(h)));
+}
+
+/** "0.4 mi (650 m)" or "3.1 mi (5 km)": miles first for Mike's group, metres or kilometres for the signs there. */
+export function distanceLabel(km: number): string {
+  const mi = km / 1.609344;
+  const miText = mi < 10 ? mi.toFixed(1) : String(Math.round(mi));
+  const metric = km < 1 ? `${Math.max(50, Math.round((km * 1000) / 50) * 50)} m` : km < 10 ? `${km.toFixed(1)} km` : `${Math.round(km)} km`;
+  return `${miText} mi (${metric})`;
+}
