@@ -159,7 +159,7 @@ export function kmBetween(a: { lat: number; lon: number }, b: { lat: number; lon
 /** "0.4 mi (650 m)" or "3.1 mi (5 km)": miles first for Mike's group, metres or kilometres for the signs there. */
 export function distanceLabel(km: number): string {
   const mi = km / 1.609344;
-  const miText = mi < 10 ? mi.toFixed(1) : String(Math.round(mi));
+  const miText = mi < 0.05 ? "under 0.1" : mi < 10 ? mi.toFixed(1) : String(Math.round(mi));
   const metric = km < 1 ? `${Math.max(50, Math.round((km * 1000) / 50) * 50)} m` : km < 10 ? `${km.toFixed(1)} km` : `${Math.round(km)} km`;
   return `${miText} mi (${metric})`;
 }

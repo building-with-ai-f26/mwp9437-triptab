@@ -7,9 +7,27 @@
 const { chromium } = require('playwright');
 const h = require('./helpers.cjs');
 
+// FIND_PLACE_MOCK=1 answers find-place with made-up Chamonix places (dev is shared, so another pull
+// request's build can put an older function there); the live run is the default.
+const MOCK = process.env.FIND_PLACE_MOCK === '1';
+const fake = (q) => ({
+  places: /zzqx/.test(q) ? [] : [
+    ['Le Faux Caquelon', 'Fondue restaurant', 45.9248, 6.8700],
+    ['La Table Imaginaire', 'French restaurant', 45.9230, 6.8690],
+    ['Chez Personne', 'Restaurant', 45.9301, 6.8742],
+  ].map(([name, type, lat, lon], i) => ({ place_id: `fake-${i}`, name, address: `${i + 1} Rue Inventée, 74400 Chamonix-Mont-Blanc, France`, type, food: true, lodging: false, maps_uri: `https://maps.google.com/?cid=${i + 1}`, lat, lon })),
+});
+
 async function run(browser, label, opts, result) {
   const r = (result[label] = {});
   const p = h.watch(await (await h.context(browser, opts)).newPage(), label);
+  if (MOCK) {
+    await p.route('**/functions/v1/find-place', async (route) => {
+      if (route.request().method() !== 'POST') return route.fulfill({ status: 200, headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' }, body: 'ok' });
+      const body = JSON.parse(route.request().postData() || '{}');
+      return route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(fake(body.query || '')) });
+    });
+  }
   await h.startSkiTrip(p, `fp-${label}`);
   const dayId = '2027-02-06';
   const d = h.dlg(p);

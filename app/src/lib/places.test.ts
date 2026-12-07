@@ -54,5 +54,6 @@ describe("distance to the lodging (12/7)", () => {
     expect(distanceLabel(0.62)).toBe("0.4 mi (600 m)");
     expect(distanceLabel(8.1)).toBe("5.0 mi (8.1 km)");
     expect(distanceLabel(30)).toBe("19 mi (30 km)");
+    expect(distanceLabel(0.04)).toBe("under 0.1 mi (50 m)");
   });
 });
