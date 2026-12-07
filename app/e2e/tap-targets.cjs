@@ -52,7 +52,7 @@ const scan = (page, where) => page.evaluate((where) => {
     await h.dlg(p).getByText('The fewest payments').waitFor();
     small.push(...await scan(p, 'settle up'));
     await h.dlg(p).getByRole('button', { name: 'Done' }).click();
-    await p.getByRole('tab', { name: 'To do' }).click();
+    await p.getByRole('tab', { name: 'Actions' }).click();
     small.push(...await scan(p, 'to do'));
     await p.getByRole('tab', { name: /People/ }).click();
     await p.locator('section[aria-labelledby="people-title"]').getByRole('button', { name: 'Add', exact: true }).click();

@@ -128,7 +128,7 @@ async function run(browser, label, opts, result) {
   r.lessonsConfirmed = true;
 
   // Both to-dos are on the To do list, for whoever paid.
-  if (label === 'phone') await p.getByRole('tab', { name: 'To do' }).click();
+  if (label === 'phone') await p.getByRole('tab', { name: 'Actions' }).click();
   const todo = p.locator('section[aria-labelledby="actions-title"]');
   await todo.getByText('Add what you paid for Ski lessons').waitFor();
   r.todos = (await todo.locator('li').allInnerTexts()).map((t) => t.replace(/\s+/g, ' ').trim());

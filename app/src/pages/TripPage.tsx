@@ -888,8 +888,8 @@ export default function TripPage({ sample }: { sample?: TripBundle } = {}) {
     {
       id: "todo",
       tab: "todo",
-      title: "To do",
-      body: "What still needs doing before the trip, who's on it and by when.",
+      title: "Actions",
+      body: "What still needs doing before the trip, who's on it and by when, with local tips and your own packing list.",
       target: () => document.querySelector('section[aria-labelledby="actions-title"]'),
     },
     {
@@ -933,7 +933,7 @@ export default function TripPage({ sample }: { sample?: TripBundle } = {}) {
     [
       ["itinerary", "Itinerary", CalendarDays],
       ["money", "Money", Wallet],
-      ["todo", "To do", ListChecks],
+      ["todo", "Actions", ListChecks],
       ["people", "People", Users],
     ] as const
   );

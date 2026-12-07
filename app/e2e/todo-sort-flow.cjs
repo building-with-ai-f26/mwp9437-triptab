@@ -48,7 +48,7 @@ async function run(browser, label, opts, result) {
     await h.dlg(o).getByText(`Added ${name}`).waitFor();
     await h.dlg(o).getByRole('button', { name: 'Done' }).click();
   }
-  await o.getByRole('tab', { name: /To do/ }).click();
+  await o.getByRole('tab', { name: /Actions/ }).click();
   for (const [title, who, due] of TODOS) {
     await card(o).getByLabel('New action item').fill(title);
     if (who) await card(o).getByLabel("Who's on it").selectOption({ label: who });
@@ -75,7 +75,7 @@ async function run(browser, label, opts, result) {
   // Remembered on the device: Owner, then a reload.
   await show(o, 'Everyone', 'Owner');
   await o.reload();
-  await o.getByRole('tab', { name: /To do/ }).click();
+  await o.getByRole('tab', { name: /Actions/ }).click();
   await card(o).getByTestId('todo-open').waitFor();
   r.rememberedSort = await card(o).getByLabel('Sort to-dos by').inputValue();
   r.afterReload = await openTitles(o);
