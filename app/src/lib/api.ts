@@ -911,6 +911,26 @@ export interface FoundPlace {
   /** Where it is (12/7), for the distance to the trip's lodging. */
   lat?: number | null;
   lon?: number | null;
+  /** Rich results (Mike's call 12/7, the first 16 searches a day): Google's rating, price and a photo. */
+  rating?: number | null;
+  rating_count?: number | null;
+  price?: string | null;
+  photo?: { name: string; by: string | null; by_uri: string | null } | null;
+}
+
+/** One search card's photo, asked for only when the card comes into view (32 a day); null when there's none. */
+const photoCache = new Map<string, Promise<string | null>>();
+export function placePhoto(tripId: string, name: string): Promise<string | null> {
+  if (!photoCache.has(name)) {
+    photoCache.set(
+      name,
+      supabase.functions
+        .invoke("find-place", { body: { trip_id: tripId, action: "photo", name } })
+        .then(({ data, error }) => (error ? null : ((data as { uri?: string } | null)?.uri ?? null)))
+        .catch(() => null),
+    );
+  }
+  return photoCache.get(name)!;
 }
 
 /**

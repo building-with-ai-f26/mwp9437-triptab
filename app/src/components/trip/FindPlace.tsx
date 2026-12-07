@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { ChevronLeft, ChevronRight, ExternalLink, Loader2, MapPin, Search, X } from "lucide-react";
-import { findPlace, type FoundPlace } from "../../lib/api";
+import { ChevronLeft, ChevronRight, ExternalLink, ImageOff, Loader2, MapPin, Search, Star, X } from "lucide-react";
+import { findPlace, placePhoto, type FoundPlace } from "../../lib/api";
 import { addressCenter, distanceLabel, kmBetween, stopCenter } from "../../lib/places";
 import { track } from "../../lib/analytics";
 
@@ -132,9 +132,24 @@ export function FindPlace({
               {places.map((p) => {
                 const km = from && p.lat != null && p.lon != null ? kmBetween(from.at, { lat: p.lat, lon: p.lon }) : null;
                 return (
-                  <li key={p.place_id} className="flex w-[78%] shrink-0 snap-start flex-col rounded-xl border border-border bg-white p-3 sm:w-[46%]" data-testid="place-card">
+                  <li key={p.place_id} className="flex w-[78%] shrink-0 snap-start flex-col overflow-hidden rounded-xl border border-border bg-white sm:w-[46%]" data-testid="place-card">
+                    {p.photo && <CardPhoto tripId={tripId} photo={p.photo} root={strip} />}
+                    <span className="flex flex-1 flex-col p-3">
                     {p.type && <span className="text-[11px] font-semibold uppercase tracking-wide text-primary">{p.type}</span>}
                     <span className="mt-0.5 line-clamp-2 font-semibold leading-snug" data-testid="place-name">{p.name}</span>
+                    {(p.rating != null || p.price) && (
+                      <span className="mt-0.5 flex items-center gap-1.5 text-xs" data-testid="place-rating">
+                        {p.rating != null && (
+                          <span className="flex items-center gap-0.5 font-semibold" aria-label={`Rated ${p.rating} out of 5 on Google${p.rating_count != null ? ` by ${p.rating_count.toLocaleString("en-US")} people` : ""}`}>
+                            <Star className="size-3.5 fill-amber-400 text-amber-400" />
+                            {p.rating.toFixed(1)}
+                            {p.rating_count != null && <span className="font-normal text-muted-foreground">({p.rating_count.toLocaleString("en-US")})</span>}
+                          </span>
+                        )}
+                        {p.rating != null && p.price && <span aria-hidden="true" className="text-muted-foreground">·</span>}
+                        {p.price && <span className="font-semibold text-foreground" aria-label={`Price ${p.price}`}>{p.price}</span>}
+                      </span>
+                    )}
                     {p.address && <span className="mt-1 line-clamp-2 text-xs text-muted-foreground">{p.address}</span>}
                     {km != null && (
                       <span className="mt-1.5 flex items-start gap-1 text-xs font-semibold text-foreground" data-testid="place-distance">
@@ -169,6 +184,7 @@ export function FindPlace({
                         </a>
                       )}
                     </span>
+                    </span>
                   </li>
                 );
               })}
@@ -178,5 +194,52 @@ export function FindPlace({
         </div>
       )}
     </>
+  );
+}
+
+/**
+ * A card's photo, asked for only once the card is mostly in view (each costs a Google photo call,
+ * 32 a day). The photographer's credit sits on it, as Google's terms ask. No photo: a quiet blank.
+ */
+function CardPhoto({ tripId, photo, root }: { tripId: string; photo: NonNullable<FoundPlace["photo"]>; root: React.RefObject<HTMLUListElement | null> }) {
+  const box = useRef<HTMLDivElement>(null);
+  const [uri, setUri] = useState<string | null | undefined>(undefined);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    const seen = new IntersectionObserver(
+      (entries) => {
+        if (!entries.some((e) => e.isIntersecting)) return;
+        seen.disconnect();
+        placePhoto(tripId, photo.name).then(setUri);
+      },
+      { root: root.current, threshold: 0.6 },
+    );
+    seen.observe(el);
+    return () => seen.disconnect();
+  }, [tripId, photo.name, root]);
+  const none = uri === null || failed;
+  return (
+    <div ref={box} className="relative aspect-[16/9] w-full bg-sand" data-testid="place-photo">
+      {uri && !failed && <img src={uri} alt="" className="size-full object-cover" onError={() => setFailed(true)} referrerPolicy="no-referrer" />}
+      {none && (
+        <span className="flex size-full items-center justify-center text-muted-foreground">
+          <ImageOff className="size-5" aria-label="No photo" />
+        </span>
+      )}
+      {uri && !failed && photo.by && (
+        <span className="absolute bottom-0 right-0 max-w-full truncate rounded-tl-md bg-black/55 px-1.5 py-0.5 text-[10px] text-white">
+          Photo:{" "}
+          {photo.by_uri ? (
+            <a href={photo.by_uri} target="_blank" rel="noopener noreferrer" className="underline">
+              {photo.by}
+            </a>
+          ) : (
+            photo.by
+          )}
+        </span>
+      )}
+    </div>
   );
 }

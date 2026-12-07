@@ -15,16 +15,28 @@ const fake = (q) => ({
     ['Le Faux Caquelon', 'Fondue restaurant', 45.9248, 6.8700],
     ['La Table Imaginaire', 'French restaurant', 45.9230, 6.8690],
     ['Chez Personne', 'Restaurant', 45.9301, 6.8742],
-  ].map(([name, type, lat, lon], i) => ({ place_id: `fake-${i}`, name, address: `${i + 1} Rue Inventée, 74400 Chamonix-Mont-Blanc, France`, type, food: true, lodging: false, maps_uri: `https://maps.google.com/?cid=${i + 1}`, lat, lon })),
+  ].map(([name, type, lat, lon], i) => ({
+    place_id: `fake-${i}`, name, address: `${i + 1} Rue Inventée, 74400 Chamonix-Mont-Blanc, France`, type, food: true, lodging: false,
+    maps_uri: `https://maps.google.com/?cid=${i + 1}`, lat, lon, rating: 4.5 - i / 10, rating_count: 200 + i, price: '$'.repeat(i + 1),
+    photo: { name: `places/fake${i}xxxx/photos/fakephoto${i}`, by: 'A. Photographer', by_uri: null },
+  })),
 });
 
 async function run(browser, label, opts, result) {
   const r = (result[label] = {});
   const p = h.watch(await (await h.context(browser, opts)).newPage(), label);
   if (MOCK) {
+    // The lodging's spot too (Photon is a free public service that can be slow): Place du Triangle de l'Amitié.
+    await p.route('https://photon.komoot.io/api/**', (route) =>
+      route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify({ features: [{ geometry: { coordinates: [6.8696, 45.9238] }, properties: { name: 'Place du Triangle de l\'Amitié', city: 'Chamonix-Mont-Blanc' } }] }) }));
     await p.route('**/functions/v1/find-place', async (route) => {
       if (route.request().method() !== 'POST') return route.fulfill({ status: 200, headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' }, body: 'ok' });
       const body = JSON.parse(route.request().postData() || '{}');
+      // A photo: a plain 16:9 picture, drawn here.
+      if (body.action === 'photo') {
+        r.photoAsks = (r.photoAsks || 0) + 1;
+        return route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify({ uri: 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="480" height="270"><rect width="480" height="270" fill="#8c7054"/></svg>') }) });
+      }
       return route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(fake(body.query || '')) });
     });
   }
@@ -51,6 +63,11 @@ async function run(browser, label, opts, result) {
   r.results = await cards.count();
   await list.getByTestId('place-distance').first().waitFor({ timeout: 10000 });
   r.distance = (await list.getByTestId('place-distance').first().innerText()).trim();
+  // Rich results (Mike's 12/7 call): rating and price, and the first card's photo once it's in view.
+  r.rating = (await list.getByTestId('place-rating').first().innerText().catch(() => '')).replace(/\s+/g, ' ').trim();
+  await list.getByTestId('place-photo').first().locator('img').waitFor({ timeout: 15000 }).catch(() => {});
+  r.firstPhoto = await list.getByTestId('place-photo').first().locator('img').count();
+  r.photosAskedAtStart = r.photoAsks;
   r.cardTapTarget = Math.round((await cards.first().getByRole('button', { name: /^Pick / }).boundingBox()).height);
   // Swipe: Next brings the second card into view.
   const second = cards.nth(1);
@@ -62,6 +79,7 @@ async function run(browser, label, opts, result) {
   await list.getByRole('button', { name: 'Previous place' }).click();
   await p.waitForTimeout(600);
   r.overflow = await h.overflowX(p);
+  await p.waitForTimeout(400);
   await h.shot(p, `find-place-${label}`);
   const first = cards.first();
   r.firstName = (await first.getByTestId('place-name').innerText()).trim();
@@ -99,7 +117,7 @@ async function run(browser, label, opts, result) {
     await run(browser, 'desktop', h.DESKTOP, result);
     await run(browser, 'phone', h.PHONE, result);
     for (const [label, r] of Object.entries(result)) {
-      const ok = r.results >= 2 && r.tapTarget >= 44 && r.cardTapTarget >= 44 && /mi \(.+\) from Test chalet$/.test(r.distance) && r.secondInView && r.overflow <= 0 && r.whatAfter === r.firstName && r.whereAfter.length > 0 &&
+      const ok = r.results >= 2 && r.tapTarget >= 44 && r.cardTapTarget >= 44 && /mi \(.+\) from Test chalet$/.test(r.distance) && r.secondInView && /\d\.\d/.test(r.rating) && r.firstPhoto === 1 && (!MOCK || r.photosAskedAtStart < r.results) && r.overflow <= 0 && r.whatAfter === r.firstName && r.whereAfter.length > 0 &&
         r.listClosed && r.added &&
         r.bookLinks.length === 2 && r.bookLinks[0] === `"${r.firstName}" Chamonix-Mont-Blanc site:opentable.com` && r.bookLinks[1].endsWith('site:resy.com') && /Nothing found/.test(r.noneText) && r.flightSearch === 0;
       if (!ok) result.failure = `${label}: a check failed`;
