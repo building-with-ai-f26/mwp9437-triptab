@@ -67,7 +67,7 @@ const h = require('./helpers.cjs');
   await h.signUp(v, 'Vic', 'vic');
   await h.joinTrip(v);
   await v.getByRole('heading', { name: 'Your Itinerary' }).waitFor();
-  await v.getByRole('tab', { name: 'To do' }).click();
+  await v.getByRole('tab', { name: 'Actions' }).click();
   const vt = v.locator('section[aria-labelledby="actions-title"]');
   result.vicFirstItem = await vt.locator('li').first().innerText();
   result.vicCanTickPriyas = await vt.getByLabel('Mark done: Thursday night plans').isEnabled();

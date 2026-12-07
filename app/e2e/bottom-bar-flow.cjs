@@ -1,4 +1,4 @@
-// The phone's bottom bar (Mike's call, 11/23): Itinerary, Money, To do and People as a fixed bar
+// The phone's bottom bar (Mike's call, 11/23): Itinerary, Money, Actions and People as a fixed bar
 // along the bottom at 390 wide, replacing the top tabs; hidden at 1280, where the panels sit side
 // by side. Checks the bar stays put while the page scrolls, each button is a 44 px tap target, the
 // page's last row ends above it, each section keeps its own place, and a dialog opens above it.
@@ -35,7 +35,7 @@ async function phone(browser, r) {
   r.moneyFromTop = await p.evaluate(() => window.scrollY);
   r.itineraryHidden = !(await p.getByRole('heading', { name: 'Your Itinerary' }).isVisible());
   await h.shot(p, 'bottom-bar-money-phone');
-  await bar.getByRole('tab', { name: 'To do' }).click();
+  await bar.getByRole('tab', { name: 'Actions' }).click();
   await p.locator('section[aria-labelledby="actions-title"]').waitFor();
   await bar.getByRole('tab', { name: /^People \(1\)$/ }).click();
   await p.locator('section[aria-labelledby="people-title"]').waitFor();
@@ -81,7 +81,7 @@ async function desktop(browser, r) {
     await desktop(browser, result.desktop);
     const a = result.phone;
     const b = result.desktop;
-    const ok = a.tabs.join('|') === 'Itinerary|Money|To do|People' && a.tablists === 1 && a.minTap >= 44 && a.pinned && a.pinnedAfterScroll &&
+    const ok = a.tabs.join('|') === 'Itinerary|Money|Actions|People' && a.tablists === 1 && a.minTap >= 44 && a.pinned && a.pinnedAfterScroll &&
       a.lastRowClear && a.moneyFromTop === 0 && a.itineraryHidden && /People/.test(a.selected) && a.keptPlace && a.backToTop && a.dialogOnTop && a.barUnderDialog &&
       a.overflow <= 0 && b.barHidden && b.sideBySide && b.overflow <= 0;
     if (!ok) result.failure = 'a check failed';

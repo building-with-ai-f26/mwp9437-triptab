@@ -115,10 +115,14 @@ function ContinuedCard({ item, label, actions, tall = false }: { item: Item; lab
       onClick={() => open(actions, item)}
       aria-label={`${item.title}, ${label ?? "continues"}`}
     >
-      <div className="flex items-center gap-2.5">
-        <CornerDownRight className="size-3.5 shrink-0 opacity-60" aria-hidden />
-        <p className={`min-w-0 flex-1 truncate text-sm `}>{item.title}</p>
-        {label && <span className="shrink-0 text-[11px] text-foreground/75">{label}</span>}
+      {/* The title first, its "Day 2 of 7 · 9:00 AM to 3:00 PM" under it, so a narrow lane (a plan
+          side by side) never squeezes the title out (Mike's 12/7 Chamonix screenshot). */}
+      <div className="flex items-start gap-2.5">
+        <CornerDownRight className="mt-0.5 size-3.5 shrink-0 opacity-60" aria-hidden />
+        <div className="min-w-0 flex-1">
+          <p className="line-clamp-2 break-words text-sm">{item.title}</p>
+          {label && <p className="text-[11px] text-foreground/75">{label}</p>}
+        </div>
       </div>
     </button>
   );
@@ -271,7 +275,7 @@ function CardButton({ item, placed, actions, drag, tall = false }: { item: Item;
           aria-hidden
         />
         <div className={`min-w-0 flex-1 ${confirmed ? "pr-10" : ""}`}>
-          <p className={`truncate text-sm ${"font-medium"}`}>
+          <p className="line-clamp-2 break-words text-sm font-medium">
             {item.title}
           </p>
           <div className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-muted-foreground">

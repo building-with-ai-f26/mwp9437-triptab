@@ -100,7 +100,7 @@ async function run(browser, label, opts, result) {
   await h.shot(p, `schedule-card-${label}`);
 
   // The to-do, and Money.
-  await p.getByRole('tab', { name: /To do/ }).click();
+  await p.getByRole('tab', { name: /Actions/ }).click();
   const todos = p.locator('section[aria-labelledby="actions-title"]');
   const todo = todos.locator('li', { hasText: 'Pay Chalet: payment 2' });
   await todo.waitFor();
@@ -132,14 +132,14 @@ async function run(browser, label, opts, result) {
   await close(p);
   await card(p).locator('[title="Confirmed and paid"]').waitFor();
   r.cardAfter = (await card(p).innerText()).replace(/\s+/g, ' ');
-  await p.getByRole('tab', { name: /To do/ }).click();
+  await p.getByRole('tab', { name: /Actions/ }).click();
   r.todoTicked = await todos.getByLabel('Mark not done: Pay Chalet: payment 2').count();
 
   // A third payment, ticked from the To do list: the payment is marked paid.
   await openChalet(p, phone);
   await addPayment(p, { amount: '500', currency: 'USD', date: '2027-01-05', paid: false });
   await close(p);
-  await p.getByRole('tab', { name: /To do/ }).click();
+  await p.getByRole('tab', { name: /Actions/ }).click();
   await todos.getByLabel('Mark done: Pay Chalet: payment 3').click();
   await todos.getByLabel('Mark not done: Pay Chalet: payment 3').waitFor({ state: 'attached' });
   await openChalet(p, phone);

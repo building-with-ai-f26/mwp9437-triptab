@@ -90,7 +90,7 @@ async function run(browser, label, opts, result) {
   r.planLink = await h.dlg(p).getByLabel('Link').inputValue().catch(() => null);
   await h.dlg(p).getByRole('button', { name: /^(Done|Close)$/ }).first().click();
   await p.locator('dialog[open]').waitFor({ state: 'detached' }).catch(() => {});
-  await p.getByRole('tab', { name: /To do/ }).click();
+  await p.getByRole('tab', { name: /Actions/ }).click();
   r.todo = (await p.locator('section[aria-labelledby="actions-title"] li', { hasText: 'Book La Fondue Test' }).innerText().catch(() => '')).replace(/\s+/g, ' ');
 
   // Reopened: a new ask (12/6 session), with your last conversation under Past asks.

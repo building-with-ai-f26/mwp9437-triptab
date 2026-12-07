@@ -115,7 +115,7 @@ async function run(browser, label, opts, result) {
   r.dinner = (await p.locator('#day-2027-02-11 .item-card').filter({ hasText: 'Dinner reservation' }).innerText()).replace(/\s+/g, ' ');
 
   // 4. The question left ticked is on the To do list, assigned to the person who described the trip.
-  if (label === 'phone') await p.getByRole('tab', { name: 'To do' }).click();
+  if (label === 'phone') await p.getByRole('tab', { name: 'Actions' }).click();
   const todo = p.locator('section[aria-labelledby="actions-title"]');
   await todo.getByText(QUESTIONS[0]).waitFor();
   r.todos = (await todo.locator('li').allInnerTexts()).map((t) => t.replace(/\s+/g, ' ').trim());
@@ -128,13 +128,13 @@ async function run(browser, label, opts, result) {
   // The hand-off is read once: a reload neither reopens the review nor adds the to-dos again.
   await p.reload();
   await p.getByRole('heading', { name: 'Your Itinerary' }).waitFor();
-  if (label === 'phone') await p.getByRole('tab', { name: 'To do' }).click();
+  if (label === 'phone') await p.getByRole('tab', { name: 'Actions' }).click();
   await todo.getByText(QUESTIONS[0]).waitFor();
   await p.waitForTimeout(1000);
   r.reviewAfterReload = await p.locator('dialog[open]').count();
   r.todoCountAfterReload = await todo.getByText(QUESTIONS[0]).count();
   r.overflowTrip = await h.overflowX(p);
-  // Morning and Day on each of the six ski days, at its place.
+  // Morning and Day on each of the six ski days, at its place: one card a day over both rows since T5 (11/23).
   r.skiSlots = await p.locator('.item-card').filter({ hasText: 'Skiing' }).count();
   r.skiWhere = (await p.locator('#day-2027-02-06 .item-card').filter({ hasText: 'Skiing' }).first().innerText()).includes('Grands Montets');
 
@@ -147,7 +147,7 @@ async function run(browser, label, opts, result) {
     /if you like/.test(r.followups) && QUESTIONS.every((q) => r.followups.includes(q)) && r.allTickedAtFirst &&
     r.todos.some((t) => t.includes(QUESTIONS[0])) && r.answeredNotParked && r.todoAssignees.every((a) => /Mike/.test(a)) &&
     r.reviewAfterReload === 0 && r.todoCountAfterReload === 1 &&
-    /Friday the 5th/.test(r.dateWarning) && r.costFolded && r.skiParts.join() === 'Morning,Day' && r.skiSlots === 12 && r.skiWhere &&
+    /Friday the 5th/.test(r.dateWarning) && r.costFolded && r.skiParts.join() === 'Morning,Day' && r.skiSlots === 6 && r.skiWhere &&
     r.overflowDescribe <= 0 && r.overflowForm <= 0 && r.overflowTrip <= 0;
   r.pass = ok;
 }

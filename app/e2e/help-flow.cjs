@@ -24,7 +24,7 @@ async function run(browser, label, opts, result) {
     const f = await footer.boundingBox();
     r.clearOfBar = f.y + f.height <= bar.y + 1;
     r.onEveryTab = true;
-    for (const t of ['Money', 'To do', /^People/]) {
+    for (const t of ['Money', 'Actions', /^People/]) {
       await p.getByTestId('bottom-bar').getByRole('tab', { name: t }).click();
       r.onEveryTab = r.onEveryTab && (await footer.count()) === 1 && (await footer.isVisible());
     }
@@ -107,7 +107,7 @@ async function run(browser, label, opts, result) {
   try {
     await run(browser, 'desktop', h.DESKTOP, result);
     await run(browser, 'phone', h.PHONE, result);
-    const SECTIONS = 'Start a trip and get everyone in|Plans|Money|To do|You: your profile|On a phone or a computer|Help and feedback';
+    const SECTIONS = 'Start a trip and get everyone in|Plans|Money|Actions|You: your profile|On a phone or a computer|Help and feedback';
     for (const [label, r] of Object.entries(result)) {
       const phone = label === 'phone';
       const ok = r.footer === 'Show me around Guide Send feedback Privacy' && r.minTap >= 44 && r.clearOfBar && r.onEveryTab && r.headerButton === !phone &&

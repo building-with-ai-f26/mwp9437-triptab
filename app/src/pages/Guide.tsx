@@ -101,7 +101,7 @@ const SECTIONS: { id: string; title: string; body: ReactNode }[] = [
   },
   {
     id: "todo",
-    title: "To do",
+    title: "Actions",
     body: (
       <ul>
         <li>What still needs doing before the trip, who's on it and by when. Tick yours off when it's done.</li>
@@ -139,12 +139,12 @@ const SECTIONS: { id: string; title: string; body: ReactNode }[] = [
     body: (
       <ul>
         <li>
-          The bar along the bottom switches between Itinerary, Money, To do and People. Each one keeps its place when
+          The bar along the bottom switches between Itinerary, Money, Actions and People. Each one keeps its place when
           you come back to it.
         </li>
         <li>
           On a computer the same sections are tabs across the top, after <b>Overview</b>, which shows the itinerary with
-          Money, To do and People beside it.
+          Money, Actions and People beside it.
         </li>
       </ul>
     ),
