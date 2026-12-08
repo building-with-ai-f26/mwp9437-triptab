@@ -43,6 +43,16 @@ function RequireUser({ children }: { children: ReactNode }) {
   return children;
 }
 
+/**
+ * triptab.org: a signed-in person lands on their trips, grouped Now, Coming up and Past (Mike's
+ * ask, 12/7), instead of the pitch and a My trips button. Signed out, it's the landing page.
+ */
+function Home() {
+  const { user, ready } = useAuth();
+  if (!ready) return <Spinner />;
+  return user ? <Trips /> : <Landing />;
+}
+
 function NotConfigured() {
   return (
     <main className="mx-auto max-w-lg p-8">
@@ -92,7 +102,7 @@ function App() {
       <Router>
         <Suspense fallback={<Spinner />}>
           <Routes>
-            <Route path="/" element={<Landing />} />
+            <Route path="/" element={<Home />} />
             <Route path="/sign-in" element={<SignIn />} />
             <Route path="/join/:token" element={<Join />} />
             <Route path="/reset-password" element={<ResetPassword />} />
