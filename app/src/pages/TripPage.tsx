@@ -32,10 +32,11 @@ import { useWide } from "../lib/useWide";
 import { Tour, type TourStep } from "../components/trip/Tour";
 import { HelpButton, HelpFooter, useHelp } from "../components/Help";
 import { markTourSeen, tourSeen } from "../lib/tour";
-import { goingBadge } from "../lib/initials";
+import { goingBadge, personTone } from "../lib/initials";
 import { RecordPaymentDialog, SettleDialog } from "../components/trip/Payments";
 import { PayInfoDialog, VenmoForDialog } from "../components/trip/PayInfo";
 import { PlanPanel } from "../components/trip/PlanPanel";
+import { WhatsNext } from "../components/trip/WhatsNext";
 import { AiChoiceDialog, type AiChoice } from "../components/trip/AiChoice";
 import { AskAiDialog } from "../components/trip/AskAi";
 import { ImportDialog } from "../components/trip/Import";
@@ -630,6 +631,9 @@ export default function TripPage({ sample }: { sample?: TripBundle } = {}) {
       return null;
     },
     going: (item) => goingBadge(goingList(item, travelers, itemPeople), travelers.length, meId),
+    colorOf: (id) => personTone(travelers.findIndex((t) => t.id === id)),
+    // An open part of a day is an invitation (12/7): Ask AI for that exact slot.
+    onAsk: editable && !sample ? (day, part) => pickAdd("ideas", "slot", { day, part }) : undefined,
     votes: (item) => {
       if (!votes) return null;
       const on = votes.filter((v) => v.item_id === item.id);
@@ -1130,6 +1134,19 @@ export default function TripPage({ sample }: { sample?: TripBundle } = {}) {
             <>
             {/* With Logistics (12/7), the travel summary moves there from the top of the itinerary. */}
             {!overview && !logistics && travelCard}
+            {overview && (
+              <WhatsNext
+                days={days}
+                items={items}
+                travelers={travelers}
+                meId={sample ? null : meId}
+                votedByMe={(item) => Boolean(votes?.some((v) => v.item_id === item.id && v.traveler_id === meId))}
+                transfers={transfers}
+                onJump={jump}
+                onOpen={openPlan}
+                onMoney={() => setTab("money")}
+              />
+            )}
             {meId && travelers.length > 1 && items.length > 0 && (
               <YourPlans
                 items={shownItems}

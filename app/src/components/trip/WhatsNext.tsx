@@ -1,0 +1,120 @@
+import { BedDouble, ChevronRight, Clock, Sparkles, ThumbsUp, Wallet, type LucideIcon } from "lucide-react";
+import { dayChip, dollars, PART_LABEL, PARTS, type DayPart, type Item } from "../../lib/model";
+import type { TimelineDay } from "../../lib/timeline";
+import type { Traveler, Transfer } from "../../types";
+import { filledParts, nowSlot } from "./Timeline";
+
+interface Line {
+  key: string;
+  icon: LucideIcon;
+  text: string;
+  onClick: () => void;
+}
+
+const dayName = (date: string) => {
+  const c = dayChip(date);
+  return `${c.weekday} ${c.date}`;
+};
+
+/**
+ * What's next (12/7), at the top of the Overview: the one to three things worth doing now, so a
+ * new person always has a next step. During the trip, what's on now; before it, the votes, the
+ * nights with no stay and the open parts of the days; and anything you owe.
+ */
+export function WhatsNext({
+  days,
+  items,
+  travelers,
+  meId,
+  votedByMe,
+  transfers,
+  onJump,
+  onOpen,
+  onMoney,
+}: {
+  days: TimelineDay[];
+  items: Item[];
+  travelers: Traveler[];
+  meId: string | null;
+  votedByMe: (item: Item) => boolean;
+  transfers: Transfer[];
+  onJump: (day: string) => void;
+  onOpen: (item: Item) => void;
+  onMoney: () => void;
+}) {
+  const lines: Line[] = [];
+  const now = nowSlot();
+  const today = days.find((d) => d.date === now.day);
+
+  if (today) {
+    const on = today.parts[now.part][0];
+    const later = PARTS.slice(PARTS.indexOf(now.part) + 1)
+      .flatMap((p) => today.parts[p])
+      .find((i) => i.id !== on?.id);
+    if (on) lines.push({ key: "now", icon: Clock, text: `Now: ${on.title}`, onClick: () => onOpen(on) });
+    if (later) lines.push({ key: "next", icon: Clock, text: `Next: ${later.title}`, onClick: () => onOpen(later) });
+  }
+
+  const name = (id: string) => travelers.find((t) => t.id === id)?.name ?? "someone";
+  for (const t of transfers.filter((t) => meId && t.from === meId).slice(0, 1))
+    lines.push({ key: `owe-${t.to}`, icon: Wallet, text: `You owe ${name(t.to)} ${dollars(t.amountCents)}`, onClick: onMoney });
+
+  const upcoming = days.filter((d) => d.date >= now.day);
+  const noStay = upcoming.filter((d, i) => i < upcoming.length - 1 && d.stays.every((s) => s.checkout) && d.overnight.length === 0);
+  if (noStay.length && days.length > 1)
+    lines.push({
+      key: "stay",
+      icon: BedDouble,
+      text: noStay.length === 1 ? `${dayName(noStay[0].date)} has no place to stay yet` : `${noStay.length} nights have no place to stay yet`,
+      onClick: () => onJump(noStay[0].date),
+    });
+
+  const waiting = items.filter((i) => i.status === "suggested" && (!meId || !votedByMe(i)));
+  if (waiting.length)
+    lines.push({
+      key: "votes",
+      icon: ThumbsUp,
+      text: meId
+        ? `${waiting.length} suggested ${waiting.length === 1 ? "plan wants" : "plans want"} your vote`
+        : `${waiting.length} suggested ${waiting.length === 1 ? "plan is" : "plans are"} waiting on votes`,
+      onClick: () => onJump(waiting[0].day),
+    });
+
+  const open: { day: string; part: DayPart }[] = upcoming.flatMap((d) => {
+    const f = filledParts(d);
+    return PARTS.filter((p) => !f[p]).map((part) => ({ day: d.date, part }));
+  });
+  if (open.length)
+    lines.push({
+      key: "open",
+      icon: Sparkles,
+      text: `${open.length} open ${open.length === 1 ? "part" : "parts"} of the trip to fill. First: ${dayName(open[0].day)}, ${PART_LABEL[open[0].part]}`,
+      onClick: () => onJump(open[0].day),
+    });
+
+  if (lines.length === 0) return null;
+  return (
+    <section aria-labelledby="whats-next-title" className="glass-card-solid mt-4 rounded-2xl p-4 sm:mt-6" data-testid="whats-next">
+      <h2 id="whats-next-title" className="font-display text-lg font-semibold">
+        What's next
+      </h2>
+      <ul className="mt-1 divide-y divide-foreground/10">
+        {lines.slice(0, 3).map((l) => (
+          <li key={l.key}>
+            <button
+              type="button"
+              onClick={l.onClick}
+              className="flex min-h-11 w-full items-center gap-3 py-2 text-left text-sm text-foreground transition-colors hover:text-primary"
+            >
+              <span className="grid size-8 shrink-0 place-items-center rounded-xl bg-primary/10">
+                <l.icon className="size-4 text-gold-dark" aria-hidden />
+              </span>
+              <span className="min-w-0 flex-1">{l.text}</span>
+              <ChevronRight className="size-4 shrink-0 text-foreground/50" aria-hidden />
+            </button>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { personTone } from "../../lib/initials";
 import { Link } from "react-router";
 import { Check, Copy, Link2, Mail, MessageSquare, RefreshCw, Settings2, Trash2, UserPlus, Wallet } from "lucide-react";
 import { PayLine } from "./PayInfo";
@@ -124,7 +125,7 @@ export function PeopleCard({
       )}
 
       <ul className="divide-y divide-foreground/10">
-        {travelers.map((t) => {
+        {travelers.map((t, ti) => {
           const me = t.id === meId;
           const shared = tastes?.find((x) => x.traveler_id === t.id);
           const taste = shared ? tastesSummary(shared.cuisines, shared.activities) : null;
@@ -132,10 +133,12 @@ export function PeopleCard({
           return (
             <li key={t.id} className="py-2.5">
               <div className="flex items-center gap-2.5">
+                {/* Each person's own color, the same as on the itinerary's cards (12/7); dashed until they join. */}
                 <span
-                  className={`grid size-9 shrink-0 place-items-center rounded-full text-xs font-bold ${
-                    t.user_id ? "bg-primary text-white" : "border border-dashed border-primary/50 text-primary"
+                  className={`grid size-9 shrink-0 place-items-center rounded-full text-xs font-bold text-foreground ${
+                    t.user_id ? "" : "border-2 border-dashed border-foreground/30"
                   }`}
+                  style={{ background: personTone(ti) ?? undefined }}
                   aria-hidden
                 >
                   {initials(t.name)}
