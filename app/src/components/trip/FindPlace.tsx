@@ -221,8 +221,8 @@ function CardPhoto({ tripId, photo, root }: { tripId: string; photo: NonNullable
   }, [tripId, photo.name, root]);
   const none = uri === null || failed;
   return (
-    <div ref={box} className="relative aspect-[16/9] w-full bg-sand" data-testid="place-photo">
-      {uri && !failed && <img src={uri} alt="" className="size-full object-cover" onError={() => setFailed(true)} referrerPolicy="no-referrer" />}
+    <div ref={box} className="relative aspect-[16/9] w-full overflow-hidden bg-sand" data-testid="place-photo">
+      {uri && !failed && <img src={uri} alt="" className="absolute inset-0 size-full object-cover" onError={() => setFailed(true)} referrerPolicy="no-referrer" />}
       {none && (
         <span className="flex size-full items-center justify-center text-muted-foreground">
           <ImageOff className="size-5" aria-label="No photo" />
