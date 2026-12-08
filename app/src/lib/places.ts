@@ -54,6 +54,8 @@ export async function searchPlaces(text: string, signal?: AbortSignal): Promise<
 // ---------- A plan's Where: addresses and places (Photon) ----------
 
 const PHOTON = "https://photon.komoot.io/api/";
+/** How long a free lookup (Photon, Open-Meteo) may take before the app moves on without it. */
+export const LOOKUP_TIMEOUT_MS = 5000;
 
 export interface PhotonFeature {
   geometry?: { coordinates?: number[] };
@@ -103,13 +105,16 @@ export function stopCenter(name: string): Promise<{ lat: number; lon: number } |
   if (!centers.has(key)) {
     centers.set(
       key,
-      fetch(`${URL_BASE}?name=${encodeURIComponent(name.trim())}&count=1&language=en&format=json`)
+      fetch(`${URL_BASE}?name=${encodeURIComponent(name.trim())}&count=1&language=en&format=json`, { signal: AbortSignal.timeout(LOOKUP_TIMEOUT_MS) })
         .then((r) => (r.ok ? r.json() : null))
         .then((b: { results?: Raw[] } | null) => {
           const r = b?.results?.[0];
           return r?.latitude != null && r.longitude != null ? { lat: r.latitude, lon: r.longitude } : null;
         })
-        .catch(() => null),
+        .catch(() => {
+          centers.delete(key);
+          return null;
+        }),
     );
   }
   return centers.get(key)!;
@@ -135,13 +140,18 @@ export function addressCenter(text: string): Promise<{ lat: number; lon: number 
   if (!spots.has(key)) {
     spots.set(
       key,
-      fetch(`${PHOTON}?q=${encodeURIComponent(text.trim())}&limit=1&lang=en`)
-        .then((r) => (r.ok ? r.json() : null))
+      // Photon is a free public service that sometimes hangs: give up after a few seconds, so the
+      // cards fall back to the stop's center instead of showing no distance at all.
+      fetch(`${PHOTON}?q=${encodeURIComponent(text.trim())}&limit=1&lang=en`, { signal: AbortSignal.timeout(LOOKUP_TIMEOUT_MS) })
+        .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
         .then((b: { features?: PhotonFeature[] } | null) => {
           const c = b?.features?.[0]?.geometry?.coordinates;
           return c && c.length >= 2 && Number.isFinite(c[0]) && Number.isFinite(c[1]) ? { lat: c[1], lon: c[0] } : null;
         })
-        .catch(() => null),
+        .catch(() => {
+          spots.delete(key); // Not kept: a slow moment shouldn't hide the distance for the whole visit.
+          return null;
+        }),
     );
   }
   return spots.get(key)!;

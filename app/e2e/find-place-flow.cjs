@@ -61,12 +61,16 @@ async function run(browser, label, opts, result) {
   await list.waitFor({ timeout: 15000 });
   const cards = list.getByTestId('place-card');
   r.results = await cards.count();
-  await list.getByTestId('place-distance').first().waitFor({ timeout: 10000 });
+  // Live, Photon (free, public) can hang: after 5 seconds the distance is from the stop's center instead.
+  await list.getByTestId('place-distance').first().waitFor({ timeout: 15000 });
   r.distance = (await list.getByTestId('place-distance').first().innerText()).trim();
   // Rich results (Mike's 12/7 call): rating and price, and the first card's photo once it's in view.
   r.rating = (await list.getByTestId('place-rating').first().innerText().catch(() => '')).replace(/\s+/g, ' ').trim();
   await list.getByTestId('place-photo').first().locator('img').waitFor({ timeout: 15000 }).catch(() => {});
   r.firstPhoto = await list.getByTestId('place-photo').first().locator('img').count();
+  // Every card's photo box is the same 16:9 height, whatever the photo's own shape.
+  await p.waitForTimeout(800);
+  r.photoHeights = [...new Set(await list.getByTestId('place-photo').evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().height))))];
   r.photosAskedAtStart = r.photoAsks;
   r.cardTapTarget = Math.round((await cards.first().getByRole('button', { name: /^Pick / }).boundingBox()).height);
   // Swipe: Next brings the second card into view.
@@ -117,7 +121,7 @@ async function run(browser, label, opts, result) {
     await run(browser, 'desktop', h.DESKTOP, result);
     await run(browser, 'phone', h.PHONE, result);
     for (const [label, r] of Object.entries(result)) {
-      const ok = r.results >= 2 && r.tapTarget >= 44 && r.cardTapTarget >= 44 && /mi \(.+\) from Test chalet$/.test(r.distance) && r.secondInView && /\d\.\d/.test(r.rating) && r.firstPhoto === 1 && (!MOCK || r.photosAskedAtStart < r.results) && r.overflow <= 0 && r.whatAfter === r.firstName && r.whereAfter.length > 0 &&
+      const ok = r.results >= 2 && r.tapTarget >= 44 && r.cardTapTarget >= 44 && (MOCK ? /mi \(.+\) from Test chalet$/ : /mi \(.+\) from (Test chalet|Chamonix center)$/).test(r.distance) && r.secondInView && /\d\.\d/.test(r.rating) && r.firstPhoto === 1 && r.photoHeights.length === 1 && (!MOCK || r.photosAskedAtStart < r.results) && r.overflow <= 0 && r.whatAfter === r.firstName && r.whereAfter.length > 0 &&
         r.listClosed && r.added &&
         r.bookLinks.length === 2 && r.bookLinks[0] === `"${r.firstName}" Chamonix-Mont-Blanc site:opentable.com` && r.bookLinks[1].endsWith('site:resy.com') && /Nothing found/.test(r.noneText) && r.flightSearch === 0;
       if (!ok) result.failure = `${label}: a check failed`;
