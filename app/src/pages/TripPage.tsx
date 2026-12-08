@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
-import { CalendarDays, CalendarPlus, Check, FileText, FileUp, LayoutDashboard, ListChecks, Pencil, Plus, Settings, Sparkles, UserPlus, Users, Wallet } from "lucide-react";
+import { CalendarDays, CalendarPlus, Check, Compass, FileText, FileUp, LayoutDashboard, ListChecks, Pencil, Plus, Settings, Sparkles, UserPlus, Users, Wallet } from "lucide-react";
 import { PlanWithAiDialog } from "../components/trip/PlanWithAi";
 import { TopBar } from "../components/TopBar";
 import { ConfirmBanner } from "../components/ConfirmBanner";
@@ -9,6 +9,11 @@ import { WeekView } from "../components/trip/WeekView";
 import { ActionsCard } from "../components/trip/Actions";
 import { PackingCards } from "../components/trip/Packing";
 import { addPackingItems, loadPacking, makeGuide, removePackingItem, setPacked, type PackingBundle } from "../lib/packing";
+import { DatesCard, LodgingCard } from "../components/trip/Logistics";
+import {
+  addLodging, bookLodging, clearDatePoll, daysBetween, loadLogistics, removeLodging, setComment, setDatePoll, setMyDays, setVote as setLodgingVote, stopsForStretch, unbookLodging, updateLodging,
+  type LogisticsBundle,
+} from "../lib/logistics";
 import { TripSettingsDialog } from "../components/trip/TripSettings";
 import { DayBlock, DayChips, useActiveDay, type TimelineActions } from "../components/trip/Timeline";
 import { MovePlans } from "../components/trip/MovePlans";
@@ -120,7 +125,7 @@ import { photoFor } from "../lib/photos";
 import { track } from "../lib/analytics";
 
 /** Desktop adds Overview: the itinerary with every card beside it. A phone shows it as Itinerary. */
-type Tab = "overview" | "itinerary" | "money" | "todo" | "people";
+type Tab = "overview" | "itinerary" | "logistics" | "money" | "todo" | "people";
 
 /**
  * One trip. With `sample` (C73, 12/5), the made-up sample trip from the landing page: shown from
@@ -208,15 +213,19 @@ export default function TripPage({ sample }: { sample?: TripBundle } = {}) {
 
   // The packing list and local tips (12/6), asked apart so a database without them still loads the trip.
   const [packing, setPacking] = useState<PackingBundle | null>(null);
+  // Logistics (12/7): when everyone can go and where the group stays, asked apart the same way.
+  const [logistics, setLogistics] = useState<LogisticsBundle | null>(null);
   const reload = useCallback(
     () =>
       Promise.all([
         sample ? Promise.resolve(sample) : loadTrip(id),
         sample ? Promise.resolve(sample.packing ?? null) : loadPacking(id).catch(() => null),
+        sample ? Promise.resolve(sample.logistics ?? null) : loadLogistics(id).catch(() => null),
       ])
-        .then(([b, p]) => {
+        .then(([b, p, l]) => {
           setBundle(b);
           setPacking(p);
+          setLogistics(l);
           setError(null);
         })
         .catch((e: Error) => setError(e.message)),
@@ -932,6 +941,8 @@ export default function TripPage({ sample }: { sample?: TripBundle } = {}) {
   const sections = (
     [
       ["itinerary", "Itinerary", CalendarDays],
+      // Logistics (12/7): only where the database has it, so the bar never shows an empty tab.
+      ...(logistics ? ([["logistics", "Logistics", Compass]] as const) : []),
       ["money", "Money", Wallet],
       ["todo", "Actions", ListChecks],
       ["people", "People", Users],
@@ -1094,7 +1105,8 @@ export default function TripPage({ sample }: { sample?: TripBundle } = {}) {
         <div className={`mx-auto max-w-6xl px-4 pb-[calc(4.5rem+env(safe-area-inset-bottom))] sm:px-6 lg:pb-0 ${overview ? "grid grid-cols-[minmax(0,1fr)_380px] gap-8" : ""}`}>
           <main className={overview || tab === "itinerary" ? "" : "hidden"}>
             <>
-            {!overview && travelCard}
+            {/* With Logistics (12/7), the travel summary moves there from the top of the itinerary. */}
+            {!overview && !logistics && travelCard}
             {meId && travelers.length > 1 && items.length > 0 && (
               <YourPlans
                 items={shownItems}
@@ -1244,6 +1256,82 @@ export default function TripPage({ sample }: { sample?: TripBundle } = {}) {
                   : `space-y-4 ${wide ? "mx-auto max-w-2xl" : ""}`
             } ${tab === "itinerary" ? "hidden" : ""}`}
           >
+            {logistics && (
+              <div className={`space-y-4 ${!overview && tab === "logistics" ? "" : "hidden"}`} data-testid="logistics-pane">
+                <DatesCard
+                  trip={trip}
+                  bundle={logistics}
+                  travelers={travelers}
+                  meId={sample ? null : meId}
+                  canEdit={editable}
+                  onAsk={async (from, to, nights) => {
+                    await setDatePoll(trip.id, from, to, nights);
+                    track("dates asked", { nights, window_days: daysBetween(from, to) + 1, again: Boolean(logistics.poll) });
+                    await reload();
+                  }}
+                  onClear={async () => {
+                    await clearDatePoll(trip.id);
+                    track("dates poll cleared");
+                    await reload();
+                  }}
+                  onDays={async (days) => {
+                    if (!meId) return;
+                    await setMyDays(trip.id, meId, days);
+                    track("availability saved", { days: days.length });
+                    await reload();
+                  }}
+                  onUse={async (s) => {
+                    await updateTrip(trip.id, trip.name, stopsForStretch(trip, stops, s));
+                    track("dates used", { from: "logistics" });
+                    await reload();
+                  }}
+                />
+                <LodgingCard
+                  trip={trip}
+                  bundle={logistics}
+                  travelers={travelers}
+                  meId={sample ? null : meId}
+                  canEdit={editable}
+                  onAdd={async (input) => {
+                    if (!meId) return;
+                    await addLodging(trip.id, meId, input);
+                    track("lodging added", { link: Boolean(input.url), photo: Boolean(input.photo_url), price: input.price_cents != null, basis: input.price_basis });
+                    await reload();
+                  }}
+                  onUpdate={async (o, input) => {
+                    await updateLodging(o.id, input);
+                    await reload();
+                  }}
+                  onRemove={async (o) => {
+                    await removeLodging(o.id);
+                    track("lodging removed");
+                    await reload();
+                  }}
+                  onVote={async (o, vote) => {
+                    if (!meId) return;
+                    await setLodgingVote(o.id, meId, vote);
+                    track("lodging voted", { vote: vote ?? "none" });
+                    await reload();
+                  }}
+                  onComment={async (o, body) => {
+                    if (!meId) return;
+                    await setComment(o.id, meId, body);
+                    track("lodging commented", { cleared: !body.trim() });
+                    await reload();
+                  }}
+                  onBook={async (o) => {
+                    await bookLodging(o, trip, travelers.length);
+                    track("lodging booked", { options: logistics.options.length });
+                    await reload();
+                  }}
+                  onUnbook={async (o) => {
+                    await unbookLodging(o.id);
+                    await reload();
+                  }}
+                />
+                {!overview && travelCard}
+              </div>
+            )}
             <div className={overview || tab === "todo" ? "" : "hidden"}>
               <ActionsCard
                 trip={trip}

@@ -203,6 +203,8 @@ export interface TripBundle {
   planPayments: PlanPayment[] | null;
   /** Only the sample trip carries its packing list and tips here; real trips load them apart (lib/packing.ts). */
   packing?: import("./packing").PackingBundle | null;
+  /** Only the sample trip carries its logistics here; real trips load them apart (lib/logistics.ts). */
+  logistics?: import("./logistics").LogisticsBundle | null;
 }
 
 export async function loadTrip(id: string): Promise<TripBundle | null> {
