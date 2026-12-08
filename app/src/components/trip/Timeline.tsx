@@ -72,7 +72,7 @@ export function DayChips({ days, active, onPick }: { days: TimelineDay[]; active
     <nav
       ref={ref}
       aria-label="Days"
-      className="glass-bar sticky top-14 z-30 -mx-4 flex gap-1.5 overflow-x-auto border-x-0 border-t-0 border-b border-white/10 px-4 py-2 sm:top-16 sm:-mx-6 sm:gap-2 sm:px-6 lg:top-28"
+      className="glass-bar sticky top-14 z-30 -mx-4 flex gap-1.5 overflow-x-auto border-x-0 border-t-0 border-b border-white/10 px-4 py-2 sm:top-16 sm:mx-0 sm:gap-2 sm:rounded-2xl sm:border sm:px-2 lg:top-28"
     >
       {days.map((d) => (
         <DayChip key={d.date} day={d} on={d.date === active} onPick={onPick} />
@@ -95,7 +95,7 @@ function DayChip({ day, on, onPick }: { day: TimelineDay; on: boolean; onPick: (
         on ? "bg-primary text-primary-foreground shadow-md shadow-primary/25" : "glass hover:bg-primary/15"
       } ${isOver ? "ring-2 ring-primary ring-offset-2 ring-offset-white/60" : ""}`}
     >
-      <span className={`font-display text-[11px] font-bold ${on ? "text-white" : "text-foreground"}`}>{day.chip.weekday}</span>
+      <span className={`font-display text-xs font-bold ${on ? "text-white" : "text-foreground"}`}>{day.chip.weekday}</span>
       <span className="text-sm font-semibold">{day.chip.date}</span>
     </button>
   );
@@ -223,13 +223,13 @@ function GoingFaces({ badge }: { badge: GoingBadge }) {
           {badge.shown.map((p) => (
             <span
               key={p.id}
-              className="grid size-6 place-items-center rounded-full bg-[#efe6da] text-[9px] font-bold tracking-tight text-foreground ring-2 ring-white"
+              className="grid size-6 place-items-center rounded-full bg-[#efe6da] text-[10px] font-bold tracking-tight text-foreground ring-2 ring-white"
             >
               {p.initials}
             </span>
           ))}
           {badge.more > 0 && (
-            <span className="grid h-6 min-w-6 place-items-center rounded-full bg-[#e9e7e3] px-1 text-[9px] font-bold text-foreground ring-2 ring-white">
+            <span className="grid h-6 min-w-6 place-items-center rounded-full bg-[#e9e7e3] px-1 text-[10px] font-bold text-foreground ring-2 ring-white">
               +{badge.more}
             </span>
           )}
@@ -246,6 +246,10 @@ function CardButton({ item, placed, actions, drag, tall = false }: { item: Item;
   const confirmed = item.status === "confirmed";
   const going = actions.going?.(item) ?? null;
   const votes = item.status === "suggested" ? (actions.votes?.(item) ?? null) : null;
+  const note = out ? null : (actions.note?.(item) ?? null);
+  // A status footer only when there's something besides who's in; otherwise who's in ends the
+  // place-and-price row, so a confirmed card doesn't grow an empty line.
+  const footer = item.status !== "confirmed" || Boolean(placed?.label) || out || Boolean(note) || Boolean(votes && votes.count > 0);
 
   return (
     <button
@@ -274,10 +278,11 @@ function CardButton({ item, placed, actions, drag, tall = false }: { item: Item;
           className={`mt-0.5 size-4 shrink-0 ${item.status === "suggested" ? "text-primary" : "opacity-70"}`}
           aria-hidden
         />
-        <div className={`min-w-0 flex-1 ${confirmed ? "pr-10" : ""}`}>
-          <p className="line-clamp-2 break-words text-sm font-medium">
+        <div className="min-w-0 flex-1">
+          <p className={`line-clamp-2 break-words text-sm font-medium ${confirmed ? "pr-10" : ""}`}>
             {item.title}
           </p>
+          {(item.location || price || (going && !footer)) && (
           <div className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-muted-foreground">
             {item.location && (
               <span className="flex min-w-0 items-center gap-1">
@@ -290,14 +295,21 @@ function CardButton({ item, placed, actions, drag, tall = false }: { item: Item;
                 {price}
               </span>
             )}
+            {going && !footer && <GoingFaces badge={going} />}
+          </div>
+          )}
+          {/* The footer: where it stands (status, times, votes) on the left, who's in on the right,
+              so every card's status sits in the same place and "Everyone" lines up down the day. */}
+          {footer && (
+          <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
             {item.status !== "confirmed" && (
-              <span className="label-luxury text-[9px] text-muted-foreground" data-testid="status-label">
+              <span className="label-luxury text-[11px] text-foreground/70" data-testid="status-label">
                 {(item.status === "suggested" && actions.suggestedBy?.(item)) || STATUS_LABEL[item.status]}
               </span>
             )}
             {placed?.label && <span className="text-[11px] font-medium text-foreground/80">{placed.label}</span>}
             {out && <span className="text-[11px]">{item.kind === "flight" ? "Not your flight" : "You're out"}</span>}
-            {!out && actions.note?.(item) && <span className="text-[11px] text-foreground/75">{actions.note(item)}</span>}
+            {note && <span className="text-[11px] text-foreground/75">{note}</span>}
             {votes && votes.count > 0 && (
               <span
                 className={`inline-flex items-center gap-1 rounded-full px-1.5 py-0.5 text-[11px] font-semibold ${votes.mine ? "bg-primary text-primary-foreground" : "bg-[#efe6da] text-foreground"}`}
@@ -309,6 +321,7 @@ function CardButton({ item, placed, actions, drag, tall = false }: { item: Item;
             )}
             {going && <GoingFaces badge={going} />}
           </div>
+          )}
         </div>
       </div>
     </button>
@@ -326,7 +339,7 @@ function StayRow({ stay, actions }: { stay: StayOnDay; actions: TimelineActions 
           {suggested ? <Sparkles className="size-4 text-primary" /> : <BedDouble className="size-4 text-primary" />}
         </span>
         <div className="min-w-0 flex-1">
-          <p className="label-luxury text-[9px] text-muted-foreground">{stay.label}</p>
+          <p className="label-luxury text-[11px] text-foreground/70">{stay.label}</p>
           <p className={`truncate text-sm ${"font-medium"}`}>{item.title}</p>
           {item.location && (
             <p className="flex items-center gap-1 truncate text-xs text-muted-foreground">
@@ -369,7 +382,7 @@ function OvernightRow({ item, actions }: { item: Item; actions: TimelineActions 
           <Icon className="size-4 text-indigo" />
         </span>
         <div className="min-w-0 flex-1">
-          <p className="label-luxury text-[9px] text-muted-foreground">Overnight{lands ? ` · ${lands}` : ""}</p>
+          <p className="label-luxury text-[11px] text-foreground/70">Overnight{lands ? ` · ${lands}` : ""}</p>
           <p className="truncate text-sm font-medium">{item.title}</p>
           {who && <p className="text-xs text-foreground/75">{who}</p>}
         </div>
@@ -426,7 +439,7 @@ function FoldedDay({ day, actions, onOpen }: { day: TimelineDay; actions: Timeli
             className="flex min-h-12 min-w-0 flex-1 items-center gap-3 rounded-2xl text-left"
           >
             <span className="glass grid size-11 shrink-0 place-items-center rounded-2xl !bg-white/85">
-              <span className="font-display text-base font-bold text-gold-dark">{dayChip(day.date).date.split("/")[1]}</span>
+              <span className="font-display text-base font-bold lining-nums tabular-nums text-gold-dark">{dayChip(day.date).date.split("/")[1]}</span>
             </span>
             <span className="min-w-0 flex-1">
               <span className="block truncate font-display text-base font-semibold">{day.title || "Free day"}</span>
@@ -481,11 +494,11 @@ export function DayBlock({
     <section id={`day-${day.date}`} data-date={day.date} className="scroll-mt-32 py-4 sm:scroll-mt-36 lg:scroll-mt-48" aria-label={longDay(day.date)}>
       <header className="mb-3 flex items-center gap-3">
         <div className="glass grid size-11 shrink-0 place-items-center rounded-2xl !bg-white/85">
-          <span className="font-display text-base font-bold text-gold-dark">{dayChip(day.date).date.split("/")[1]}</span>
+          <span className="font-display text-base font-bold lining-nums tabular-nums text-gold-dark">{dayChip(day.date).date.split("/")[1]}</span>
         </div>
         <div className="min-w-0 flex-1">
           <h3 className="truncate font-display text-base font-semibold sm:text-lg">{day.title || "Free day"}</h3>
-          <p className="label-luxury text-foreground">{longDay(day.date)}</p>
+          <p className="label-luxury text-[11px] text-foreground/80">{longDay(day.date)}</p>
         </div>
         {actions.canEdit && (
           <button
@@ -505,7 +518,7 @@ export function DayBlock({
         {PARTS.map((part, i) => (
           // A faint light backing: on darker photos the bare label fell just under 4.5:1.
           <div key={`label-${part}`} className="pt-3" style={{ gridColumn: 1, gridRow: i + 1 }}>
-            <span className="label-luxury -ml-1.5 inline-block rounded-md bg-background/45 px-1.5 py-0.5 text-foreground">{PART_LABEL[part]}</span>
+            <span className="label-luxury -ml-1.5 inline-block rounded-md bg-white/75 px-1.5 py-0.5 text-[11px] text-foreground">{PART_LABEL[part]}</span>
           </div>
         ))}
         {PARTS.map((part, i) => {
@@ -521,14 +534,14 @@ export function DayBlock({
                 (actions.canEdit ? (
                   <EmptySlot label={`Add to ${PART_LABEL[part].toLowerCase()}`} onClick={() => actions.onAdd(day.date, part)} />
                 ) : (
-                  <p className="py-3 text-xs italic text-muted-foreground/70">Nothing planned</p>
+                  <p className="py-2.5 text-xs italic text-foreground/70">Nothing planned</p>
                 ))}
             </Slot>
           );
         })}
       </div>
 
-      <div className="mt-3 space-y-2 border-t border-foreground/10 pt-3 sm:ml-14">
+      <div className="mt-3 space-y-2 border-t border-foreground/10 pt-3 sm:ml-[132px]">
         {day.stays.map((s) => (
           <StayRow key={`${s.item.id}-${s.label}`} stay={s} actions={actions} />
         ))}
@@ -542,7 +555,7 @@ export function DayBlock({
           />
         )}
         {nights.length === 0 && !last && !actions.canEdit && !covered && day.overnight.length === 0 && (
-          <p className="text-xs italic text-muted-foreground/70">No stay added for tonight</p>
+          <p className="text-xs italic text-foreground/70">No stay added for tonight</p>
         )}
       </div>
     </section>

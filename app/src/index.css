@@ -220,6 +220,11 @@
     border: 2px dotted color-mix(in oklab, var(--color-foreground) 55%, transparent);
     box-shadow: none;
   }
+  /* The dotted outline is 2px against the stripe's 4px: pad the difference so a suggested plan's
+     icon and title line up with the planned cards above and below it. */
+  .item-card[data-status="suggested"][data-kind]:not([class*="!px-"]) {
+    padding-left: calc(0.875rem + 2px);
+  }
   /* A slot a plan runs on into (a red-eye's morning, day 2 of skiing): the same plan, lighter. */
   .item-card[data-continued="true"] {
     box-shadow: none;
