@@ -134,7 +134,15 @@ describe("buying for part of the group", () => {
   it("covering others needs a price, and not points", async () => {
     expect((await log(owner, "Mike", 0, ["Priya"])).error?.message).toMatch(/Enter what it cost/);
     expect((await log(owner, "Mike", 9500, ["Priya"], true)).error?.message).toMatch(/Points stay on your own line/);
-    expect((await log(owner, "Mike", 9500, ["Stan"])).error).not.toBeNull();
+    // Someone not on this trip (a made-up id) is refused.
+    const outsider = await owner.rpc("log_own_line", {
+      p_item: lifts,
+      p_traveler: ids.Mike,
+      p_cents: 9500,
+      p_with_points: false,
+      p_for: ["00000000-0000-4000-8000-000000000001"],
+    });
+    expect(outsider.error?.message).toMatch(/Pick people on the trip/);
   });
 
   it("only the buyer (or an owner who entered it) changes it; a stranger can't log at all", async () => {

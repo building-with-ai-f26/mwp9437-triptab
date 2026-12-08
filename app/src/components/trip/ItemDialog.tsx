@@ -1055,7 +1055,7 @@ function ItemForm({
                 hint={
                   payMode === "own"
                     ? "Each person going logs their own price (flights, lift passes). Prices stay private and never go into Settle up."
-                    : "One person pays and it's split among who's in. If someone buys for only part of the group, add that as a general expense for now."
+                    : "One person pays and it's split among who's in. If one person buys for only some of the group, pick Everyone pays their own: they tick who they bought for when they log their cost."
                 }
               >
                 <Segmented

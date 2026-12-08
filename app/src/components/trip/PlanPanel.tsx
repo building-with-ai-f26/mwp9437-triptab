@@ -207,7 +207,7 @@ export function PlanPanel({
               return (
                 <li key={t.id} className="px-3 py-2">
                   <div className="flex min-h-9 flex-wrap items-center gap-x-3 gap-y-1 text-sm text-white">
-                    <span className="min-w-0 flex-1 truncate font-medium">
+                    <span className="min-w-0 flex-1 basis-24 truncate font-medium">
                       {t.name}
                       {mine ? " (you)" : ""}
                     </span>
