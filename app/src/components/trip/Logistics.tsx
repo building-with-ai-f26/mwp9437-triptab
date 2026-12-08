@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { BedDouble, CalendarRange, Check, ExternalLink, MessageCircle, Pencil, Plus, ThumbsDown, ThumbsUp, Trash2, Undo2, X } from "lucide-react";
 import { Button, Segmented } from "../ui";
-import { addDays, dateRange, dollars, longDay, nightsBetween, type Traveler, type Trip } from "../../lib/model";
+import { addDays, dateRange, dollars, longDay, nightsBetween, type Stop, type Traveler, type Trip } from "../../lib/model";
 import {
-  bestStretches, cleanLodging, dayCounts, perPersonCents, pollProblem, rankOptions, siteOf, tally, windowDays,
+  bestStretches, cleanLodging, dayCounts, fromShareText, perPersonCents, pollProblem, rankOptions, searchLinks, siteOf, tally, windowDays,
   type DatePoll, type LodgingInput, type LodgingOption, type LogisticsBundle, type PriceBasis, type Stretch, type Vote,
 } from "../../lib/logistics";
 
@@ -176,8 +176,8 @@ function AskForm({
 function heat(free: number, people: number): string {
   if (!free) return "bg-white/50 text-foreground/70";
   const share = free / Math.max(1, people);
-  if (share >= 1) return "bg-[#3f6e5b] text-white";
-  if (share >= 0.75) return "bg-[#5a8c77] text-white";
+  if (share >= 1) return "bg-[#2f5a49] text-white";
+  if (share >= 0.75) return "bg-[#4a7a66] text-white";
   if (share >= 0.5) return "bg-[#9fc2b3] text-foreground";
   return "bg-[#d5e5dd] text-foreground";
 }
@@ -372,7 +372,7 @@ function PollView({
                     } ${picked === d ? "outline-2 outline-offset-1 outline-primary" : ""}`}
                   >
                     {Number(d.slice(8))}
-                    <span className="mt-0.5 text-[10px] font-bold opacity-90">{free || ""}</span>
+                    <span className="mt-0.5 text-[11px] font-bold">{free || ""}</span>
                   </button>
                 );
               })}
@@ -444,6 +444,7 @@ const BASIS: { value: PriceBasis; label: string }[] = [
  */
 export function LodgingCard({
   trip,
+  stops,
   bundle,
   travelers,
   meId,
@@ -457,6 +458,7 @@ export function LodgingCard({
   onUnbook,
 }: {
   trip: Trip;
+  stops: Stop[];
   bundle: LogisticsBundle;
   travelers: Traveler[];
   meId: string | null;
@@ -495,6 +497,8 @@ export function LodgingCard({
         )}
       </div>
 
+      <SearchRow stops={stops} people={travelers.length} />
+
       {adding && meId && (
         <LodgingForm
           onCancel={() => setAdding(false)}
@@ -531,6 +535,42 @@ export function LodgingCard({
   );
 }
 
+/** Opens Airbnb or Vrbo with a stop's town and dates; the group pastes back what they like. */
+function SearchRow({ stops, people }: { stops: Stop[]; people: number }) {
+  const [at, setAt] = useState(0);
+  const stop = stops[Math.min(at, stops.length - 1)];
+  if (!stop) return null;
+  return (
+    <div className="mt-2 flex flex-wrap items-center gap-2 text-xs" data-testid="lodging-search">
+      <span className="font-semibold">Search</span>
+      {searchLinks(stop, people).map((l) => (
+        <a
+          key={l.site}
+          href={l.url}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex h-9 items-center gap-1.5 rounded-full border border-border bg-white/70 px-3 text-sm font-semibold hover:bg-white"
+        >
+          {l.site} <ExternalLink className="size-3.5" />
+        </a>
+      ))}
+      {stops.length > 1 ? (
+        <select className="h-9 min-w-0 rounded-full border border-white/50 bg-white/50 px-2 text-xs" value={at} onChange={(e) => setAt(Number(e.target.value))} aria-label="Search in">
+          {stops.map((s, i) => (
+            <option key={s.id} value={i}>
+              in {s.name}, {dateRange(s.start_date, s.end_date)}
+            </option>
+          ))}
+        </select>
+      ) : (
+        <span className="text-muted-foreground">
+          in {stop.name}, {dateRange(stop.start_date, stop.end_date)}
+        </span>
+      )}
+    </div>
+  );
+}
+
 function LodgingForm({ start, onSave, onCancel }: { start?: LodgingOption; onSave: (input: LodgingInput) => Promise<void>; onCancel: () => void }) {
   const [url, setUrl] = useState(start?.url ?? "");
   const [title, setTitle] = useState(start?.title ?? "");
@@ -560,7 +600,21 @@ function LodgingForm({ start, onSave, onCancel }: { start?: LodgingOption; onSav
   };
   return (
     <form onSubmit={submit} className="mt-3 space-y-2 rounded-2xl bg-white/40 p-3" data-testid="lodging-form">
-      <input className="field w-full" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="Link, like airbnb.com/rooms/123" aria-label="Link" inputMode="url" />
+      <input
+        className="field w-full"
+        value={url}
+        onChange={(e) => {
+          // A share button copies the name with the link: the link goes here, the name below.
+          const shared = fromShareText(e.target.value);
+          if (shared.url && shared.url !== e.target.value.trim()) {
+            setUrl(shared.url);
+            if (shared.title && !title.trim()) setTitle(shared.title);
+          } else setUrl(e.target.value);
+        }}
+        placeholder="Paste the listing's link (or what Share copies)"
+        aria-label="Listing link"
+        inputMode="url"
+      />
       <input className="field w-full" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Name, like Chalet by the lift" aria-label="Name" maxLength={120} />
       <div className="flex flex-wrap items-center gap-2">
         <input

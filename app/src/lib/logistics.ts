@@ -384,3 +384,42 @@ export async function unbookLodging(id: string): Promise<void> {
   const { error } = await supabase.from("lodging_options").update({ booked_item: null }).eq("id", id);
   if (error) throw new Error(friendly(error));
 }
+
+// ---------- Finding places ----------
+
+/**
+ * Search links that open Airbnb or Vrbo with a stop's town, dates and the group's size filled in.
+ * TripTab doesn't search them itself: their listings APIs are for partners only, and reading their
+ * pages from a server is blocked and against their terms. The group searches there and pastes back.
+ */
+export function searchLinks(stop: { name: string; start_date: string; end_date: string }, people: number): { site: string; url: string }[] {
+  const place = stop.name.trim();
+  const adults = String(Math.max(1, Math.min(16, people)));
+  const out = stop.end_date > stop.start_date ? stop.end_date : addDays(stop.start_date, 1);
+  const airbnb = new URL(`https://www.airbnb.com/s/${encodeURIComponent(place)}/homes`);
+  airbnb.search = new URLSearchParams({ checkin: stop.start_date, checkout: out, adults }).toString();
+  const vrbo = new URL("https://www.vrbo.com/search");
+  vrbo.search = new URLSearchParams({ destination: place, startDate: stop.start_date, endDate: out, adults }).toString();
+  return [
+    { site: "Airbnb", url: airbnb.toString() },
+    { site: "Vrbo", url: vrbo.toString() },
+  ];
+}
+
+/**
+ * What a share button copies ("Chalet Mont Blanc · ★4.9 · 3 bedrooms https://www.airbnb.com/rooms/1")
+ * split into the link and a name. A bare link gives no name.
+ */
+export function fromShareText(text: string): { url: string | null; title: string | null } {
+  const match = text.match(/https?:\/\/[^\s<>"']+/i);
+  if (!match) return { url: null, title: null };
+  const url = match[0].replace(/[),.]+$/, "");
+  const rest = text
+    .replace(match[0], " ")
+    .replace(/^[^:\n]*\b(airbnb|vrbo)\s*:\s*/i, "")
+    .split(/\s[·|]\s|\n/)[0]
+    .replace(/\s+/g, " ")
+    .replace(/[\s:,-]+$/, "")
+    .trim();
+  return { url, title: rest ? rest.slice(0, 120) : null };
+}

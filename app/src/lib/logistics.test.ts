@@ -102,3 +102,25 @@ describe("where we stay", () => {
     expect(plan).toMatchObject({ kind: "stay", day: "2027-02-20", end_day: "2027-02-27", part: "night", status: "planned", link: "https://airbnb.com/rooms/1", est_cents: 140000, cost_type: "total" });
   });
 });
+
+describe("finding places", () => {
+  it("opens Airbnb and Vrbo with the stop's town, dates and the group's size", async () => {
+    const { searchLinks } = await import("./logistics");
+    const [a, v] = searchLinks({ name: "Chamonix", start_date: "2027-02-05", end_date: "2027-02-12" }, 8);
+    expect(a.url).toBe("https://www.airbnb.com/s/Chamonix/homes?checkin=2027-02-05&checkout=2027-02-12&adults=8");
+    expect(v.url).toBe("https://www.vrbo.com/search?destination=Chamonix&startDate=2027-02-05&endDate=2027-02-12&adults=8");
+    // A one-day stop still asks for a night.
+    expect(searchLinks({ name: "Val d'Isère", start_date: "2027-02-05", end_date: "2027-02-05" }, 2)[0].url).toContain("Val%20d'Is%C3%A8re/homes?checkin=2027-02-05&checkout=2027-02-06");
+  });
+
+  it("splits what a share button copies into the link and a name", async () => {
+    const { fromShareText } = await import("./logistics");
+    expect(fromShareText("Chalet Mont Blanc · ★4.92 · 3 bedrooms · 5 beds https://www.airbnb.com/rooms/123?s=1")).toEqual({
+      url: "https://www.airbnb.com/rooms/123?s=1",
+      title: "Chalet Mont Blanc",
+    });
+    expect(fromShareText("https://www.vrbo.com/2205839")).toEqual({ url: "https://www.vrbo.com/2205839", title: null });
+    expect(fromShareText("Check out this place on Airbnb: Ski flat\nhttps://abnb.me/x")).toEqual({ url: "https://abnb.me/x", title: "Ski flat" });
+    expect(fromShareText("no link here")).toEqual({ url: null, title: null });
+  });
+});

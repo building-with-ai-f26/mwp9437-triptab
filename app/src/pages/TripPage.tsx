@@ -1294,6 +1294,7 @@ export default function TripPage({ sample }: { sample?: TripBundle } = {}) {
                 <div className="space-y-4">
                 <LodgingCard
                   trip={trip}
+                  stops={stops}
                   bundle={logistics}
                   travelers={travelers}
                   meId={sample ? null : meId}
