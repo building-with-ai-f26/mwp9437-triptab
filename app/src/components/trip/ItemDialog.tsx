@@ -68,7 +68,7 @@ export type PaidNow =
       /** Typed in another currency (C33): the amount as written; totalCents is dollars at the day's rate. */
       foreign?: { currency: string; cents: number } | null;
     }
-  | { mode: "own"; cents: number; withPoints: boolean }
+  | { mode: "own"; cents: number; withPoints: boolean; foreign?: { currency: string; cents: number } | null }
   // Paid, the amount not to hand: Confirmed now, and adding it goes on your To do list (C27).
   | { mode: "later" };
 
@@ -341,13 +341,15 @@ function ItemForm({
   const amountLater = paidNow && paidAmount.trim() === "" && !(payMode === "own" && points);
   const paidTyped = paidAmount.trim() === "" ? 0 : parseDollars(paidAmount);
   const paidBad = !amountLater && (Number.isNaN(paidTyped) || paidTyped < 0);
-  const paidForeign = paidNow && !amountLater && !paidBad && payMode === "split" && paidCurrency !== "USD" ? { currency: paidCurrency, cents: toCents(paidTyped) } : null;
+  const paidForeign = paidNow && !amountLater && !paidBad && paidTyped > 0 && paidCurrency !== "USD" ? { currency: paidCurrency, cents: toCents(paidTyped) } : null;
   const paidInput: PaidNow | undefined = !paidNow || paidBad || (paidForeign && !paidRate)
     ? undefined
     : amountLater
       ? { mode: "later" }
       : payMode === "own"
-        ? { mode: "own", cents: toCents(paidTyped), withPoints: points }
+        ? paidForeign && paidRate
+          ? { mode: "own", cents: toUsdCents(paidForeign.cents, paidRate.rate), withPoints: points, foreign: paidForeign }
+          : { mode: "own", cents: toCents(paidTyped), withPoints: points }
         : paidForeign && paidRate
           ? { mode: "split", totalCents: toUsdCents(paidForeign.cents, paidRate.rate), paidBy, foreign: paidForeign }
           : { mode: "split", totalCents: toCents(paidTyped), paidBy };
@@ -1127,14 +1129,21 @@ function ItemForm({
                     inputMode="decimal"
                     value={paidAmount}
                     onChange={(e) => setPaidAmount(e.target.value)}
-                    placeholder={payMode === "split" && paidCurrency !== "USD" ? paidCurrency : "$"}
+                    placeholder={paidCurrency !== "USD" ? paidCurrency : "$"}
                   />
-                  {payMode === "split" && <CurrencySelect value={paidCurrency} onChange={setPaidCurrency} />}
+                  {/* T15: your own cost too, kept as written with its dollars at today's rate. */}
+                  <CurrencySelect value={paidCurrency} onChange={setPaidCurrency} />
                 </span>
                 {paidForeign && paidRate && paidInput?.mode === "split" && (
                   <span className="mt-1 block text-xs text-white/70" data-testid="fx-about">
                     {foreignLabel(paidForeign.currency, paidForeign.cents)} is about {dollars(paidInput.totalCents)} at today's rate ({paidRate.rate} from
                     the European Central Bank). It's split in dollars as an estimate until whoever paid enters what their card charged.
+                  </span>
+                )}
+                {paidForeign && paidRate && paidInput?.mode === "own" && (
+                  <span className="mt-1 block text-xs text-white/70" data-testid="fx-about">
+                    {foreignLabel(paidForeign.currency, paidForeign.cents)} is about {dollars(paidInput.cents)} at today's rate ({paidRate.rate} from
+                    the European Central Bank), in your own numbers only.
                   </span>
                 )}
                 {amountLater && (

@@ -6,6 +6,8 @@
 // once the pull request has built). Run with `npm run dev` going.
 const { chromium } = require('playwright');
 const h = require('./helpers.cjs');
+// A 1x1 white PNG, standing in for a listing screenshot.
+const TINY_PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4//8/AAX+Av4N70a4AAAAAElFTkSuQmCC';
 
 const people = (page) => page.locator('section[aria-labelledby="people-title"]');
 const dates = (page) => page.getByTestId('dates-card');
@@ -30,7 +32,11 @@ async function run(browser, label, opts, result) {
       : route.fulfill({
           status: 200,
           headers: { 'Access-Control-Allow-Origin': '*', 'Content-Type': 'application/json' },
-          body: JSON.stringify({ title: 'Made-up name', photo_url: null, price_cents: 240000, price_basis: 'total', place: 'Chamonix Mont-Blanc' }),
+          body: JSON.stringify(
+            route.request().postDataJSON()?.image
+              ? { title: 'Made-up screenshot place', photo_url: null, price_cents: 143000, price_basis: 'total', place: 'Les Praz, Chamonix' }
+              : { title: 'Made-up name', photo_url: null, price_cents: 240000, price_basis: 'total', place: 'Chamonix Mont-Blanc' },
+          ),
         }),
   );
   await h.startSkiTrip(o, `logi-owner-${label}`);
@@ -77,6 +83,16 @@ async function run(browser, label, opts, result) {
   await lodging(o).getByTestId('lodging-form').getByLabel('Area or address').fill('Rue du Docteur Paccard, Chamonix');
   await lodging(o).getByTestId('lodging-form').getByLabel('The price is').selectOption('night');
   await lodging(o).getByTestId('lodging-form').getByRole('button', { name: 'Add it' }).click();
+  // Fill in from a screenshot (Airbnb's price): a tiny made-up picture, the same made-up answer.
+  await lodging(o).getByRole('button', { name: 'Add a place' }).click();
+  const shotForm = lodging(o).getByTestId('lodging-form');
+  r.shotButton = await shotForm.getByTestId('listing-shot').boundingBox().then((b) => Math.round(b?.height ?? 0));
+  await shotForm.getByTestId('listing-shot-file').setInputFiles({ name: 'listing.png', mimeType: 'image/png', buffer: Buffer.from(TINY_PNG, 'base64') });
+  await shotForm.getByText('Filled in from the screenshot').waitFor();
+  r.shotName = await shotForm.getByLabel('Name').inputValue();
+  r.shotPrice = await shotForm.getByLabel('Price in dollars').inputValue();
+  r.shotOverflow = await o.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+  await shotForm.getByRole('button', { name: 'Cancel' }).click();
   await option(o, 'Flat in town').waitFor();
   // The places on a map: a price tag each, looked up by their area.
   await lodging(o).getByRole('button', { name: 'Map', exact: true }).click();
@@ -151,6 +167,7 @@ async function run(browser, label, opts, result) {
         r.juliaStartsMarking === 'true' && r.juliaBook === 0 && r.juliaUse === 0 && r.juliaOverflow <= 0 && r.juliaTap >= 36 &&
         /All 2 who answered can go/.test(r.best) && r.perPerson && r.comment && r.overflow <= 0 &&
         r.travelHere >= 1 && r.sharedName === 'Chalet by the lift' && r.autoPlace === 'Chamonix Mont-Blanc' && r.autoPrice === '2400' &&
+        r.shotName === 'Made-up screenshot place' && r.shotPrice === '1430' && r.shotButton >= 32 && r.shotOverflow <= 0 &&
         r.lodgingPins === 2 && r.tripPins >= 1 && r.mapOverflow <= 0 && r.sharedLink === 'https://www.airbnb.com/rooms/123' &&
         /airbnb\.com\/s\/Chamonix\/homes\?checkin=2027-02-05&checkout=.*&adults=2/.test(r.search) && r.stayOnItinerary >= 1 && r.firstDay === 1;
       if (!ok) result.failure = `${label}: a check failed`;

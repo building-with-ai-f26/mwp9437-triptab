@@ -60,6 +60,7 @@ export function friendly(error: PostgrestError | Error | null | undefined): stri
     "Everyone going has booked, so it stays confirmed until a line is cleared",
     "Nothing is logged for them on this plan",
     "Enter the cost",
+    "Pick a currency and the amount in it",
   ];
   const hit = known.find((k) => msg.includes(k));
   return hit ? `${hit}.` : msg || "Something went wrong. Try again.";
@@ -745,6 +746,8 @@ export async function logOwnLine(
   withPoints: boolean,
   /** Anyone else it covered (bought for part of the group): split evenly with them, and they owe their part. */
   forIds: string[] = [],
+  /** T15: typed in another currency, the amount as written; cents is then dollars at the day's rate. */
+  foreign?: { currency: string; cents: number } | null,
 ): Promise<ItemStatus> {
   const { data, error } = await supabase.rpc("log_own_line", {
     p_item: itemId,
@@ -753,6 +756,8 @@ export async function logOwnLine(
     p_with_points: withPoints,
     // Sent only when it covers others, so a plain line still works against a database without p_for.
     ...(forIds.length > 0 ? { p_for: forIds } : {}),
+    // T15: sent only for another currency; left out, the line saves (or goes back to) plain dollars.
+    ...(foreign ? { p_currency: foreign.currency, p_foreign_cents: foreign.cents } : {}),
   });
   if (error) throw new Error(friendly(error));
   return data as ItemStatus;

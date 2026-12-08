@@ -13,7 +13,7 @@ import { PackingCards } from "../components/trip/Packing";
 import { addPackingItems, loadPacking, makeGuide, removePackingItem, setPacked, type PackingBundle } from "../lib/packing";
 import { DatesCard, LodgingCard } from "../components/trip/Logistics";
 import {
-  addLodging, bookLodging, clearDatePoll, daysBetween, loadLogistics, lookupListing, removeLodging, setComment, setDatePoll, setMyDays, setVote as setLodgingVote, stopsForStretch, unbookLodging, updateLodging,
+  addLodging, bookLodging, clearDatePoll, daysBetween, loadLogistics, lookupListing, type ListingShot, removeLodging, setComment, setDatePoll, setMyDays, setVote as setLodgingVote, stopsForStretch, unbookLodging, updateLodging,
   type LogisticsBundle,
 } from "../lib/logistics";
 import { TripSettingsDialog } from "../components/trip/TripSettings";
@@ -460,7 +460,8 @@ export default function TripPage({ sample }: { sample?: TripBundle } = {}) {
         !scheduled && !mergeScheduled && !onFare && d.paid && cents != null && meId
           ? d.payMode === "own"
             ? // An award ticket (T8): the cash part, marked with points.
-              { mode: "own", cents, withPoints: d.source.with_points === true }
+              // T15: a booking in another currency keeps it on your own line, as written.
+              { mode: "own", cents, withPoints: d.source.with_points === true, foreign: typedForeign ?? null }
             : {
                 mode: "split",
                 totalCents: d.perPerson && !stay ? cents * travelers.length : cents,
@@ -831,7 +832,7 @@ export default function TripPage({ sample }: { sample?: TripBundle } = {}) {
       track("plan confirmed", { kind: item.kind, split: "even", people: inIds.length, from_status: from, who_pays: "split" });
       track("plan status changed", { kind: item.kind, from: from === "new" ? "planned" : from, to: "confirmed", who_pays: "split" });
     } else if (paid.mode === "own" && meId) {
-      const after = await logOwnLine(item.id, meId, paid.cents, paid.withPoints);
+      const after = await logOwnLine(item.id, meId, paid.cents, paid.withPoints, [], paid.foreign);
       trackOwn(item, meId, paid.cents, paid.withPoints, from === "new" ? "planned" : from, after);
     } else if (paid.mode === "later" && meId) {
       // Paid, the amount to come (C27): the plan is already Confirmed; adding it waits on your To do list.
@@ -1356,7 +1357,7 @@ export default function TripPage({ sample }: { sample?: TripBundle } = {}) {
                   bundle={logistics}
                   travelers={travelers}
                   meId={sample ? null : meId}
-                  onLookup={sample ? undefined : (link: string) => lookupListing(trip.id, link, { check_in: trip.start_date, check_out: trip.end_date, adults: travelers.length })}
+                  onLookup={sample ? undefined : (src: string | ListingShot) => lookupListing(trip.id, src, { check_in: trip.start_date, check_out: trip.end_date, adults: travelers.length })}
                   renderMap={(nights: number) => (
                     <Suspense fallback={<Spinner />}>
                       <TripMap
@@ -1719,8 +1720,8 @@ export default function TripPage({ sample }: { sample?: TripBundle } = {}) {
                 track("plan updated", { kind: openItem.kind, status: openItem.status, who_pays: mode });
                 await reload();
               }}
-              onLogOwn={async (travelerId, cents, withPoints, forIds) => {
-                const after = await logOwnLine(openItem.id, travelerId, cents, withPoints, forIds);
+              onLogOwn={async (travelerId, cents, withPoints, forIds, foreign) => {
+                const after = await logOwnLine(openItem.id, travelerId, cents, withPoints, forIds, foreign);
                 trackOwn(openItem, travelerId, cents, withPoints, openItem.status, after);
                 if (forIds.length > 0) track("bought for others", { kind: openItem.kind, covered: forIds.length + 1 });
                 await reload();
@@ -1763,8 +1764,8 @@ export default function TripPage({ sample }: { sample?: TripBundle } = {}) {
                 track("plan updated", { kind: openItem.kind, status: openItem.status, who_pays: mode });
                 await reload();
               }}
-              onLogOwn={async (travelerId, cents, withPoints, forIds) => {
-                const after = await logOwnLine(openItem.id, travelerId, cents, withPoints, forIds);
+              onLogOwn={async (travelerId, cents, withPoints, forIds, foreign) => {
+                const after = await logOwnLine(openItem.id, travelerId, cents, withPoints, forIds, foreign);
                 trackOwn(openItem, travelerId, cents, withPoints, openItem.status, after);
                 if (forIds.length > 0) track("bought for others", { kind: openItem.kind, covered: forIds.length + 1 });
                 await reload();

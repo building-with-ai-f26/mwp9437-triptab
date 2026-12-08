@@ -110,18 +110,24 @@ export function locate(where: string, near: string | null): Promise<{ lat: numbe
       (async () => {
         const center = near ? await stopCenter(near) : null;
         const bias = center ? `&lat=${center.lat}&lon=${center.lon}` : "";
-        try {
-          const res = await fetch(`${PHOTON}?q=${encodeURIComponent(where.trim())}&limit=1&lang=en${bias}`);
-          if (!res.ok) return null; // Not cached: a busy moment shouldn't hide the pin for good.
-          const body = (await res.json()) as { features?: { geometry?: { coordinates?: number[] } }[] };
-          const c = body.features?.[0]?.geometry?.coordinates;
-          let spot = c && c.length >= 2 && Number.isFinite(c[0]) && Number.isFinite(c[1]) ? { lat: c[1], lon: c[0] } : null;
-          if (spot && center && kmBetween(spot, center) > MAX_KM_FROM_STOP) spot = null;
-          writeCache(key, spot);
-          return spot;
-        } catch {
-          return null;
+        // Photon answers a burst with 429 and no CORS header (a failed fetch): wait a beat and ask again (twice).
+        for (let attempt = 0; attempt < 3; attempt++) {
+          if (attempt) await new Promise((r) => setTimeout(r, attempt * 2000));
+          try {
+            const res = await fetch(`${PHOTON}?q=${encodeURIComponent(where.trim())}&limit=1&lang=en${bias}`);
+            if (!res.ok) continue;
+            const body = (await res.json()) as { features?: { geometry?: { coordinates?: number[] } }[] };
+            const c = body.features?.[0]?.geometry?.coordinates;
+            let spot = c && c.length >= 2 && Number.isFinite(c[0]) && Number.isFinite(c[1]) ? { lat: c[1], lon: c[0] } : null;
+            if (spot && center && kmBetween(spot, center) > MAX_KM_FROM_STOP) spot = null;
+            writeCache(key, spot);
+            return spot;
+          } catch {
+            // a network error or a refusal: try again
+          }
         }
+        asked.delete(key); // Not cached: a busy moment shouldn't hide the pin for good.
+        return null;
       })(),
     );
   }

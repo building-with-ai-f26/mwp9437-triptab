@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
-import { BedDouble, CalendarRange, Map as MapIcon, Sparkles, Check, ExternalLink, MessageCircle, Pencil, Plus, ThumbsDown, ThumbsUp, Trash2, Undo2, X } from "lucide-react";
+import { BedDouble, CalendarRange, ImageUp, Map as MapIcon, Sparkles, Check, ExternalLink, MessageCircle, Pencil, Plus, ThumbsDown, ThumbsUp, Trash2, Undo2, X } from "lucide-react";
 import { Button, Segmented } from "../ui";
 import { addDays, dateRange, dollars, longDay, nightsBetween, type Stop, type Traveler, type Trip } from "../../lib/model";
 import {
   bestStretches, cleanLodging, dayCounts, fromShareText, perPersonCents, pollProblem, rankOptions, searchLinks, siteOf, tally, windowDays,
   type DatePoll, type LodgingInput, type LodgingOption, type LogisticsBundle, type PriceBasis, type Stretch, type Vote,
-  type ListingDetails,
+  type ListingDetails, type ListingShot, shrinkShot,
 } from "../../lib/logistics";
 
 const WEEKDAYS = ["S", "M", "T", "W", "T", "F", "S"];
@@ -466,7 +466,7 @@ export function LodgingCard({
   /** The places on a map (loaded only when opened). */
   renderMap?: (nights: number) => ReactNode;
   /** Fill in a place from its link (AI). */
-  onLookup?: (url: string) => Promise<ListingDetails>;
+  onLookup?: (src: string | ListingShot) => Promise<ListingDetails>;
   travelers: Traveler[];
   meId: string | null;
   canEdit: boolean;
@@ -598,7 +598,7 @@ function LodgingForm({
   onSave: (input: LodgingInput) => Promise<void>;
   onCancel: () => void;
   /** Reads the listing (name, photo, price, area) from its link; missing where AI isn't offered. */
-  onLookup?: (url: string) => Promise<ListingDetails>;
+  onLookup?: (src: string | ListingShot) => Promise<ListingDetails>;
 }) {
   const [url, setUrl] = useState(start?.url ?? "");
   const [title, setTitle] = useState(start?.title ?? "");
@@ -612,15 +612,19 @@ function LodgingForm({
   const [readNote, setReadNote] = useState<string | null>(null);
   const looked = useRef<string | null>(null);
   const canRead = Boolean(onLookup) && /^https?:\/\/\S+\.\S+/i.test(url.trim());
+  const shotInput = useRef<HTMLInputElement>(null);
+  const [shotName, setShotName] = useState<string | null>(null);
   // Fills only what's still empty, so nothing someone typed is overwritten.
-  const readLink = async (link: string) => {
+  const readLink = async (link: string | Blob) => {
     if (!onLookup || reading) return;
-    looked.current = link;
+    const isShot = typeof link !== "string";
+    if (!isShot) looked.current = link;
     setReading(true);
     setReadNote(null);
     setError(null);
     try {
-      const d = await onLookup(link);
+      setShotName(isShot ? "screenshot" : null);
+      const d = await onLookup(isShot ? await shrinkShot(link) : link);
       if (d.title) setTitle((t) => (t.trim() ? t : d.title!));
       if (d.photo_url) setPhoto((p) => (p.trim() ? p : d.photo_url!));
       if (d.price_cents != null) {
@@ -628,7 +632,13 @@ function LodgingForm({
         if (d.price_basis && !price.trim()) setBasis(d.price_basis);
       }
       if (d.place) setPlace((p) => (p.trim() ? p : d.place!));
-      setReadNote("Filled in from the listing. Check it, then add it.");
+      setReadNote(
+        d.other_currency
+          ? `Filled in from the ${isShot ? "screenshot" : "listing"}. Its price is in ${d.other_currency}: type it in dollars. Check it, then add it.`
+          : isShot && d.price_cents == null
+            ? "Filled in from the screenshot, but no price showed. Set the dates on the listing first, then try again or type it."
+            : `Filled in from the ${isShot ? "screenshot" : "listing"}. Check it, then add it.`,
+      );
     } catch (err) {
       setReadNote((err as Error).message);
     } finally {
@@ -656,7 +666,28 @@ function LodgingForm({
     run(() => onSave(input));
   };
   return (
-    <form onSubmit={submit} className="mt-3 space-y-2 rounded-2xl bg-white/40 p-3" data-testid="lodging-form">
+    <form
+      onSubmit={submit}
+      className="mt-3 space-y-2 rounded-2xl bg-white/40 p-3"
+      data-testid="lodging-form"
+      onPaste={(e) => {
+        const pic = onLookup ? Array.from(e.clipboardData.files).find((f) => f.type.startsWith("image/")) : undefined;
+        if (pic) {
+          e.preventDefault();
+          readLink(pic);
+        }
+      }}
+      onDragOver={(e) => {
+        if (onLookup && e.dataTransfer.types.includes("Files")) e.preventDefault();
+      }}
+      onDrop={(e) => {
+        const pic = onLookup ? Array.from(e.dataTransfer.files).find((f) => f.type.startsWith("image/")) : undefined;
+        if (pic) {
+          e.preventDefault();
+          readLink(pic);
+        }
+      }}
+    >
       <input
         className="field w-full"
         value={url}
@@ -675,13 +706,39 @@ function LodgingForm({
         aria-label="Listing link"
         inputMode="url"
       />
-      {onLookup && (canRead || reading || readNote) && (
+      {onLookup && (
         <div className="flex flex-wrap items-center gap-2 text-xs" data-testid="listing-read">
           {canRead && (
             <Button type="button" size="sm" variant="glass" className="!bg-white/70 font-semibold" disabled={reading} onClick={() => readLink(url.trim())}>
-              <Sparkles /> {reading ? "Reading the listing…" : "Fill in from the link"}
+              <Sparkles /> {reading && !shotName ? "Reading the listing…" : "Fill in from the link"}
             </Button>
           )}
+          <Button
+            type="button"
+            size="sm"
+            variant="glass"
+            className="!bg-white/70 font-semibold"
+            disabled={reading}
+            onClick={() => shotInput.current?.click()}
+            data-testid="listing-shot"
+            title="Set your dates on the listing, take a screenshot, then pick it here (or paste or drop it on this form)"
+          >
+            <ImageUp /> {reading && shotName ? "Reading the screenshot…" : "Fill in from a screenshot"}
+          </Button>
+          <input
+            ref={shotInput}
+            type="file"
+            accept="image/*"
+            className="hidden"
+            aria-label="Listing screenshot"
+            data-testid="listing-shot-file"
+            onChange={(e) => {
+              const pic = e.target.files?.[0];
+              e.target.value = "";
+              if (pic) readLink(pic);
+            }}
+          />
+          {!readNote && !reading && <span className="text-muted-foreground">Airbnb price: set your dates, screenshot the listing, add it here.</span>}
           {readNote && !reading && <span className="text-muted-foreground">{readNote}</span>}
         </div>
       )}
