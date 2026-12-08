@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { ChevronRight, CircleDollarSign, Clock, ExternalLink, FileUp, Sparkles, Trash2 } from "lucide-react";
+import { ChevronRight, CircleDollarSign, Clock, ExternalLink, FileUp, Shuffle, Sparkles, Trash2 } from "lucide-react";
 import { Button, DarkField, Dialog, Segmented } from "../ui";
 import {
   addDays,
@@ -76,6 +76,15 @@ export type PaidNow =
  * Add or edit a plan. Owners only: viewers see the plan read-only (Build 3 adds opting in or out).
  * Confirming with the real cost, who paid and who's in is a separate step (Build 3).
  */
+/** What See alternatives asks about: the plan as it reads in the sheet now. */
+export interface AltSeed {
+  title: string;
+  location: string | null;
+  kind: ItemKind;
+  day: string;
+  part: DayPart;
+}
+
 export function ItemDialog({
   state,
   trip,
@@ -91,6 +100,7 @@ export function ItemDialog({
   confirmsItself = false,
   onImport,
   onAskAi,
+  onSeeAlternatives,
   onConfirmCost,
   onClose,
   onSave,
@@ -121,6 +131,8 @@ export function ItemDialog({
   onImport?: () => void;
   /** T9: an empty slot's Add offers "or Ask AI about this slot". */
   onAskAi?: (day: string, part: DayPart) => void;
+  /** An existing plan: Ask AI for others like it on the same day and part (12/7). */
+  onSeeAlternatives?: (seed: AltSeed) => void;
   /**
    * A Planned plan on one bill, with no cost in yet: confirming it with what it cost is the main
    * thing to do, so it's the button at the top of the sheet (11/23 review, item 6).
@@ -150,7 +162,7 @@ export function ItemDialog({
       {state && (
         <ItemForm
           key={state.item?.id ?? `${state.day}-${state.part}-${state.kind}`}
-          {...{ state, trip, travelers, meId, canEdit, stopOn, lodgingOn, hasCost, scheduleCents, confirmsItself, onImport, onAskAi, onConfirmCost, onClose, onSave, onDelete, onAddMany, onSplit }}
+          {...{ state, trip, travelers, meId, canEdit, stopOn, lodgingOn, hasCost, scheduleCents, confirmsItself, onImport, onAskAi, onSeeAlternatives, onConfirmCost, onClose, onSave, onDelete, onAddMany, onSplit }}
           goingExtras={state.item ? extras : undefined}
           costExtras={state.item ? costExtras : undefined}
           onRequestClose={requestClose}
@@ -185,6 +197,7 @@ function ItemForm({
   confirmsItself = false,
   onImport,
   onAskAi,
+  onSeeAlternatives,
   onConfirmCost,
 }: {
   state: ItemDialogState;
@@ -214,6 +227,8 @@ function ItemForm({
   onImport?: () => void;
   /** T9: an empty slot's Add offers "or Ask AI about this slot". */
   onAskAi?: (day: string, part: DayPart) => void;
+  /** An existing plan: Ask AI for others like it on the same day and part (12/7). */
+  onSeeAlternatives?: (seed: AltSeed) => void;
   onConfirmCost?: () => void;
 }) {
   const it = state.item;
@@ -613,6 +628,25 @@ function ItemForm({
           <Sparkles className="size-4 shrink-0" />
           <span>
             Or <span className="font-semibold text-white underline underline-offset-4">Ask AI about this slot</span>: ideas for {longDay(day)}, {PART_LABEL[part].toLowerCase()}.
+          </span>
+        </button>
+      )}
+
+      {it && onSeeAlternatives && !travel && status !== "confirmed" && (
+        <button
+          type="button"
+          disabled={busy}
+          data-testid="see-alternatives"
+          onClick={async () => {
+            // Saves what's typed first, as closing would; a plan that can't save yet stays open.
+            if (!(await closeFn())) return;
+            onSeeAlternatives({ title: title.trim() || it.title, location: location.trim() || null, kind, day, part });
+          }}
+          className="mb-3 flex min-h-11 w-full items-center gap-2 rounded-xl border border-white/20 bg-white/5 px-3 py-2 text-left text-sm text-white/85 hover:bg-white/10"
+        >
+          <Shuffle className="size-4 shrink-0" aria-hidden />
+          <span>
+            <span className="font-semibold text-white">See alternatives</span>: Ask AI for other ideas like this one, same day and time.
           </span>
         </button>
       )}
