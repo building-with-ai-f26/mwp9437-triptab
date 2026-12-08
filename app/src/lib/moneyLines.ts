@@ -32,7 +32,7 @@ export type MoneyLine =
 export function moneyLines(expenses: ExpenseRow[], payments: Payment[] | null, meId: string | null): MoneyLine[] {
   const lines: MoneyLine[] = [
     ...expenses
-      .filter((e) => !e.own || e.paid_by === meId)
+      .filter((e) => !e.own || e.covers_others || e.paid_by === meId)
       .map((e): MoneyLine => ({
       kind: e.item_id ? "plans" : "expenses",
       id: `e:${e.id}`,
@@ -41,7 +41,8 @@ export function moneyLines(expenses: ExpenseRow[], payments: Payment[] | null, m
       cents: e.total_cents,
       paidBy: e.paid_by,
       myPart: e.expense_shares.find((s) => s.traveler_id === meId)?.amount_cents ?? null,
-      own: e.own,
+      // Bought for part of the group: a shared cost on the tab, not a private own cost.
+      own: e.own && !e.covers_others,
         expense: e,
       })),
     ...(payments ?? []).map((p): MoneyLine => ({

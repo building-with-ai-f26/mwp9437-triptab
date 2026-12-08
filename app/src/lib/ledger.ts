@@ -109,19 +109,38 @@ export function myNumbers(expenses: ExpenseRow[], meId: string | null, payments:
   let share = 0;
   let own = 0;
   for (const e of expenses) {
-    // An own line you entered for someone else is their spend, not yours or the group's.
-    if (e.own && e.paid_by !== meId) continue;
+    // An own line you entered for someone else is their spend, not yours or the group's. One that
+    // covered other people too (bought for part of the group) is a shared cost like any other.
+    const shared = e.own && Boolean(e.covers_others);
+    if (e.own && !shared && e.paid_by !== meId) continue;
     tripTotal += e.total_cents;
     if (e.paid_by === meId) paid += e.total_cents;
     share += e.expense_shares.find((s) => s.traveler_id === meId)?.amount_cents ?? 0;
-    if (e.own) own += e.total_cents;
+    if (e.own && !shared) own += e.total_cents;
   }
   const settled = payments.reduce((n, p) => n + (p.from_traveler === meId ? p.amount_cents : 0) - (p.to_traveler === meId ? p.amount_cents : 0), 0);
   return { tripTotal, paid, share, balance: paid - share + settled, own, settled };
 }
 
-/** The group's tab: everything except own lines. */
-export const groupExpenses = (expenses: ExpenseRow[]): ExpenseRow[] => expenses.filter((e) => !e.own);
+/** The group's tab: everything except private own lines (one bought for others is on the tab). */
+export const groupExpenses = (expenses: ExpenseRow[]): ExpenseRow[] => expenses.filter((e) => !e.own || Boolean(e.covers_others));
+
+/**
+ * The line that covers someone on an "everyone pays their own" plan when somebody else bought it for
+ * them (one person buying for part of the group), if there is one.
+ */
+export function coveringLineOf(expenses: ExpenseRow[], itemId: string, travelerId: string | null): ExpenseRow | undefined {
+  return expenses.find(
+    (e) => e.own && e.item_id === itemId && e.paid_by !== travelerId && e.expense_shares.some((s) => s.traveler_id === travelerId),
+  );
+}
+
+/** An even split in whole cents, buyer first: the leftover cents go to the first in the list (as log_own_line does). */
+export function evenParts(cents: number, ids: string[]): Record<string, number> {
+  const n = ids.length;
+  if (n === 0) return {};
+  return Object.fromEntries(ids.map((id, k) => [id, Math.floor(cents / n) + (k < cents % n ? 1 : 0)]));
+}
 
 /** One person's own line on a plan, if you're allowed to read it (yours, or one you entered). */
 export function ownLineOf(expenses: ExpenseRow[], itemId: string, travelerId: string | null): ExpenseRow | undefined {

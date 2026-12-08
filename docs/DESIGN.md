@@ -2,9 +2,9 @@
 
 The rebuild keeps the spring app's look (confirmed 11/9) and none of its data model. Every value below comes from the spring code at [github.com/mwp9437/triptab-RETIRED](https://github.com/mwp9437/triptab-RETIRED); the file it comes from is named on each section so the two can be compared line by line. Where the rebuild changes something, the change and the reason are marked **Rebuild:**.
 
-## 1. Palette
+## 1. Colors (palette)
 
-From `src/index.css` (the `:root` block of CSS variables, written as HSL) and `tailwind.config.ts` (which maps them to Tailwind color names). Hex values are converted from the HSL.
+From [spring `index.css`](https://github.com/mwp9437/triptab-RETIRED/blob/main/src/index.css) (the `:root` block of CSS variables, written as HSL) and `tailwind.config.ts` (which maps them to Tailwind color names). Hex values are converted from the HSL.
 
 | Token | Spring HSL | Hex | Used for |
 | --- | --- | --- | --- |
@@ -29,9 +29,9 @@ From `src/index.css` (the `:root` block of CSS variables, written as HSL) and `t
 
 Spring also defined a `.dark` palette; it was never switched on in the app, so the rebuild leaves it out.
 
-## 2. Type
+## 2. Typography
 
-From `src/index.css` (the Google Fonts `@import`, the `body` and `h1`..`h6` rules, `.font-display`, `.tracking-luxury`) and `tailwind.config.ts` (`fontFamily`).
+From [spring `index.css`](https://github.com/mwp9437/triptab-RETIRED/blob/main/src/index.css) (the Google Fonts `@import`, the `body` and `h1`..`h6` rules, `.font-display`, `.tracking-luxury`) and `tailwind.config.ts` (`fontFamily`).
 
 - **Playfair Display** (serif, 400 to 900, with italics) for every heading. Headings that set the mood are italic: "Plan it. Split it. Live it." on the landing page (`LandingHub.tsx`), "Your Itinerary" and "My Trips" (`Dashboard.tsx`, `MyTrips.tsx`).
 - **DM Sans** for body text, inputs and buttons.
@@ -40,7 +40,7 @@ From `src/index.css` (the Google Fonts `@import`, the `body` and `h1`..`h6` rule
 
 ## 3. Glass recipes
 
-All from the `@layer utilities` block in `src/index.css`. The glass only works over a photo, so every screen sits on one (section 4).
+All from the `@layer utilities` block in [spring `index.css`](https://github.com/mwp9437/triptab-RETIRED/blob/main/src/index.css). The glass only works over a photo, so every screen sits on one (section 4).
 
 | Class | Background | Blur | Border | Shadow | Used for |
 | --- | --- | --- | --- | --- | --- |
@@ -52,21 +52,21 @@ All from the `@layer utilities` block in `src/index.css`. The glass only works o
 
 All four transition `all 0.3s cubic-bezier(0.4, 0, 0.2, 1)`.
 
-**Spring's mobile fix, kept:** inside dialogs and drawers, `backdrop-filter` breaks on mobile WebKit, so `.glass-card-readable` falls back to a fully opaque `rgb(30,30,30)` there (`src/index.css`, the `[role="dialog"]` rules). The rebuild's one dialog uses the opaque version from the start.
+**Spring's mobile fix, kept:** inside dialogs and drawers, `backdrop-filter` breaks on mobile WebKit, so `.glass-card-readable` falls back to a fully opaque `rgb(30,30,30)` there ([spring `index.css`](https://github.com/mwp9437/triptab-RETIRED/blob/main/src/index.css), the `[role="dialog"]` rules). The rebuild's one dialog uses the opaque version from the start.
 
-**Inputs on glass** (`wizard/ExistingTripSetup.tsx`): `rounded-xl border-border/50 bg-white/50 backdrop-blur-sm`, going to `bg-white/80` on focus.
+**Inputs on glass** ([spring `ExistingTripSetup.tsx`](https://github.com/mwp9437/triptab-RETIRED)): `rounded-xl border-border/50 bg-white/50 backdrop-blur-sm`, going to `bg-white/80` on focus.
 
 ## 4. Photography and page frame
 
-- **Landing:** full-bleed golden-hour beach (`photo-1507525428034-b723cf961d3e` on Unsplash) with a slow Ken Burns zoom (`.bg-kenburns`: scale 1.00 to 1.04 over 25s, `src/index.css`) and a top-and-bottom dark gradient, `rgba(0,0,0,.35)` at the edges to clear at the middle (`LandingHub.tsx`). Text on it is white with `drop-shadow`.
+- **Landing:** full-bleed golden-hour beach (`photo-1507525428034-b723cf961d3e` on Unsplash) with a slow Ken Burns zoom (`.bg-kenburns`: scale 1.00 to 1.04 over 25s, [spring `index.css`](https://github.com/mwp9437/triptab-RETIRED/blob/main/src/index.css)) and a top-and-bottom dark gradient, `rgba(0,0,0,.35)` at the edges to clear at the middle (`LandingHub.tsx`). Text on it is white with `drop-shadow`.
 - **Trip screens:** a destination photo, fixed behind everything, picked by matching the destination against a list of curated Unsplash photo ids (Paris, Barcelona, Switzerland and about 45 more), else one of three travel fallbacks chosen by a hash of the name (`Dashboard.tsx`, `DESTINATION_PHOTOS`, `getDestinationImageUrl`). Over it: `bg-gradient-to-b from-background/40 via-background/45 to-background/55 backdrop-blur-sm`, so the photo reads as a warm, soft wash and the glass stays legible.
 - **My Trips:** the same frame with a bundled resort photo and a slightly heavier overlay (`/50 via /55 to /65`, `MyTrips.tsx`).
 
 **Rebuild:** the same photo list and overlay. The rebuild adds Chamonix, Andorra and an Alps fallback for the ski trip, since the spring list had none of its stops.
 
-## 5. Buttons
+## 5. Components: buttons
 
-- **Primary** (`wizard/ExistingTripSetup.tsx`, the submit button): `bg-primary text-primary-foreground h-11 px-6 shadow-lg shadow-primary/20 font-display font-semibold`, brown with white text, Playfair on the label.
+- **Primary** ([spring `ExistingTripSetup.tsx`](https://github.com/mwp9437/triptab-RETIRED), the submit button): `bg-primary text-primary-foreground h-11 px-6 shadow-lg shadow-primary/20 font-display font-semibold`, brown with white text, Playfair on the label.
 - **Header pills** (`LandingHub.tsx`, `WizardContainer.tsx`): `rounded-full bg-foreground text-background`, charcoal pills.
 - **Glass buttons** (`Dashboard.tsx` header, `InviteModal.tsx`): `rounded-xl border-white/20 glass hover:bg-white/30`.
 - **Small action buttons on items** (`Dashboard.tsx`): `px-2.5 py-1.5 min-h-[36px] min-w-[44px] rounded-lg border border-white/20 text-xs`, turning `bg-primary/15 text-primary` on hover. The 44px minimum is a phone tap target.
