@@ -84,3 +84,27 @@ describe("what each line means for you", () => {
     expect(yourPart(lines.find((l) => l.kind === "payments")!, "vic").text).toBe("you paid $20");
   });
 });
+
+describe("bought for part of the group (12/7)", () => {
+  const row = (over: Partial<ExpenseRow>): ExpenseRow => ({
+    id: "x", trip_id: "trip", item_id: "lifts", description: "Lift tickets", day: "2026-12-20", total_cents: 30000, paid_by: "alex",
+    split_mode: "even", own: true, with_points: false, created_at: "", expense_shares: [], ...over,
+  });
+  const lifts = row({
+    covers_others: true,
+    expense_shares: [
+      { traveler_id: "alex", amount_cents: 10000, weight: null },
+      { traveler_id: "ben", amount_cents: 10000, weight: null },
+      { traveler_id: "cara", amount_cents: 10000, weight: null },
+    ],
+  });
+  const dans = row({ id: "d", paid_by: "dan", total_cents: 9500, expense_shares: [{ traveler_id: "dan", amount_cents: 9500, weight: null }] });
+
+  it("shows on everyone's list as a shared cost; someone else's private own line doesn't", () => {
+    const forBen = moneyLines([lifts, dans], [], "ben");
+    expect(forBen.map((l) => l.id)).toEqual(["e:x"]);
+    expect(yourPart(forBen[0], "ben")).toEqual({ text: "you borrowed $100", tone: "borrowed" });
+    expect(yourPart(moneyLines([lifts], [], "alex")[0], "alex")).toEqual({ text: "you lent $200", tone: "lent" });
+    expect(yourPart(moneyLines([lifts], [], "eve")[0], "eve")).toEqual({ text: "you're not in it", tone: "none" });
+  });
+});

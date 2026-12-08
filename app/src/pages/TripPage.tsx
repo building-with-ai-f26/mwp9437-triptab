@@ -1537,9 +1537,10 @@ export default function TripPage({ sample }: { sample?: TripBundle } = {}) {
                 track("plan updated", { kind: openItem.kind, status: openItem.status, who_pays: mode });
                 await reload();
               }}
-              onLogOwn={async (travelerId, cents, withPoints) => {
-                const after = await logOwnLine(openItem.id, travelerId, cents, withPoints);
+              onLogOwn={async (travelerId, cents, withPoints, forIds) => {
+                const after = await logOwnLine(openItem.id, travelerId, cents, withPoints, forIds);
                 trackOwn(openItem, travelerId, cents, withPoints, openItem.status, after);
+                if (forIds.length > 0) track("bought for others", { kind: openItem.kind, covered: forIds.length + 1 });
                 await reload();
               }}
               onClearOwn={async (travelerId) => {
@@ -1580,9 +1581,10 @@ export default function TripPage({ sample }: { sample?: TripBundle } = {}) {
                 track("plan updated", { kind: openItem.kind, status: openItem.status, who_pays: mode });
                 await reload();
               }}
-              onLogOwn={async (travelerId, cents, withPoints) => {
-                const after = await logOwnLine(openItem.id, travelerId, cents, withPoints);
+              onLogOwn={async (travelerId, cents, withPoints, forIds) => {
+                const after = await logOwnLine(openItem.id, travelerId, cents, withPoints, forIds);
                 trackOwn(openItem, travelerId, cents, withPoints, openItem.status, after);
+                if (forIds.length > 0) track("bought for others", { kind: openItem.kind, covered: forIds.length + 1 });
                 await reload();
               }}
               onClearOwn={async (travelerId) => {

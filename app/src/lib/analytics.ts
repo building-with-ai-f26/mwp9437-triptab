@@ -203,6 +203,7 @@ export type EventName =
   | "confirm email resent"
   | "email confirmed"
   | "opted out"
+  | "bought for others"
   | "plan voted"
   | "plan vote removed"
   | "place searched"
