@@ -11,7 +11,7 @@ import { LANDING_PHOTO } from "../lib/photos";
  * it describes, the same as the privacy page. Show me around, on a trip, is the short tour of the
  * same things.
  */
-const UPDATED = "November 23, 2026";
+const UPDATED = "December 8, 2026";
 
 const SECTIONS: { id: string; title: string; body: ReactNode }[] = [
   {
@@ -21,7 +21,11 @@ const SECTIONS: { id: string; title: string; body: ReactNode }[] = [
       <ul>
         <li>
           <b>Start a trip</b> with its stops and dates, or describe it in your own words and let TripTab set it up for
-          you to check.
+          you to check. Not sure of the dates yet? Pick rough ones and ask the group on Logistics.
+        </li>
+        <li>
+          <b>Your trips</b> are sorted into Happening now, Coming up and Past trips. To look around first, open{" "}
+          <Link to="/sample">the sample trip</Link>: nothing there is saved.
         </li>
         <li>
           <b>Invite the group:</b> tap Invite and drop the group link in your group chat. Before signing up, a friend
@@ -41,12 +45,17 @@ const SECTIONS: { id: string; title: string; body: ReactNode }[] = [
     body: (
       <ul>
         <li>
-          <b>The itinerary</b> runs day by day, morning to night, with where everyone's staying. Week shows the whole
-          trip at once. A day with nothing on it folds to one row: tap it to open.
+          <b>What's next</b>, at the top, says what's worth doing now: a vote to cast, a night with nowhere to stay, an
+          open part of a day, or what you owe. During the trip, it shows what's on.
         </li>
         <li>
-          <b>Suggested, Planned, Confirmed:</b> a Suggested plan has a dotted outline, a Planned one is solid, a
-          Confirmed one has a green check, and a paid one a green $ check.
+          <b>The itinerary</b> runs day by day, morning to night, with where everyone's staying. Each day says what's
+          planned and what's still open, and an open part of a day has Add (and Ideas, for Owners) right there.
+          Week shows the whole trip at once, and Map puts the plans and places to stay on a map.
+        </li>
+        <li>
+          <b>Suggested, Planned, Confirmed:</b> a Suggested plan has a dotted outline and says who suggested it, a
+          Planned one is solid, a Confirmed one has a green check, and a paid one a green $ check.
         </li>
         <li>
           <b>Tap a plan</b> to see its details. Say <b>I'm in</b> or <b>I'm out</b>, so the plan and its bill only count
@@ -54,16 +63,18 @@ const SECTIONS: { id: string; title: string; body: ReactNode }[] = [
           <b>You're out</b>, and a <b>Join</b> or <b>Drop</b> button to change it. On a Suggested plan, tap <b>I want this</b> so the group can see which ideas are popular.
         </li>
         <li>
-          <b>Add a plan</b> with Add a plan, or tap any empty part of a day. Owners can drag a plan to another day or
-          part of the day (on a phone, press and hold first).
+          <b>Add a plan</b> with Add (on a phone, the + in the bottom bar), or tap Add on any open part of a day. Type
+          part of a place's name and tap Search to fill in where it is. Owners can drag a plan to another day or part
+          of the day (on a phone, press and hold first).
         </li>
         <li>
-          <b>AI help</b> reads a pasted booking email, a PDF or a screenshot and turns it into plans, or suggests ideas
-          for the empty parts of the trip. Nothing is added until you've looked it over; if you close the review, it
-          waits on the trip.
+          <b>Import</b> reads a pasted booking email, a PDF or a screenshot and turns it into plans. <b>Ask AI</b>{" "}
+          suggests ideas for the trip in your own words, and Past asks keeps what you asked before. On a plan,{" "}
+          <b>See alternatives</b> asks for other ideas like it, same day and time. Nothing is added until you've looked
+          it over; if you close the review, it waits on the trip.
         </li>
         <li>
-          <b>Forward bookings by email:</b> each trip has its own address (under AI help). Forward a confirmation to it
+          <b>Forward bookings by email:</b> each trip has its own address (under Import). Forward a confirmation to it
           and the plans wait for an Owner to review. To forward from another address of yours, add it under Also
           forward from on your profile.
         </li>
@@ -78,13 +89,37 @@ const SECTIONS: { id: string; title: string; body: ReactNode }[] = [
     ),
   },
   {
+    id: "logistics",
+    title: "Logistics",
+    body: (
+      <ul>
+        <li>
+          <b>When can everyone go?</b> An Owner picks a few weeks that could work and how many nights. Each person marks
+          the days they can go, and TripTab ranks the dates that suit the most people. Use these dates moves the trip
+          there.
+        </li>
+        <li>
+          <b>Where we stay:</b> Search opens Airbnb or Vrbo for the stop and dates. Paste a listing's link and TripTab
+          fills in what it can, such as the name, photo and price; if the price is missing, set your dates on the listing, take a screenshot
+          and use Fill in from a screenshot. Everyone votes Yes, Maybe or No and can comment, and an Owner taps Book this
+          one to put the winner on the itinerary.
+        </li>
+        <li>
+          <b>Travel and lodging</b> shows everyone's flights and stays, by person or by plan, so you can see who's on
+          which flight and who still has nothing booked.
+        </li>
+      </ul>
+    ),
+  },
+  {
     id: "money",
     title: "Money",
     body: (
       <ul>
         <li>
           <b>Confirm and log the cost:</b> when a plan is booked, an Owner enters what it cost, who paid and who's in.
-          TripTab splits it. A plan where everyone pays their own keeps each person's cost to themselves.
+          TripTab splits it. A plan where everyone pays their own keeps each person's cost to themselves; if you bought
+          for some of the others too, tick them when you log yours and they owe you their part.
         </li>
         <li>
           <b>Your balance</b> is on Money: what you owe or are owed, and everyone else's.
@@ -94,7 +129,12 @@ const SECTIONS: { id: string; title: string; body: ReactNode }[] = [
           filled in; for Zelle, copy their number or email. Record a payment once it's made. TripTab never moves money itself.
         </li>
         <li>
-          <b>Other currencies:</b> a booking priced in euros or another currency is shown in dollars at that day's rate.
+          <b>Paying in parts:</b> a deposit now and the rest later can be added as separate payments, with when each is
+          due. The ones still to come show on Money and Actions.
+        </li>
+        <li>
+          <b>Other currencies:</b> enter any cost, your own included, in euros or another currency. It's shown in
+          dollars at that day's rate, or at what your card actually charged if you add it.
         </li>
       </ul>
     ),
@@ -106,8 +146,8 @@ const SECTIONS: { id: string; title: string; body: ReactNode }[] = [
       <ul>
         <li>What still needs doing before the trip, who's on it and by when. Tick yours off when it's done.</li>
         <li>
-          Local tips for each place you stay (getting around, tipping, hello and thank you, the usual weather) and the
-          your own packing list, which only you see. An Owner taps Get tips and packing ideas; the ideas they keep are
+          Local tips for each place you stay (getting around, tipping, hello and thank you, the usual weather) and your own
+          packing list, which only you see. An Owner taps Get tips and packing ideas; the ideas they keep are
           suggested to everyone, and each person adds them to their list or says no thanks. Tick what you've packed, and
           suggest any line of yours to everyone with the megaphone. Group things like a speaker sit apart: tick one if you're bringing it.
         </li>
@@ -139,12 +179,12 @@ const SECTIONS: { id: string; title: string; body: ReactNode }[] = [
     body: (
       <ul>
         <li>
-          The bar along the bottom switches between Itinerary, Money, Actions and People. Each one keeps its place when
-          you come back to it.
+          The bar along the bottom switches between Itinerary, Logistics, Money, Actions and People, with + in the
+          middle to add a plan. Each one keeps its place when you come back to it.
         </li>
         <li>
-          On a computer the same sections are tabs across the top, after <b>Overview</b>, which shows the itinerary with
-          Money, Actions and People beside it.
+          On a computer the same sections are tabs across the top, after <b>Overview</b>, which shows What's next and
+          the itinerary with Money, Actions and People beside it.
         </li>
       </ul>
     ),

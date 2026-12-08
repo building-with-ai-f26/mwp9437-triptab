@@ -894,7 +894,7 @@ export default function TripPage({ sample }: { sample?: TripBundle } = {}) {
       id: "itinerary",
       tab: "itinerary",
       title: "Your itinerary",
-      body: "Each day runs morning to night, with where everyone's staying at the end. Suggested plans are dotted, Planned ones are solid, and the green $ check means confirmed and paid.",
+      body: "Each day runs morning to night, with where you're staying at the end. Suggested plans are dotted, Planned ones are solid, and the green $ check means paid. What's next says what's worth doing now, and Week and Map show the whole trip.",
       target: () => document.querySelector('[data-tour="itinerary"]'),
     },
     ...(editable
@@ -904,8 +904,8 @@ export default function TripPage({ sample }: { sample?: TripBundle } = {}) {
             tab: "itinerary" as Tab,
             title: "Add plans",
             body: wide
-              ? "Three ways to add a plan: Import turns a booking (an email, a PDF, a screenshot) into plans, Add is by hand, and Ask AI finds ideas for the empty spots. Or tap any empty part of a day. Import also has this trip's own email address: forward a booking there."
-              : "The + at the bottom adds a plan three ways: Import a booking (an email, a PDF, a screenshot), Add one by hand, or Ask AI for ideas for the empty spots. Or tap any empty part of a day.",
+              ? "Three ways to add a plan: Import turns a booking (an email, a PDF, a screenshot) into plans, Add is by hand, and Ask AI finds ideas. Or tap Add or Ideas on any open part of a day. Import also has this trip's own email address: forward a booking there."
+              : "The + at the bottom adds a plan three ways: Import a booking (an email, a PDF, a screenshot), Add one by hand, or Ask AI for ideas. Or tap Add or Ideas on any open part of a day.",
             // T9: the three buttons on a laptop, the bottom bar's + on a phone.
             target: () => document.querySelector(wide ? '[data-tour="add"]' : '[data-tour="add-phone"]'),
           },
@@ -922,19 +922,31 @@ export default function TripPage({ sample }: { sample?: TripBundle } = {}) {
           },
         ]
       : []),
+    // Logistics (12/7): only where the trip has the tab. A laptop's tour stays on Overview, so it rings the tab.
+    ...(logistics
+      ? [
+          {
+            id: "logistics",
+            tab: "logistics" as Tab,
+            title: "Logistics",
+            body: "When and where, settled by the group: everyone marks the days they can go and sees which dates suit the most people, and votes on places to stay. Paste a listing's link and it fills itself in.",
+            target: () => document.querySelector(wide ? '[data-tour="tab-logistics"]' : '[data-testid="logistics-pane"]'),
+          },
+        ]
+      : []),
+    {
+      id: "money",
+      tab: "money",
+      title: "Money",
+      body: `Your balance and everyone's. ${editable ? "When a plan is booked, open it and tap Confirm and log the cost. " : ""}Costs can be in any currency. Settle up shows the fewest payments to even out, with Pay with Venmo, and every cost and payment is a tap away. TripTab never moves money itself.`,
+      target: () => document.querySelector('section[aria-labelledby="money-title"]'),
+    },
     {
       id: "todo",
       tab: "todo",
       title: "Actions",
       body: "What still needs doing before the trip, who's on it and by when, with local tips and your own packing list.",
       target: () => document.querySelector('section[aria-labelledby="actions-title"]'),
-    },
-    {
-      id: "money",
-      tab: "money",
-      title: "Money",
-      body: `Your balance and everyone's. ${editable ? "When a plan is booked, open it and tap Confirm and log the cost. " : ""}Settle up shows the fewest payments to even out, with Pay with Venmo, and every cost and payment is a tap away. TripTab never moves money itself.`,
-      target: () => document.querySelector('section[aria-labelledby="money-title"]'),
     },
     {
       id: "people",
@@ -1113,6 +1125,7 @@ export default function TripPage({ sample }: { sample?: TripBundle } = {}) {
                 key={key}
                 role="tab"
                 aria-selected={tab === key}
+                data-tour={`tab-${key}`}
                 onClick={() => pickTab(key)}
                 className={`inline-flex h-9 items-center gap-2 rounded-full px-4 font-display text-sm transition-colors ${
                   tab === key ? "bg-primary font-bold text-primary-foreground shadow-md" : "font-semibold text-foreground hover:bg-white/70"
