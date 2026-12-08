@@ -60,6 +60,7 @@ export function friendly(error: PostgrestError | Error | null | undefined): stri
     "Everyone going has booked, so it stays confirmed until a line is cleared",
     "Nothing is logged for them on this plan",
     "Enter the cost",
+    "Pick a currency and the amount in it",
   ];
   const hit = known.find((k) => msg.includes(k));
   return hit ? `${hit}.` : msg || "Something went wrong. Try again.";
@@ -730,12 +731,21 @@ export async function deleteExpense(id: string) {
  * the cash value if it was points. Anyone logs their own; owners can log anyone's. Returns the
  * plan's status afterwards, which follows the lines.
  */
-export async function logOwnLine(itemId: string, travelerId: string, cents: number, withPoints: boolean): Promise<ItemStatus> {
+export async function logOwnLine(
+  itemId: string,
+  travelerId: string,
+  cents: number,
+  withPoints: boolean,
+  /** T15: typed in another currency, the amount as written; cents is then dollars at the day's rate. */
+  foreign?: { currency: string; cents: number } | null,
+): Promise<ItemStatus> {
   const { data, error } = await supabase.rpc("log_own_line", {
     p_item: itemId,
     p_traveler: travelerId,
     p_cents: cents,
     p_with_points: withPoints,
+    // Left out in dollars, so a database without the new arguments still takes the call.
+    ...(foreign ? { p_currency: foreign.currency, p_foreign_cents: foreign.cents } : {}),
   });
   if (error) throw new Error(friendly(error));
   return data as ItemStatus;

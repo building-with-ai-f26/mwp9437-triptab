@@ -6,6 +6,9 @@ import { bookedLabel, isGoing, myShareOf, ownLineOf, ownProgress, statusFor } fr
 import { dollars, PAY_MODE_LABEL, STATUS_LABEL, type Item, type PayMode, type Traveler } from "../../lib/model";
 import { parseDollars, toCents } from "../../lib/money";
 import { downloadIcs, icsForItems } from "../../lib/ics";
+import { foreignLabel, toUsdCents } from "../../lib/rates";
+import { useUsdRate } from "../../lib/useUsdRate";
+import { CurrencySelect } from "./Currency";
 import { track } from "../../lib/analytics";
 
 /**
@@ -45,7 +48,7 @@ export function PlanPanel({
   onGoing: (travelerId: string, going: boolean) => Promise<void>;
   onConfirm: () => void;
   onPayMode: (mode: PayMode) => Promise<void>;
-  onLogOwn: (travelerId: string, cents: number, withPoints: boolean) => Promise<void>;
+  onLogOwn: (travelerId: string, cents: number, withPoints: boolean, foreign?: { currency: string; cents: number } | null) => Promise<void>;
   onClearOwn: (travelerId: string) => Promise<void>;
   /** Thumbs up on a Suggested plan: who wants it (11/23 review, item 7). Left out, voting is hidden. */
   votes?: { names: string[]; mine: boolean } | null;
@@ -215,10 +218,10 @@ export function PlanPanel({
                             {line.with_points ? (
                               <>
                                 <Sparkles className="mb-0.5 inline size-3" /> points
-                                {line.total_cents > 0 ? `, ${dollars(line.total_cents)} cash` : ""}
+                                {line.total_cents > 0 ? `, ${ownAmount(line)} cash` : ""}
                               </>
                             ) : (
-                              dollars(line.total_cents)
+                              ownAmount(line)
                             )}
                           </span>
                         )}
@@ -240,7 +243,7 @@ export function PlanPanel({
                       estCents={item.cost_type === "per_person" || flight ? item.est_cents : null}
                       busy={busy === t.id}
                       onCancel={() => setEditing(null)}
-                      onSave={(cents, points) => run(t.id, () => onLogOwn(t.id, cents, points))}
+                      onSave={(cents, points, foreign) => run(t.id, () => onLogOwn(t.id, cents, points, foreign))}
                       onClear={has ? () => run(t.id, () => onClearOwn(t.id)) : undefined}
                     />
                   )}
@@ -375,38 +378,50 @@ function OwnLineForm({
   line: ExpenseRow | undefined;
   estCents: number | null;
   busy: boolean;
-  onSave: (cents: number, withPoints: boolean) => void;
+  onSave: (cents: number, withPoints: boolean, foreign: { currency: string; cents: number } | null) => void;
   onClear?: () => void;
   onCancel: () => void;
 }) {
+  const savedForeign = line?.currency && line.foreign_cents != null ? { currency: line.currency, cents: line.foreign_cents } : null;
   // Starts blank (T2): the plan's estimate is a hint, never logged as your price unless you type it.
-  const [price, setPrice] = useState(line && line.total_cents > 0 ? String(line.total_cents / 100) : "");
+  const [price, setPrice] = useState(
+    savedForeign ? String(savedForeign.cents / 100) : line && line.total_cents > 0 ? String(line.total_cents / 100) : "",
+  );
+  // T15: your own cost in another currency, kept as written with its dollars at today's rate.
+  const [currency, setCurrency] = useState(savedForeign?.currency ?? "USD");
+  const rate = useUsdRate(currency);
   const [points, setPoints] = useState(line?.with_points ?? false);
   const [tried, setTried] = useState(false);
   // Blank is fine (T2, 11/24): you're booked, and your price can come later or never.
   const typed = price.trim() === "" ? 0 : parseDollars(price);
   const bad = Number.isNaN(typed) || typed < 0;
+  const foreign = currency !== "USD" && !bad && typed > 0 ? { currency, cents: toCents(typed) } : null;
+  // Saved before in the same currency and amount: keeps the dollars it had, so a re-save doesn't move the rate.
+  const kept = Boolean(foreign && savedForeign && foreign.currency === savedForeign.currency && foreign.cents === savedForeign.cents);
+  const usd = !foreign ? null : kept ? line!.total_cents : rate ? toUsdCents(foreign.cents, rate.rate) : null;
+  const noRate = Boolean(foreign && !kept && rate === null);
 
   const submit = () => {
     setTried(true);
-    if (bad) return;
-    onSave(toCents(typed), points);
+    if (bad || noRate || (foreign && usd == null)) return;
+    onSave(foreign ? usd! : toCents(typed), points, foreign);
   };
 
   // A group, not a form: it sits inside the plan dialog's own form (in Cost and who pays, since
   // 11/19), and a form inside a form submits the wrong one. Enter saves it here instead.
   return (
     <div role="group" aria-label={who === "you" ? "Log what you paid" : `Log what ${who} paid`} className="mt-2 space-y-2 pb-1">
-      <label className="block">
+      <div>
         <span className="label-luxury mb-1 block text-white/80">
           {points ? "Cash value or fees (optional)" : who === "you" ? "What you paid (optional)" : `What ${who} paid (optional)`}
         </span>
+        <div className="flex gap-2">
         <input
-          className="field-dark"
+          className="field-dark min-w-0 flex-1"
           inputMode="decimal"
           value={price}
           onChange={(e) => setPrice(e.target.value)}
-          placeholder={estCents ? `$ (about ${dollars(estCents)})` : "$"}
+          placeholder={currency !== "USD" ? currency : estCents ? `$ (about ${dollars(estCents)})` : "$"}
           autoFocus
           aria-label={who === "you" ? "Your own cost" : `${who}'s own cost`}
           onKeyDown={(e) => {
@@ -416,7 +431,20 @@ function OwnLineForm({
             submit();
           }}
         />
-      </label>
+        <CurrencySelect value={currency} onChange={setCurrency} label={who === "you" ? "Your cost's currency" : `${who}'s cost currency`} />
+        </div>
+        {foreign && (
+          <p className="mt-1 text-xs text-white/70" data-testid="own-fx-note">
+            {kept
+              ? `${foreignLabel(foreign.currency, foreign.cents)}, ${dollars(usd!)} in your numbers, as saved.`
+              : rate
+                ? `${foreignLabel(foreign.currency, foreign.cents)} is about ${dollars(usd!)} at today's rate (${rate.rate} from the European Central Bank). Only you and whoever logged it see this.`
+                : rate === null
+                  ? `Couldn't get today's rate for ${currency}. Type what it cost in USD for now.`
+                  : "Getting today's rate..."}
+          </p>
+        )}
+      </div>
       <label className="flex min-h-9 items-center gap-2.5 text-sm text-white">
         <input type="checkbox" className="size-5 accent-[#8c7054]" checked={points} onChange={(e) => setPoints(e.target.checked)} />
         Paid with points
@@ -442,4 +470,11 @@ function OwnLineForm({
       </div>
     </div>
   );
+}
+
+/** An own line's price: as written in its currency, with the dollars, or just dollars (T15). */
+function ownAmount(line: ExpenseRow): string {
+  return line.currency && line.foreign_cents != null
+    ? `${foreignLabel(line.currency, line.foreign_cents)} (about ${dollars(line.total_cents)})`
+    : dollars(line.total_cents);
 }
