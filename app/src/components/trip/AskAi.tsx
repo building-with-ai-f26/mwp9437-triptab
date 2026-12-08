@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { CalendarCheck, ExternalLink, History, MapPin, Plus, Send, Wand2 } from "lucide-react";
 import { Button, DarkField, Dialog } from "../ui";
 import { askAi, clearAskTurns, myAskTurns, saveAskTurn, type AskOption, type AskTurn } from "../../lib/api";
@@ -44,6 +44,7 @@ export function AskAiDialog({
   meId,
   emptySlots,
   initialRequest,
+  autoAsk = false,
   onClose,
   onAdd,
   onFillSlots,
@@ -55,6 +56,8 @@ export function AskAiDialog({
   /** The trip's empty slots, "YYYY-MM-DD part", to pre-pick a day and part for each option. */
   emptySlots: string[];
   initialRequest?: string;
+  /** Sends initialRequest as soon as the sheet opens (See alternatives on a plan, 12/7). */
+  autoAsk?: boolean;
   onClose: () => void;
   onAdd: (pick: AskPick) => Promise<void>;
   /** The older Plan with AI: ideas for every empty slot at once. */
@@ -62,7 +65,7 @@ export function AskAiDialog({
 }) {
   return (
     <Dialog open={open} onClose={onClose} title="Ask AI">
-      {open && <AskPanel {...{ trip, travelers, meId, emptySlots, initialRequest, onAdd, onFillSlots }} />}
+      {open && <AskPanel {...{ trip, travelers, meId, emptySlots, initialRequest, autoAsk, onAdd, onFillSlots }} />}
     </Dialog>
   );
 }
@@ -73,6 +76,7 @@ function AskPanel({
   meId,
   emptySlots,
   initialRequest,
+  autoAsk = false,
   onAdd,
   onFillSlots,
 }: {
@@ -81,6 +85,7 @@ function AskPanel({
   meId: string | null;
   emptySlots: string[];
   initialRequest?: string;
+  autoAsk?: boolean;
   onAdd: (pick: AskPick) => Promise<void>;
   onFillSlots?: () => void;
 }) {
@@ -157,6 +162,15 @@ function AskPanel({
     }
     setBusy(false);
   };
+
+  // See alternatives asks right away, once (a second effect run in dev must not ask twice).
+  const autoAsked = useRef(false);
+  useEffect(() => {
+    if (!autoAsk || autoAsked.current || !initialRequest?.trim()) return;
+    autoAsked.current = true;
+    ask(null);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [autoAsk]);
 
   return (
     <div className="space-y-3 text-white" data-testid="ask-ai">

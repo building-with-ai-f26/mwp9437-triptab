@@ -164,6 +164,7 @@ export type EventName =
   | "add picked"
   | "ask option added"
   | "import to ask"
+  | "alternatives asked"
   | "group link copied"
   | "group link texted"
   | "group link shared"
