@@ -10,6 +10,11 @@ credentials.json
 # AI Agent Local State / Logs (keep curated logs in journal/)
 .claude/*
 !.claude/settings.json
+# Impeccable design skill (Mike's call 12/7: kept in the repo so every session has it)
+!.claude/skills/
+!.claude/agents/
+.impeccable/config.local.json
+.impeccable/hook.cache.json
 .codex/
 .cursor/
 .opencode/

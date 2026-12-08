@@ -1,6 +1,7 @@
 import type { TripBundle, ExpenseRow } from "./api";
 import type { Item } from "./model";
 import type { Category, PackingItem } from "./packing";
+import type { LodgingOption } from "./logistics";
 
 /**
  * The sample trip (Mike's C73, 12/5): a made-up ski weekend in Vermont that anyone can open from the
@@ -82,12 +83,12 @@ export const SAMPLE_TRIP: TripBundle = {
   travelers: [person(ALEX, "Alex", "owner"), person(SAM, "Sam", "owner"), person(JORDAN, "Jordan", "viewer"), person(RILEY, "Riley", "viewer")],
   items: [
     item("sample-drive", { kind: "transport", title: "Drive up from Boston", day: "2027-01-15", part: "morning", status: "planned", location: "Boston to Stowe", est_cents: 9000, start_time: "08:00", end_time: "11:30" }),
-    item("sample-condo", { kind: "stay", title: "Slopeside condo", day: "2027-01-15", part: "day", end_day: "2027-01-17", status: "confirmed", est_cents: 72000 }),
-    item("sample-pizza", { kind: "meal", title: "Pizza and après", day: "2027-01-15", part: "evening", status: "confirmed", est_cents: 9600 }),
-    item("sample-lifts", { kind: "activity", title: "Lift tickets", day: "2027-01-16", part: "morning", end_part: "day", status: "confirmed", est_cents: 13900, cost_type: "per_person" }),
-    item("sample-fondue", { kind: "meal", title: "Fondue night in town", day: "2027-01-16", part: "evening", status: "suggested", est_cents: 4500, cost_type: "per_person", created_by: null }),
-    item("sample-hottub", { kind: "activity", title: "Hot tub and stars", day: "2027-01-16", part: "night", status: "suggested" }),
-    item("sample-lesson", { kind: "activity", title: "Morning ski lesson", day: "2027-01-17", part: "morning", status: "planned", est_cents: 9500, cost_type: "per_person" }),
+    item("sample-condo", { kind: "stay", title: "Slopeside condo", day: "2027-01-15", part: "day", end_day: "2027-01-17", status: "confirmed", location: "Spruce Peak, Stowe", est_cents: 72000 }),
+    item("sample-pizza", { kind: "meal", title: "Pizza and après", day: "2027-01-15", part: "evening", status: "confirmed", location: "Mountain Road, Stowe", est_cents: 9600 }),
+    item("sample-lifts", { kind: "activity", title: "Lift tickets", day: "2027-01-16", part: "morning", end_part: "day", status: "confirmed", location: "Stowe Mountain Resort", est_cents: 13900, cost_type: "per_person" }),
+    item("sample-fondue", { kind: "meal", title: "Fondue night in town", day: "2027-01-16", part: "evening", status: "suggested", location: "Main Street, Stowe", est_cents: 4500, cost_type: "per_person", created_by: null }),
+    item("sample-hottub", { kind: "activity", title: "Hot tub and stars", day: "2027-01-16", part: "night", status: "suggested", location: "Spruce Peak, Stowe" }),
+    item("sample-lesson", { kind: "activity", title: "Morning ski lesson", day: "2027-01-17", part: "morning", status: "planned", location: "Stowe Mountain Resort", est_cents: 9500, cost_type: "per_person" }),
     item("sample-home", { kind: "transport", title: "Drive home", day: "2027-01-17", part: "day", status: "planned", location: "Stowe to Boston" }),
   ],
   link: null,
@@ -148,7 +149,43 @@ export const SAMPLE_TRIP: TripBundle = {
       { item_id: "sample-pack-8", traveler_id: SAM },
     ],
   },
+  // Logistics (12/7): how the group picked the weekend and the condo. Made up for the sample.
+  logistics: {
+    poll: { trip_id: TRIP, from_day: "2027-01-08", to_day: "2027-01-24", nights: 2, updated_at: T },
+    answers: [
+      { traveler_id: ALEX, trip_id: TRIP, days: [...days("2027-01-08", "2027-01-10"), ...days("2027-01-15", "2027-01-17"), ...days("2027-01-22", "2027-01-24")], updated_at: T },
+      { traveler_id: SAM, trip_id: TRIP, days: days("2027-01-14", "2027-01-18"), updated_at: T },
+      { traveler_id: JORDAN, trip_id: TRIP, days: [...days("2027-01-08", "2027-01-10"), ...days("2027-01-15", "2027-01-17")], updated_at: T },
+      { traveler_id: RILEY, trip_id: TRIP, days: days("2027-01-15", "2027-01-24"), updated_at: T },
+    ],
+    options: [
+      stay("sample-stay-condo", "Slopeside condo", "Two bedrooms and a loft, a walk to the lift, shared hot tub.", 72000, "total", ALEX, "sample-condo", "Spruce Peak, Stowe"),
+      stay("sample-stay-cabin", "Cabin on the Mountain Road", "Wood stove and a big kitchen, 10 minutes' drive to the lifts.", 31000, "night", SAM, null, "Mountain Road, Stowe"),
+    ],
+    votes: [
+      { option_id: "sample-stay-condo", traveler_id: ALEX, vote: "yes" },
+      { option_id: "sample-stay-condo", traveler_id: SAM, vote: "yes" },
+      { option_id: "sample-stay-condo", traveler_id: RILEY, vote: "yes" },
+      { option_id: "sample-stay-cabin", traveler_id: SAM, vote: "yes" },
+      { option_id: "sample-stay-cabin", traveler_id: JORDAN, vote: "maybe" },
+      { option_id: "sample-stay-cabin", traveler_id: RILEY, vote: "no" },
+    ],
+    comments: [
+      { option_id: "sample-stay-condo", traveler_id: RILEY, body: "Walking to the lift beats scraping the car every morning.", updated_at: T },
+      { option_id: "sample-stay-cabin", traveler_id: JORDAN, body: "Love the stove, but the drive adds up.", updated_at: T },
+    ],
+  },
 };
+
+function days(from: string, to: string): string[] {
+  const out: string[] = [];
+  for (let d = new Date(`${from}T00:00:00Z`); d <= new Date(`${to}T00:00:00Z`); d.setUTCDate(d.getUTCDate() + 1)) out.push(d.toISOString().slice(0, 10));
+  return out;
+}
+
+function stay(id: string, title: string, notes: string, cents: number, basis: LodgingOption["price_basis"], by: string, booked: string | null = null, place: string | null = null): LodgingOption {
+  return { id, trip_id: TRIP, title, url: null, photo_url: null, price_cents: cents, price_basis: basis, notes, place, added_by: by, booked_item: booked, created_at: T };
+}
 
 function pack(id: string, text: string, category: Category, owner: string | null, p: Partial<PackingItem> = {}): PackingItem {
   return { id, trip_id: TRIP, text, category, shared: false, ai: false, traveler_id: owner, suggested_by: null, created_at: T, ...p };
