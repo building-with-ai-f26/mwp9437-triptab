@@ -1135,8 +1135,9 @@ export default function TripPage({ sample }: { sample?: TripBundle } = {}) {
             <>
             {/* With Logistics (12/7), the travel summary moves there from the top of the itinerary. */}
             {!overview && !logistics && travelCard}
-            {overview && (
+            {(overview || (!wide && tab === "itinerary")) && (
               <WhatsNext
+                compact={!wide}
                 days={days}
                 items={items}
                 travelers={travelers}
