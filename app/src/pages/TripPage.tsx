@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { CalendarDays, CalendarPlus, Check, Compass, FileText, FileUp, LayoutDashboard, ListChecks, Pencil, Plus, Settings, Sparkles, UserPlus, Users, Wallet } from "lucide-react";
 import { PlanWithAiDialog } from "../components/trip/PlanWithAi";
@@ -6,6 +6,8 @@ import { TopBar } from "../components/TopBar";
 import { ConfirmBanner } from "../components/ConfirmBanner";
 import { Button, ErrorNote, PhotoFrame, Segmented, Spinner } from "../components/ui";
 import { WeekView } from "../components/trip/WeekView";
+// The map pulls in MapLibre (about 1 MB), so it loads only when someone opens a map.
+const TripMap = lazy(() => import("../components/trip/TripMap"));
 import { ActionsCard } from "../components/trip/Actions";
 import { PackingCards } from "../components/trip/Packing";
 import { addPackingItems, loadPacking, makeGuide, removePackingItem, setPacked, type PackingBundle } from "../lib/packing";
@@ -41,6 +43,7 @@ import { ForwardAddress, InboxBanner } from "../components/trip/Inbox";
 import type { InboxItem } from "../lib/inbox";
 import { atEstimate, costToCome, draftForeign, draftPlacement, draftUsdCents, mergePatch, type Draft } from "../lib/importPlans";
 import { splitDays } from "../lib/repeat";
+import { shortDate } from "../lib/schedule";
 import { mapsLink } from "../lib/maps";
 import { foreignLabel, toUsdCents, usdRate } from "../lib/rates";
 import { evenShares, mergeSchedule, paymentTodoTitle, planPrice, scheduleLabel, summarize, type PlanPayment } from "../lib/schedule";
@@ -178,7 +181,8 @@ export default function TripPage({ sample }: { sample?: TripBundle } = {}) {
   const [expenseTarget, setExpenseTarget] = useState<ExpenseTarget | null>(null);
   const [settling, setSettling] = useState(false);
   const [paymentTarget, setPaymentTarget] = useState<Partial<PaymentDraft> | null>(null);
-  const [view, setView] = useState<"days" | "week">("days");
+  const [view, setView] = useState<"days" | "week" | "map">("days");
+  const [mapDay, setMapDay] = useState<string | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [importing, setImporting] = useState(false);
   // Email-in (11/20): the email whose plans are open on import's review.
@@ -1208,10 +1212,12 @@ export default function TripPage({ sample }: { sample?: TripBundle } = {}) {
                   onChange={(v) => {
                     setView(v);
                     if (v === "week") track("week view opened", { days: days.length });
+                    if (v === "map") track("map opened", { where: "itinerary" });
                   }}
                   options={[
                     { value: "days", label: wide ? "Day by day" : "Days" },
                     { value: "week", label: "Week" },
+                    { value: "map", label: "Map" },
                   ]}
                 />
                 </div>
@@ -1232,7 +1238,23 @@ export default function TripPage({ sample }: { sample?: TripBundle } = {}) {
               </div>
             </div>
             {error && <ErrorNote>{error}</ErrorNote>}
-            {view === "week" ? (
+            {view === "map" ? (
+              <div className="pb-16">
+                <div className="mb-2 flex items-center gap-2">
+                  <select className="field !h-9 !w-auto text-sm" value={mapDay ?? ""} onChange={(e) => setMapDay(e.target.value || null)} aria-label="Map day">
+                    <option value="">All days</option>
+                    {days.map((d) => (
+                      <option key={d.date} value={d.date}>
+                        {shortDate(d.date)}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <Suspense fallback={<Spinner />}>
+                  <TripMap items={items} stops={stops} options={logistics?.options ?? []} people={travelers.length} day={mapDay} onOpenItem={openPlan} onOpenOption={() => pickTab("logistics")} />
+                </Suspense>
+              </div>
+            ) : view === "week" ? (
               <WeekView days={days} actions={actions} />
             ) : (
               <MovePlans onMove={moveItem}>
@@ -1298,6 +1320,20 @@ export default function TripPage({ sample }: { sample?: TripBundle } = {}) {
                   bundle={logistics}
                   travelers={travelers}
                   meId={sample ? null : meId}
+                  renderMap={(nights: number) => (
+                    <Suspense fallback={<Spinner />}>
+                      <TripMap
+                        items={items.filter((i) => i.kind === "stay")}
+                        stops={stops}
+                        options={logistics.options}
+                        people={travelers.length}
+                        nights={nights}
+                        className="h-[320px] sm:h-[380px]"
+                        testId="lodging-map"
+                        onOpenOption={(o) => document.getElementById(`lodging-${o.id}`)?.scrollIntoView({ behavior: "smooth", block: "center" })}
+                      />
+                    </Suspense>
+                  )}
                   canEdit={editable}
                   onAdd={async (input) => {
                     if (!meId) return;

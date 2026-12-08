@@ -1,0 +1,199 @@
+/**
+ * The trip map (Mike's call, 12/7: free open map, MapLibre with OpenFreeMap tiles; no key, no
+ * account, no bill). Loaded only when someone opens a map, so the rest of the app stays light.
+ * Pins: plans with a Where, in the kind's color and numbered in day order; places to stay as a
+ * price tag, green once booked. A tap opens a card with the plan, and Open goes to it.
+ */
+import { useEffect, useMemo, useRef, useState } from "react";
+import maplibregl from "maplibre-gl";
+import "maplibre-gl/dist/maplibre-gl.css";
+import type { Item, Stop } from "../../lib/model";
+import { dollars } from "../../lib/model";
+import { perPersonCents, type LodgingOption } from "../../lib/logistics";
+import { boundsOf, locateAll, pinSources, stopFor, type Pin, type PinSource } from "../../lib/mapPins";
+import { stopCenter } from "../../lib/places";
+import { shortDate } from "../../lib/schedule";
+
+const STYLE = "https://tiles.openfreemap.org/styles/positron";
+
+/** The card stripes' colors (index.css), so a pin matches its plan. */
+const COLOR: Record<string, string> = {
+  activity: "hsl(350 50% 52%)",
+  meal: "hsl(30 25% 40%)",
+  stay: "hsl(30 15% 38%)",
+  transport: "hsl(225 30% 45%)",
+  flight: "hsl(225 30% 45%)",
+};
+const BOOKED = "#2f5a49";
+
+export interface TripMapProps {
+  items: Item[];
+  stops: Stop[];
+  options?: LodgingOption[];
+  /** For a place's price a person. */
+  people?: number;
+  nights?: number;
+  /** Only this day's plans (places to stay always show); null for the whole trip. */
+  day?: string | null;
+  onOpenItem?: (item: Item) => void;
+  onOpenOption?: (option: LodgingOption) => void;
+  /** Tailwind height classes. */
+  className?: string;
+  testId?: string;
+}
+
+export default function TripMap({ items, stops, options = [], people = 1, nights = 1, day = null, onOpenItem, onOpenOption, className = "h-[420px] sm:h-[560px]", testId = "trip-map" }: TripMapProps) {
+  const box = useRef<HTMLDivElement>(null);
+  const map = useRef<maplibregl.Map | null>(null);
+  const markers = useRef<maplibregl.Marker[]>([]);
+  const [ready, setReady] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const [found, setFound] = useState<{ pins: Pin[]; missing: PinSource[] } | null>(null);
+
+  const sources = useMemo(() => pinSources(items, stops, options), [items, stops, options]);
+  // Look up only when the Wheres change, not on every vote.
+  const lookupKey = sources.map((s) => `${s.id}:${s.near}:${s.where}`).join("|");
+
+  // Callbacks live in a ref so a new function each render doesn't redraw the pins.
+  const open = useRef({ onOpenItem, onOpenOption });
+  open.current = { onOpenItem, onOpenOption };
+
+  useEffect(() => {
+    if (!box.current) return;
+    let m: maplibregl.Map;
+    try {
+      m = new maplibregl.Map({ container: box.current, style: STYLE, center: [0, 30], zoom: 1, attributionControl: { compact: true }, cooperativeGestures: false });
+    } catch {
+      // No WebGL (an old phone, a locked-down browser): say so instead of a blank box.
+      setFailed(true);
+      return;
+    }
+    m.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-right");
+    m.on("load", () => setReady(true));
+    m.on("error", () => undefined);
+    map.current = m;
+    return () => {
+      m.remove();
+      map.current = null;
+    };
+  }, []);
+
+  useEffect(() => {
+    let live = true;
+    setFound(null);
+    locateAll(sources).then((r) => live && setFound(r));
+    return () => {
+      live = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [lookupKey]);
+
+  const shown = useMemo(() => {
+    if (!found) return null;
+    const byId = new Map(sources.map((s) => [s.id, s]));
+    // Fresh plan and option data (titles, booked) over the looked-up spots.
+    const pins = found.pins.filter((p) => byId.has(p.id)).map((p) => ({ ...p, ...byId.get(p.id)! }));
+    const onDay = (p: PinSource) => !day || p.kind === "lodging" || (p.item && p.item.day <= day && day <= (p.item.end_day ?? p.item.day));
+    return { pins: pins.filter(onDay), missing: found.missing.filter((s) => byId.has(s.id) && onDay(s)) };
+  }, [found, sources, day]);
+
+  useEffect(() => {
+    const m = map.current;
+    if (!m || !ready || !shown) return;
+    for (const mk of markers.current) mk.remove();
+    markers.current = [];
+    let n = 0;
+    for (const p of shown.pins) {
+      const el = document.createElement("button");
+      el.type = "button";
+      el.setAttribute("data-testid", "map-pin");
+      el.setAttribute("data-kind", p.kind);
+      let label: string;
+      if (p.kind === "lodging") {
+        const o = p.option!;
+        const each = perPersonCents(o, nights, people);
+        label = each != null ? `${dollars(Math.round(each / 100) * 100)}` : "Stay";
+        el.textContent = label;
+        el.style.cssText = `background:${o.booked_item ? BOOKED : "#fff"};color:${o.booked_item ? "#fff" : "#1c1917"};border:1.5px solid ${o.booked_item ? BOOKED : "#1c1917"};border-radius:999px;padding:2px 8px;font:700 12px/1.4 system-ui,sans-serif;box-shadow:0 2px 6px rgba(0,0,0,.25);cursor:pointer;white-space:nowrap`;
+      } else {
+        n += 1;
+        label = String(n);
+        el.textContent = label;
+        el.style.cssText = `background:${COLOR[p.kind] ?? COLOR.activity};color:#fff;border:2px solid #fff;border-radius:999px;width:26px;height:26px;display:grid;place-items:center;font:700 12px/1 system-ui,sans-serif;box-shadow:0 2px 6px rgba(0,0,0,.3);cursor:pointer`;
+      }
+      el.setAttribute("aria-label", `${p.title}${p.day ? `, ${shortDate(p.day)}` : ""}`);
+      const popup = new maplibregl.Popup({ offset: 16, closeButton: true, maxWidth: "240px" }).setDOMContent(card(p, people, nights, open));
+      markers.current.push(new maplibregl.Marker({ element: el }).setLngLat([p.lon, p.lat]).setPopup(popup).addTo(m));
+    }
+    const bounds = boundsOf(shown.pins);
+    if (bounds) {
+      m.fitBounds(bounds, { padding: 48, maxZoom: 15, duration: 0 });
+    } else {
+      const stop = stopFor(day, stops);
+      if (stop)
+        stopCenter(stop.name).then((c) => {
+          if (c && map.current === m) m.jumpTo({ center: [c.lon, c.lat], zoom: 11 });
+        });
+    }
+  }, [ready, shown, stops, day, people, nights]);
+
+  if (failed)
+    return (
+      <p className="rounded-2xl bg-white/50 p-4 text-sm" data-testid={testId}>
+        This browser can't draw the map. The plans are all on Day by day.
+      </p>
+    );
+
+  return (
+    <div data-testid={testId}>
+      <div className={`relative overflow-hidden rounded-2xl border border-white/60 ${className}`}>
+        {/* MapLibre sets position: relative on this box, so it fills by size, not by inset. */}
+        <div ref={box} className="h-full w-full" />
+        {!shown && <p className="absolute left-3 top-3 rounded-full bg-white/90 px-3 py-1 text-xs font-semibold shadow">Finding places…</p>}
+        {shown && !shown.pins.length && (
+          <p className="absolute inset-x-3 top-3 rounded-xl bg-white/90 px-3 py-2 text-xs shadow">
+            {sources.length ? "None of these places could be found on the map." : "Give a plan a Where, or a place to stay an area, and it shows up here."}
+          </p>
+        )}
+      </div>
+      {shown && shown.missing.length > 0 && (
+        <p className="mt-2 text-xs text-muted-foreground" data-testid="map-missing">
+          Not on the map (couldn't find the place): {shown.missing.map((s) => s.title).join(", ")}
+        </p>
+      )}
+    </div>
+  );
+}
+
+/** The card a pin opens: what, when, where, and a button to the plan or the place. */
+function card(p: Pin, people: number, nights: number, open: { current: { onOpenItem?: (i: Item) => void; onOpenOption?: (o: LodgingOption) => void } }): HTMLElement {
+  const root = document.createElement("div");
+  root.style.cssText = "font:14px/1.35 system-ui,sans-serif;color:#1c1917";
+  const h = document.createElement("p");
+  h.style.cssText = "font-weight:700;margin:0 16px 2px 0";
+  h.textContent = p.title;
+  root.appendChild(h);
+  const sub = document.createElement("p");
+  sub.style.cssText = "margin:0;font-size:12px;color:#57534e";
+  if (p.option) {
+    const each = perPersonCents(p.option, nights, people);
+    sub.textContent = [p.option.booked_item ? "Booked" : "Place to stay", each != null ? `~${dollars(each)} a person` : null, p.where].filter(Boolean).join(" · ");
+  } else {
+    sub.textContent = [p.day ? shortDate(p.day) : null, p.where].filter(Boolean).join(" · ");
+  }
+  root.appendChild(sub);
+  const go = p.item ? open.current.onOpenItem : open.current.onOpenOption;
+  if (go) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.textContent = p.item ? "Open plan" : "See the place";
+    b.style.cssText = "margin-top:8px;border-radius:999px;background:#1c1917;color:#fff;font:600 12px/1 system-ui,sans-serif;padding:8px 12px;cursor:pointer";
+    b.onclick = () => {
+      const now = p.item ? open.current.onOpenItem : open.current.onOpenOption;
+      if (p.item) (now as ((i: Item) => void) | undefined)?.(p.item);
+      else if (p.option) (now as ((o: LodgingOption) => void) | undefined)?.(p.option);
+    };
+    root.appendChild(b);
+  }
+  return root;
+}

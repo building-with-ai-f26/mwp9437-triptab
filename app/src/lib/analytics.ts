@@ -151,6 +151,7 @@ export type EventName =
   | "lodging voted"
   | "lodging commented"
   | "lodging booked"
+  | "map opened"
   | "pdf opened"
   | "calendar downloaded"
   | "trip settings opened"

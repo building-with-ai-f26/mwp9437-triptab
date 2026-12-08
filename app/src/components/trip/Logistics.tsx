@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
-import { BedDouble, CalendarRange, Check, ExternalLink, MessageCircle, Pencil, Plus, ThumbsDown, ThumbsUp, Trash2, Undo2, X } from "lucide-react";
+import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { BedDouble, CalendarRange, Map as MapIcon, Check, ExternalLink, MessageCircle, Pencil, Plus, ThumbsDown, ThumbsUp, Trash2, Undo2, X } from "lucide-react";
 import { Button, Segmented } from "../ui";
 import { addDays, dateRange, dollars, longDay, nightsBetween, type Stop, type Traveler, type Trip } from "../../lib/model";
 import {
@@ -456,10 +456,13 @@ export function LodgingCard({
   onComment,
   onBook,
   onUnbook,
+  renderMap,
 }: {
   trip: Trip;
   stops: Stop[];
   bundle: LogisticsBundle;
+  /** The places on a map (loaded only when opened). */
+  renderMap?: (nights: number) => ReactNode;
   travelers: Traveler[];
   meId: string | null;
   canEdit: boolean;
@@ -474,6 +477,7 @@ export function LodgingCard({
   const people = travelers.map((t) => t.id);
   const ranked = rankOptions(bundle.options, bundle.votes, people);
   const [adding, setAdding] = useState(false);
+  const [mapOpen, setMapOpen] = useState(false);
   const nights = bundle.poll?.nights ?? Math.max(1, nightsBetween(trip.start_date, trip.end_date));
   const top = ranked.find((o) => !o.booked_item);
   const topYes = top ? tally(bundle.votes, top.id, people).yes.length : 0;
@@ -490,14 +494,22 @@ export function LodgingCard({
               : "Add the places you're weighing: paste a link, and everyone votes."}
           </p>
         </div>
-        {meId && !adding && (
-          <Button size="sm" onClick={() => setAdding(true)}>
-            <Plus /> Add a place
-          </Button>
-        )}
+        <div className="flex shrink-0 gap-2">
+          {renderMap && (
+            <Button size="sm" variant="glass" className="!bg-white/60 font-semibold" aria-pressed={mapOpen} onClick={() => setMapOpen((v) => !v)}>
+              <MapIcon /> {mapOpen ? "Hide map" : "Map"}
+            </Button>
+          )}
+          {meId && !adding && (
+            <Button size="sm" onClick={() => setAdding(true)}>
+              <Plus /> Add a place
+            </Button>
+          )}
+        </div>
       </div>
 
       <SearchRow stops={stops} people={travelers.length} />
+      {mapOpen && renderMap && <div className="mt-3">{renderMap(nights)}</div>}
 
       {adding && meId && (
         <LodgingForm
@@ -578,6 +590,7 @@ function LodgingForm({ start, onSave, onCancel }: { start?: LodgingOption; onSav
   const [price, setPrice] = useState(start?.price_cents != null ? String(start.price_cents / 100) : "");
   const [basis, setBasis] = useState<PriceBasis>(start?.price_basis ?? "total");
   const [notes, setNotes] = useState(start?.notes ?? "");
+  const [place, setPlace] = useState(start?.place ?? "");
   const { error, busy, run, setError } = useRun();
   const submit = (e: FormEvent) => {
     e.preventDefault();
@@ -590,6 +603,7 @@ function LodgingForm({ start, onSave, onCancel }: { start?: LodgingOption; onSav
       price_cents: dollarsTyped ? Math.round(Number(dollarsTyped) * 100) : null,
       price_basis: basis,
       notes: notes || null,
+      place: place || null,
     };
     try {
       cleanLodging(input);
@@ -633,7 +647,13 @@ function LodgingForm({ start, onSave, onCancel }: { start?: LodgingOption; onSav
           ))}
         </select>
       </div>
-      <input className="field w-full" value={photo} onChange={(e) => setPhoto(e.target.value)} placeholder="Photo link (optional): right-click a photo, Copy image address" aria-label="Photo link" inputMode="url" />
+      <input className="field w-full" value={place} onChange={(e) => setPlace(e.target.value)} placeholder="Area or address, for the map (like Verbier, Rue de Medran)" aria-label="Area or address" maxLength={200} />
+      <div className="flex items-center gap-2">
+        <input className="field min-w-0 flex-1" value={photo} onChange={(e) => setPhoto(e.target.value)} placeholder="Photo (optional): right-click the listing's photo, Copy image address" aria-label="Photo link" inputMode="url" />
+        {/^https:\/\//i.test(photo.trim()) && (
+          <img src={photo.trim()} alt="Photo preview" referrerPolicy="no-referrer" className="size-11 shrink-0 rounded-lg object-cover" data-testid="photo-preview" />
+        )}
+      </div>
       <textarea className="field min-h-16 w-full py-2" value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Notes: bedrooms, hot tub, walk to the lift" aria-label="Notes" maxLength={500} />
       <div className="flex gap-2">
         <Button type="submit" disabled={busy || !title.trim()}>
@@ -714,7 +734,7 @@ function OptionRow({
   }
 
   return (
-    <li className="py-3" data-testid="lodging-option">
+    <li className="scroll-mt-24 py-3" id={`lodging-${o.id}`} data-testid="lodging-option">
       <div className="flex gap-3">
         <div className="size-20 shrink-0 overflow-hidden rounded-xl bg-sand sm:size-24">
           {o.photo_url && imgOk ? (
@@ -745,7 +765,7 @@ function OptionRow({
             )}
           </div>
           <p className="text-xs text-muted-foreground">
-            {[each != null ? `~${dollars(each)} a person` : null, site, adder ? `added by ${adder.id === meId ? "you" : firstName(adder)}` : null]
+            {[each != null ? `~${dollars(each)} a person` : null, o.place?.trim() || null, site, adder ? `added by ${adder.id === meId ? "you" : firstName(adder)}` : null]
               .filter(Boolean)
               .join(" · ")}
           </p>

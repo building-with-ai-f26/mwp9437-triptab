@@ -35,6 +35,8 @@ export interface LodgingOption {
   price_cents: number | null;
   price_basis: PriceBasis;
   notes: string | null;
+  /** An area or address for the map (12/7); missing on a database without it yet. */
+  place?: string | null;
   added_by: string | null;
   /** The stay plan an Owner made from it ("Book this one"). */
   booked_item: string | null;
@@ -220,6 +222,8 @@ export interface LodgingInput {
   price_cents: number | null;
   price_basis: PriceBasis;
   notes: string | null;
+  /** An area or address, for the map. */
+  place?: string | null;
 }
 
 /** Tidies what someone typed; throws with a plain message when it can't be saved. */
@@ -233,7 +237,10 @@ export function cleanLodging(input: LodgingInput): LodgingInput {
   if (photo && (photo.length > 2000 || !/^https:\/\//i.test(photo) || !isWebLink(photo))) throw new Error("The photo needs an https:// address.");
   const notes = input.notes?.trim().slice(0, 500) || null;
   const price = input.price_cents != null && input.price_cents >= 0 ? Math.round(input.price_cents) : null;
-  return { title, url, photo_url: photo, price_cents: price, price_basis: input.price_basis, notes };
+  const out: LodgingInput = { title, url, photo_url: photo, price_cents: price, price_basis: input.price_basis, notes };
+  // Only sent when the form has the field, so a database without the column still saves.
+  if (input.place !== undefined) out.place = input.place?.trim().slice(0, 200) || null;
+  return out;
 }
 
 function isWebLink(s: string): boolean {
@@ -361,7 +368,7 @@ export function stayFromOption(o: LodgingOption, trip: Pick<Trip, "start_date" |
     end_part: null,
     start_time: null,
     end_time: null,
-    location: null,
+    location: o.place?.trim() || null,
     link: planLink(o.url),
     notes: o.notes,
     status: "planned",
