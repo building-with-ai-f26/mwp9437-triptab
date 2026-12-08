@@ -1253,11 +1253,16 @@ export default function TripPage({ sample }: { sample?: TripBundle } = {}) {
                 ? "sticky top-32 max-h-[calc(100dvh-8rem)] space-y-4 self-start overflow-y-auto"
                 : wide && tab === "money"
                   ? "grid grid-cols-[380px_minmax(0,1fr)] items-start gap-8"
+                  : wide && tab === "logistics"
+                    ? ""
                   : `space-y-4 ${wide ? "mx-auto max-w-2xl" : ""}`
             } ${tab === "itinerary" ? "hidden" : ""}`}
           >
             {logistics && (
-              <div className={`space-y-4 ${!overview && tab === "logistics" ? "" : "hidden"}`} data-testid="logistics-pane">
+              <div
+                className={`${!overview && tab === "logistics" ? "" : "hidden"} ${wide ? "grid grid-cols-2 items-start gap-6" : "space-y-4"}`}
+                data-testid="logistics-pane"
+              >
                 <DatesCard
                   trip={trip}
                   bundle={logistics}
@@ -1286,6 +1291,7 @@ export default function TripPage({ sample }: { sample?: TripBundle } = {}) {
                     await reload();
                   }}
                 />
+                <div className="space-y-4">
                 <LodgingCard
                   trip={trip}
                   bundle={logistics}
@@ -1329,7 +1335,9 @@ export default function TripPage({ sample }: { sample?: TripBundle } = {}) {
                     await reload();
                   }}
                 />
-                {!overview && travelCard}
+                {/* Under the lodging: the right-hand column on a laptop. */}
+                {travelCard}
+                </div>
               </div>
             )}
             <div className={overview || tab === "todo" ? "" : "hidden"}>

@@ -259,7 +259,6 @@ function PollView({
     }
     m.days.push(d);
   }
-  const inBest = (d: string) => best[0] && d >= best[0].start && d <= best[0].end;
   const isTrip = (s: Stretch) => s.start === trip.start_date && s.end === trip.end_date;
 
   return (
@@ -273,7 +272,7 @@ function PollView({
         <ol className="mt-3 space-y-2" data-testid="best-stretches">
           {best.map((s, i) => (
             <li key={s.start} className={`rounded-xl p-3 ${i === 0 ? "bg-gold-light" : "bg-white/50"}`}>
-              <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+              <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-3">
                 <div className="min-w-0 flex-1">
                   <p className="text-xs font-semibold text-gold-dark">{i === 0 ? `Best ${poll.nights} nights` : "Also works"}</p>
                   <p className="font-display text-base font-bold">
@@ -286,7 +285,7 @@ function PollView({
                   </p>
                 </div>
                 {isTrip(s) ? (
-                  <span className="inline-flex items-center gap-1 rounded-full bg-white/70 px-2.5 py-1 text-xs font-semibold text-green-800">
+                  <span className="inline-flex items-center gap-1 self-start rounded-full bg-white/70 px-2.5 py-1 text-xs font-semibold text-green-800 sm:self-auto">
                     <Check className="size-3.5" /> The trip's dates
                   </span>
                 ) : (
@@ -370,7 +369,7 @@ function PollView({
                     data-day={d}
                     className={`relative flex h-11 flex-col items-center justify-center rounded-lg text-sm font-semibold leading-none transition-colors ${heat(free, travelers.length)} ${
                       me ? "ring-2 ring-inset ring-foreground" : ""
-                    } ${picked === d ? "outline-2 outline-offset-1 outline-primary" : ""} ${inBest(d) ? "underline decoration-2 underline-offset-4" : ""}`}
+                    } ${picked === d ? "outline-2 outline-offset-1 outline-primary" : ""}`}
                   >
                     {Number(d.slice(8))}
                     <span className="mt-0.5 text-[10px] font-bold opacity-90">{free || ""}</span>
@@ -697,8 +696,10 @@ function OptionRow({
               .join(" · ")}
           </p>
           {o.notes && <p className="mt-1 whitespace-pre-line text-sm">{o.notes}</p>}
-
-          <div className="mt-2 flex flex-wrap gap-1.5" role="group" aria-label={`Your vote on ${o.title}`}>
+        </div>
+      </div>
+      <div className="mt-2 sm:pl-[108px]">
+          <div className="flex flex-wrap gap-1.5" role="group" aria-label={`Your vote on ${o.title}`}>
             {VOTES.map(({ value, label, Icon }) => {
               const on = myVote === value;
               const n = t[value].length;
@@ -817,7 +818,6 @@ function OptionRow({
             )}
           </div>
           <Alert>{error}</Alert>
-        </div>
       </div>
     </li>
   );

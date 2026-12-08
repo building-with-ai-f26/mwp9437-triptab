@@ -7,7 +7,7 @@ import { LANDING_PHOTO } from "../lib/photos";
  * TripTab's privacy page (Build 3), linked from the landing page, sign-in and Google's consent
  * screen. Every line describes what the code does today: change it with the code it describes.
  */
-const UPDATED = "December 6, 2026";
+const UPDATED = "December 7, 2026";
 const CONTACT = "privacy@triptab.org";
 
 const SECTIONS: { title: string; body: ReactNode }[] = [
@@ -42,6 +42,12 @@ const SECTIONS: { title: string; body: ReactNode }[] = [
         <li>
           <b>Plans you say you want:</b> if you tap I want this on a suggested plan, TripTab keeps that vote until you
           take it back or the plan is removed.
+        </li>
+        <li>
+          <b>Dates you can go and places to stay:</b> on a trip's Logistics tab, the days you mark as free, the places
+          to stay you add (a link, a name, a photo link, a price and notes), and your yes, maybe or no and comment on
+          each. TripTab keeps them until you change them or the trip is deleted. It doesn't visit the links you add;
+          a photo link is shown by loading the photo from the site it's on.
         </li>
         <li>
           <b>Feedback you send:</b> if you use Send feedback, what you wrote, whether you called it a bug, an idea or
@@ -96,6 +102,10 @@ const SECTIONS: { title: string; body: ReactNode }[] = [
           only once at least 3 people on the trip have answered, so a count can't point at one person.
         </li>
         <li>Your votes on suggested plans are shown, with your name, to the people on that trip.</li>
+        <li>
+          The days you can go, and your votes and comments on places to stay, are shown, with your name, to the people
+          on that trip.
+        </li>
         <li>Feedback you send is read only by the person who builds TripTab, who gets it by email too, never by the people on your trips.</li>
         <li>A price you mark as your own (when everyone pays their own) is shown only to you.</li>
         <li>TripTab never sells your data, shows ads, or shares it with anyone beyond the services below.</li>
