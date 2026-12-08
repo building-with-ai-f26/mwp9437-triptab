@@ -134,6 +134,12 @@ export interface ExpenseRow {
   own: boolean;
   /** Own lines only: paid with points; total_cents is then the optional cash value. */
   with_points: boolean;
+  /**
+   * An own line that also covered other people (one person buying for part of the group, 12/7):
+   * one share per person it covers, so it moves balances like any shared cost, and the whole trip
+   * can read it. Undefined on a database without the column yet.
+   */
+  covers_others?: boolean;
   created_at: string;
   expense_shares: ExpenseShare[];
   /**
@@ -738,6 +744,8 @@ export async function logOwnLine(
   travelerId: string,
   cents: number,
   withPoints: boolean,
+  /** Anyone else it covered (bought for part of the group): split evenly with them, and they owe their part. */
+  forIds: string[] = [],
   /** T15: typed in another currency, the amount as written; cents is then dollars at the day's rate. */
   foreign?: { currency: string; cents: number } | null,
 ): Promise<ItemStatus> {
@@ -746,9 +754,10 @@ export async function logOwnLine(
     p_traveler: travelerId,
     p_cents: cents,
     p_with_points: withPoints,
-    // Always both, so the call reaches the six-argument version (dollars clear a currency saved before).
-    p_currency: foreign?.currency ?? null,
-    p_foreign_cents: foreign?.cents ?? null,
+    // Sent only when it covers others, so a plain line still works against a database without p_for.
+    ...(forIds.length > 0 ? { p_for: forIds } : {}),
+    // T15: sent only for another currency; left out, the line saves (or goes back to) plain dollars.
+    ...(foreign ? { p_currency: foreign.currency, p_foreign_cents: foreign.cents } : {}),
   });
   if (error) throw new Error(friendly(error));
   return data as ItemStatus;

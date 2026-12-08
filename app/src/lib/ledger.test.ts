@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bookedLabel, goingList, peopleMatchingBills, groupExpenses, isGoing, myNumbers, myShareOf, ownLineOf, ownProgress, settle, statusFor, venmoLink } from "./ledger";
+import { bookedLabel, coveringLineOf, evenParts, goingList, peopleMatchingBills, groupExpenses, isGoing, myNumbers, myShareOf, ownLineOf, ownProgress, settle, statusFor, venmoLink } from "./ledger";
 import type { ExpenseRow, ItemPerson, Payment } from "./api";
 import type { Traveler } from "./model";
 
@@ -293,5 +293,91 @@ describe("each person's own status on own-pay plans (T2)", () => {
     const vicOut = [on[0], { item_id: "f", traveler_id: "vic", going: false }];
     expect(statusFor(flight, "mike", vicOut, mikeBooked)).toBe("confirmed");
     expect(statusFor(flight, "vic", vicOut, mikeBooked)).toBe("planned");
+  });
+});
+
+describe("one person buys for part of the group (12/7)", () => {
+  // Lift tickets on an each-pays-their-own plan, five on the trip: Alex buys for Alex, Ben and Cara
+  // ($300, $100 each); Dan buys his own ($95); Eve hasn't booked. Plus a $150 dinner Eve paid, five ways.
+  const crew = ["alex", "ben", "cara", "dan", "eve"].map(t);
+  const shared = (id: string, paid_by: string, total: number, ids: string[]): ExpenseRow => ({
+    ...expense(id, paid_by, total, Object.entries(evenParts(total, ids)), "lifts"),
+    own: true,
+    covers_others: ids.length > 1,
+  });
+  const ownLine = (id: string, who: string, total: number): ExpenseRow => ({ ...expense(id, who, total, [[who, total]], "lifts"), own: true });
+  const lifts = shared("lifts-alex", "alex", 30000, ["alex", "ben", "cara"]);
+  const dinner = expense("dinner", "eve", 15000, [["alex", 3000], ["ben", 3000], ["cara", 3000], ["dan", 3000], ["eve", 3000]]);
+  const all = [lifts, ownLine("lifts-dan", "dan", 9500), dinner];
+
+  it("splits evenly in whole cents, buyer first, and adds back to the total", () => {
+    expect(evenParts(30000, ["alex", "ben", "cara"])).toEqual({ alex: 10000, ben: 10000, cara: 10000 });
+    expect(evenParts(10000, ["alex", "ben", "cara"])).toEqual({ alex: 3334, ben: 3333, cara: 3333 });
+    expect(evenParts(10001, ["a", "b", "c"])).toEqual({ a: 3334, b: 3334, c: 3333 });
+    expect(evenParts(500, [])).toEqual({});
+  });
+
+  it("only the people it covered owe the buyer; Dan and Eve owe nothing for the tickets", () => {
+    const { balances } = settle([lifts], crew);
+    expect(balances).toEqual({ alex: 20000, ben: -10000, cara: -10000, dan: 0, eve: 0 });
+  });
+
+  it("Settle up pays the buyer back from just those people", () => {
+    const { transfers } = settle([lifts], crew);
+    expect(transfers).toHaveLength(2);
+    expect(transfers.every((x) => x.to === "alex")).toBe(true);
+    expect(transfers.map((x) => x.from).sort()).toEqual(["ben", "cara"]);
+    expect(transfers.reduce((n, x) => n + x.amountCents, 0)).toBe(20000);
+  });
+
+  it("nets with the rest of the tab, and a private own line still moves nothing", () => {
+    const { balances, transfers } = settle(all, crew);
+    // Alex: +200 lifts -30 dinner; Ben, Cara: -100 -30; Dan: -30 (his own $95 nets out); Eve: +120.
+    expect(balances).toEqual({ alex: 17000, ben: -13000, cara: -13000, dan: -3000, eve: 12000 });
+    expect(Object.values(balances).reduce((a, b) => a + b, 0)).toBe(0);
+    const net: Record<string, number> = Object.fromEntries(crew.map((p) => [p.id, 0]));
+    for (const x of transfers) {
+      net[x.from] += x.amountCents;
+      net[x.to] -= x.amountCents;
+    }
+    expect(net).toEqual({ alex: -17000, ben: 13000, cara: 13000, dan: 3000, eve: -12000 });
+  });
+
+  it("a recorded payment from Ben clears his part", () => {
+    const pay: Payment = { id: "p", trip_id: "trip", from_traveler: "ben", to_traveler: "alex", amount_cents: 10000, method: "venmo", paid_on: "2026-12-07", note: null, created_by: null, created_at: "" };
+    const { balances } = settle([lifts], crew, [pay]);
+    expect(balances).toEqual({ alex: 10000, ben: 0, cara: -10000, dan: 0, eve: 0 });
+  });
+
+  it("your numbers: the buyer paid it all and is owed the rest; Ben owes his part; not counted as own spend", () => {
+    expect(myNumbers([lifts], "alex")).toMatchObject({ tripTotal: 30000, paid: 30000, share: 10000, balance: 20000, own: 0 });
+    expect(myNumbers([lifts], "ben")).toMatchObject({ tripTotal: 30000, paid: 0, share: 10000, balance: -10000, own: 0 });
+    // Dan sees the shared line (the whole trip can read it) but has no part in it.
+    expect(myNumbers([lifts], "dan")).toMatchObject({ paid: 0, share: 0, balance: 0 });
+  });
+
+  it("is on the group's tab, unlike a private own line", () => {
+    expect(groupExpenses(all).map((e) => e.id)).toEqual(["lifts-alex", "dinner"]);
+  });
+
+  it("finds who bought someone's, and nobody covers the buyer or the person who bought their own", () => {
+    expect(coveringLineOf(all, "lifts", "ben")?.id).toBe("lifts-alex");
+    expect(coveringLineOf(all, "lifts", "alex")).toBeUndefined();
+    expect(coveringLineOf(all, "lifts", "dan")).toBeUndefined();
+    expect(coveringLineOf(all, "lifts", "eve")).toBeUndefined();
+  });
+
+  it("counts everyone it covered as booked", () => {
+    const marks = [
+      { item_id: "lifts", traveler_id: "alex" },
+      { item_id: "lifts", traveler_id: "ben" },
+      { item_id: "lifts", traveler_id: "cara" },
+      { item_id: "lifts", traveler_id: "dan" },
+    ];
+    const p = ownProgress({ id: "lifts", kind: "activity" }, crew, [], marks);
+    expect([...p.booked].sort()).toEqual(["alex", "ben", "cara", "dan"]);
+    expect(p.complete).toBe(false);
+    expect(statusFor({ id: "lifts", kind: "activity", status: "planned", pay_mode: "own" }, "ben", [], marks)).toBe("confirmed");
+    expect(statusFor({ id: "lifts", kind: "activity", status: "planned", pay_mode: "own" }, "eve", [], marks)).toBe("planned");
   });
 });

@@ -20,7 +20,7 @@ import { TripSettingsDialog } from "../components/trip/TripSettings";
 import { DayBlock, DayChips, useActiveDay, type TimelineActions } from "../components/trip/Timeline";
 import { MovePlans } from "../components/trip/MovePlans";
 import { movePlan, type MovePatch } from "../lib/move";
-import { ItemDialog, type ItemDialogState } from "../components/trip/ItemDialog";
+import { ItemDialog, type AltSeed, type ItemDialogState } from "../components/trip/ItemDialog";
 import { splitEqually } from "../lib/money";
 import { AddPersonDialog, PeopleCard } from "../components/trip/People";
 import { YourPlans } from "../components/trip/YourPlans";
@@ -134,6 +134,21 @@ type Tab = "overview" | "itinerary" | "logistics" | "money" | "todo" | "people";
  * One trip. With `sample` (C73, 12/5), the made-up sample trip from the landing page: shown from
  * memory, read-only as for someone not on the trip, and nothing is loaded from or saved to the database.
  */
+/** See alternatives (12/7): the ask Ask AI sends for other ideas like a plan, same day and part. */
+const ALT_NOUN: Record<AltSeed["kind"], string> = {
+  activity: "activities",
+  meal: "places to eat",
+  stay: "places to stay",
+  transport: "ways to get around",
+  flight: "flights",
+};
+function altRequest(seed: AltSeed): string {
+  // "La Fondue, Chamonix" reads as "near Chamonix" (the plan's own name is already in the ask).
+  const place = seed.location?.startsWith(`${seed.title}, `) ? seed.location.slice(seed.title.length + 2) : seed.location;
+  const where = place && place !== seed.title ? ` near ${place}` : "";
+  return `Alternatives to ${seed.title}${where} for ${longDay(seed.day)}, ${PART_LABEL[seed.part].toLowerCase()}: other ${ALT_NOUN[seed.kind]} like it, not ${seed.title} itself.`;
+}
+
 export default function TripPage({ sample }: { sample?: TripBundle } = {}) {
   const params = useParams();
   const id = sample ? sample.trip.id : (params.id ?? "");
@@ -194,6 +209,8 @@ export default function TripPage({ sample }: { sample?: TripBundle } = {}) {
   const [asking, setAsking] = useState(false);
   // Import that found nothing hands its words to Ask AI (12/6 session).
   const [askSeed, setAskSeed] = useState<string | null>(null);
+  // See alternatives on a plan (12/7): Ask AI asks at once, and its ideas land on that plan's day and part.
+  const [askAlt, setAskAlt] = useState(false);
   // One AI button, two choices (Mike's 11/18 call): I have bookings (Import) or Give me ideas (Plan with AI).
   const [choosingAi, setChoosingAi] = useState(false);
   // Describe your trip: what Start a trip found, picked up once when this new trip first loads.
@@ -811,7 +828,7 @@ export default function TripPage({ sample }: { sample?: TripBundle } = {}) {
       track("plan confirmed", { kind: item.kind, split: "even", people: inIds.length, from_status: from, who_pays: "split" });
       track("plan status changed", { kind: item.kind, from: from === "new" ? "planned" : from, to: "confirmed", who_pays: "split" });
     } else if (paid.mode === "own" && meId) {
-      const after = await logOwnLine(item.id, meId, paid.cents, paid.withPoints, paid.foreign);
+      const after = await logOwnLine(item.id, meId, paid.cents, paid.withPoints, [], paid.foreign);
       trackOwn(item, meId, paid.cents, paid.withPoints, from === "new" ? "planned" : from, after);
     } else if (paid.mode === "later" && meId) {
       // Paid, the amount to come (C27): the plan is already Confirmed; adding it waits on your To do list.
@@ -829,6 +846,7 @@ export default function TripPage({ sample }: { sample?: TripBundle } = {}) {
       // T10: Ask AI, with the slot written in when it came from one.
       setAskSlot(slot ?? null);
       setAskSeed(null);
+      setAskAlt(false);
       setAsking(true);
     }
   };
@@ -1621,6 +1639,18 @@ export default function TripPage({ sample }: { sample?: TripBundle } = {}) {
         travelers={travelers}
         meId={meId}
         canEdit={editable}
+        onSeeAlternatives={
+          editable
+            ? (seed) => {
+                track("alternatives asked", { kind: seed.kind });
+                setDialog(null);
+                setAskSlot({ day: seed.day, part: seed.part });
+                setAskSeed(altRequest(seed));
+                setAskAlt(true);
+                setAsking(true);
+              }
+            : undefined
+        }
         onAskAi={
           editable
             ? (day, part) => {
@@ -1673,9 +1703,10 @@ export default function TripPage({ sample }: { sample?: TripBundle } = {}) {
                 track("plan updated", { kind: openItem.kind, status: openItem.status, who_pays: mode });
                 await reload();
               }}
-              onLogOwn={async (travelerId, cents, withPoints, foreign) => {
-                const after = await logOwnLine(openItem.id, travelerId, cents, withPoints, foreign);
+              onLogOwn={async (travelerId, cents, withPoints, forIds, foreign) => {
+                const after = await logOwnLine(openItem.id, travelerId, cents, withPoints, forIds, foreign);
                 trackOwn(openItem, travelerId, cents, withPoints, openItem.status, after);
+                if (forIds.length > 0) track("bought for others", { kind: openItem.kind, covered: forIds.length + 1 });
                 await reload();
               }}
               onClearOwn={async (travelerId) => {
@@ -1716,9 +1747,10 @@ export default function TripPage({ sample }: { sample?: TripBundle } = {}) {
                 track("plan updated", { kind: openItem.kind, status: openItem.status, who_pays: mode });
                 await reload();
               }}
-              onLogOwn={async (travelerId, cents, withPoints, foreign) => {
-                const after = await logOwnLine(openItem.id, travelerId, cents, withPoints, foreign);
+              onLogOwn={async (travelerId, cents, withPoints, forIds, foreign) => {
+                const after = await logOwnLine(openItem.id, travelerId, cents, withPoints, forIds, foreign);
                 trackOwn(openItem, travelerId, cents, withPoints, openItem.status, after);
+                if (forIds.length > 0) track("bought for others", { kind: openItem.kind, covered: forIds.length + 1 });
                 await reload();
               }}
               onClearOwn={async (travelerId) => {
@@ -1876,12 +1908,17 @@ export default function TripPage({ sample }: { sample?: TripBundle } = {}) {
       )}
       {editable && (
         <AskAiDialog
-          key={`ask-${askSlot ? `${askSlot.day}-${askSlot.part}` : ""}-${askSeed ?? ""}`}
+          key={`ask-${askSlot ? `${askSlot.day}-${askSlot.part}` : ""}-${askSeed ?? ""}-${askAlt}`}
           open={asking}
           trip={trip}
           travelers={travelers}
           meId={meId}
-          emptySlots={days.flatMap((d) => PARTS.filter((p) => d.parts[p].length === 0).map((p) => `${d.date} ${p}`))}
+          emptySlots={
+            askAlt && askSlot
+              ? [`${askSlot.day} ${askSlot.part}`]
+              : days.flatMap((d) => PARTS.filter((p) => d.parts[p].length === 0).map((p) => `${d.date} ${p}`))
+          }
+          autoAsk={askAlt}
           initialRequest={askSeed ?? (askSlot ? `Ideas for ${longDay(askSlot.day)}, ${PART_LABEL[askSlot.part].toLowerCase()}: ` : undefined)}
           onClose={() => setAsking(false)}
           onFillSlots={() => {
@@ -1948,6 +1985,7 @@ export default function TripPage({ sample }: { sample?: TripBundle } = {}) {
             track("import to ask");
             setAskSlot(null);
             setAskSeed(request);
+            setAskAlt(false);
             setAsking(true);
           }}
           forward={<ForwardAddress ready={inboxReady} getAddress={inboxAddressHere} resetAddress={resetInboxHere} />}

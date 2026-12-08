@@ -9,6 +9,8 @@
 // - Consider group preferences starts on (C64) and is sent off when unticked.
 // - Reopened, Ask AI starts a new ask; Past asks opens your last conversation (kept for you alone, C60; 12/6).
 // - Import that finds nothing offers Ask AI instead, with the same words written in (12/6 session).
+// - See alternatives on a plan (12/7): Ask AI opens and asks at once for others like it, and each
+//   idea is set to that plan's day and part.
 const { chromium } = require('playwright');
 const h = require('./helpers.cjs');
 const LIVE = process.argv.includes('--live');
@@ -124,6 +126,27 @@ async function run(browser, label, opts, result) {
   await seeded.waitFor();
   r.askSeeded = await seeded.inputValue();
   await h.shot(p, `import-to-ask-${label}`);
+  await h.dlg(p).getByRole('button', { name: 'Close' }).first().click();
+  await p.locator('dialog[open]').waitFor({ state: 'detached' });
+
+  // See alternatives (12/7): from the plan's sheet, Ask AI asks at once for others like it.
+  if (phone) await p.getByRole('tab', { name: /Itinerary/ }).click().catch(() => {});
+  await h.showDay(p, '2027-02-06');
+  const before = r.bodies.length;
+  await p.locator('#day-2027-02-06 .item-card').filter({ hasText: 'La Fondue Test' }).first().click();
+  const alt = h.dlg(p).getByTestId('see-alternatives');
+  await alt.waitFor();
+  await h.shot(p, `alt-button-${label}`);
+  await alt.click();
+  const altCards = h.dlg(p).getByTestId('ask-option');
+  await altCards.first().waitFor({ timeout: 15000 });
+  r.altCalls = r.bodies.length - before;
+  r.altRequest = r.bodies[r.bodies.length - 1]?.request ?? '';
+  r.altCount = await altCards.count();
+  r.altDay = await altCards.nth(1).getByLabel('Day for Chalet Test', { exact: true }).inputValue();
+  r.altPart = await altCards.nth(1).getByLabel('Part of the day for Chalet Test').inputValue();
+  r.altOverflow = await h.overflowX(p);
+  await h.shot(p, `alt-cards-${label}`);
 }
 
 (async () => {
@@ -153,6 +176,10 @@ async function run(browser, label, opts, result) {
         want('New ask clears the cards', r.newAskBlank);
         want('no sideways scroll', r.overflow <= 0);
         want('import that finds nothing hands its words to Ask AI', r.askSeeded === 'Apres ski bars near the chalet');
+        want('see alternatives asks once, at once', r.altCalls === 1 && r.altCount === 3);
+        want('see alternatives names the plan, day and part', /^Alternatives to La Fondue Test/.test(r.altRequest) && /Sat, Feb 6/.test(r.altRequest) && /evening/.test(r.altRequest));
+        want('alternatives land on the same day and part', r.altDay === '2027-02-06' && r.altPart === 'evening');
+        want('no sideways scroll with alternatives', r.altOverflow <= 0);
       }
       if (fail.length) result.failure = `${result.failure ? `${result.failure} | ` : ''}${label}: ${fail.join('; ')}`;
     }
