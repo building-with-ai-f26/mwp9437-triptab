@@ -744,8 +744,9 @@ export async function logOwnLine(
     p_traveler: travelerId,
     p_cents: cents,
     p_with_points: withPoints,
-    // Left out in dollars, so a database without the new arguments still takes the call.
-    ...(foreign ? { p_currency: foreign.currency, p_foreign_cents: foreign.cents } : {}),
+    // Always both, so the call reaches the six-argument version (dollars clear a currency saved before).
+    p_currency: foreign?.currency ?? null,
+    p_foreign_cents: foreign?.cents ?? null,
   });
   if (error) throw new Error(friendly(error));
   return data as ItemStatus;

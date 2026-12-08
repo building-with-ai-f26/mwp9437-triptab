@@ -74,7 +74,7 @@ describe("your own cost in another currency", () => {
   });
 
   it("refuses a currency without its amount, or a made-up code", async () => {
-    const a = await vic.rpc("log_own_line", { p_item: lift, p_traveler: ids.Vic, p_cents: 100, p_with_points: false, p_currency: "EUR" });
+    const a = await vic.rpc("log_own_line", { p_item: lift, p_traveler: ids.Vic, p_cents: 100, p_with_points: false, p_currency: "EUR", p_foreign_cents: null });
     expect(a.error?.message).toMatch(/Pick a currency and the amount in it/);
     const b = await vic.rpc("log_own_line", { p_item: lift, p_traveler: ids.Vic, p_cents: 100, p_with_points: false, p_currency: "EURO", p_foreign_cents: 100 });
     expect(b.error?.message).toMatch(/Pick a currency and the amount in it/);

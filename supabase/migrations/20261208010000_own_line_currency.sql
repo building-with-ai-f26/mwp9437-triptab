@@ -3,13 +3,12 @@
 -- enter Settle up, so they're never marked FX pending; whoever logged it can fix the dollars by
 -- typing them in USD. Same rules as before for who can log what.
 --
--- The old four-argument function is replaced by one with two more arguments that default to null,
--- so a build that still calls it with four keeps working.
-drop function public.log_own_line(uuid, uuid, int, boolean);
-
+-- A six-argument version sits beside the old four-argument one, which now hands over to it in
+-- dollars, so a build that still calls it with four keeps working. The new one has no defaults,
+-- so a call is never ambiguous between the two.
 create function public.log_own_line(
-  p_item uuid, p_traveler uuid, p_cents int, p_with_points boolean default false,
-  p_currency text default null, p_foreign_cents int default null
+  p_item uuid, p_traveler uuid, p_cents int, p_with_points boolean,
+  p_currency text, p_foreign_cents int
 )
 returns public.item_status language plpgsql security definer set search_path = '' as $$
 declare
@@ -69,3 +68,8 @@ end $$;
 
 revoke execute on function public.log_own_line(uuid, uuid, int, boolean, text, int) from public, anon;
 grant execute on function public.log_own_line(uuid, uuid, int, boolean, text, int) to authenticated;
+
+create or replace function public.log_own_line(p_item uuid, p_traveler uuid, p_cents int, p_with_points boolean default false)
+returns public.item_status language sql security definer set search_path = '' as $$
+  select public.log_own_line(p_item, p_traveler, p_cents, p_with_points, null::text, null::int);
+$$;
