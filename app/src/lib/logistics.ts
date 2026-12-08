@@ -439,22 +439,59 @@ export interface ListingDetails {
   price_cents: number | null;
   price_basis: PriceBasis | null;
   place: string | null;
+  /** The screenshot's price was in this currency, so it wasn't filled in. */
+  other_currency?: string;
+}
+
+/** A listing screenshot, shrunk in the browser before it goes to the function. */
+export interface ListingShot {
+  media_type: "image/jpeg" | "image/png";
+  data: string;
+}
+
+/** The longest side a screenshot is sent at (Claude reads up to about this without scaling). */
+export const SHOT_MAX_SIDE = 1568;
+
+/** Shrinks a picture to SHOT_MAX_SIDE on its long side and re-encodes it as JPEG, so a read costs about a tenth of a cent. */
+export async function shrinkShot(file: Blob): Promise<ListingShot> {
+  if (!file.type.startsWith("image/")) throw new Error("That isn't a picture. Use a screenshot of the listing.");
+  const bitmap = await createImageBitmap(file).catch(() => {
+    throw new Error("Couldn't open that picture. Try a PNG or JPEG screenshot.");
+  });
+  const scale = Math.min(1, SHOT_MAX_SIDE / Math.max(bitmap.width, bitmap.height));
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+  canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+  const ctx = canvas.getContext("2d");
+  if (!ctx) throw new Error("Couldn't open that picture. Try a PNG or JPEG screenshot.");
+  ctx.fillStyle = "#fff";
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  bitmap.close?.();
+  const url = canvas.toDataURL("image/jpeg", 0.85);
+  return { media_type: "image/jpeg", data: url.slice(url.indexOf(",") + 1) };
 }
 
 /**
  * Reads a pasted listing link with the lodging-lookup function (Claude's web fetch, Haiku). Anyone
  * on the trip; the function holds the AI caps. Nothing is saved: the form shows it for a check.
  */
-export async function lookupListing(tripId: string, url: string, stay?: { check_in: string; check_out: string; adults: number }): Promise<ListingDetails> {
+export async function lookupListing(
+  tripId: string,
+  src: string | ListingShot,
+  stay?: { check_in: string; check_out: string; adults: number },
+): Promise<ListingDetails> {
   let testRun = false;
   try {
     testRun = localStorage.getItem("triptab.test_run") === "1";
   } catch {
     // storage can be unavailable
   }
-  const { data, error } = await supabase.functions.invoke("lodging-lookup", { body: { trip_id: tripId, url, ...stay, test_run: testRun } });
+  const { data, error } = await supabase.functions.invoke("lodging-lookup", {
+    body: { trip_id: tripId, ...(typeof src === "string" ? { url: src, ...stay } : { image: src }), test_run: testRun },
+  });
   if (error) {
-    let message = "Couldn't read that listing. Fill it in by hand.";
+    let message = typeof src === "string" ? "Couldn't read that listing. Fill it in by hand." : "Couldn't read that screenshot. Fill it in by hand.";
     const response = (error as { context?: unknown }).context;
     if (response instanceof Response) {
       try {

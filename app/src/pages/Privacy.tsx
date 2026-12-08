@@ -48,7 +48,8 @@ const SECTIONS: { title: string; body: ReactNode }[] = [
           to stay you add (a link, a name, an area, a photo link, a price and notes), and your yes, maybe or no and
           comment on each. TripTab keeps them until you change them or the trip is deleted. When you paste a listing's
           link, TripTab asks Claude (Anthropic's AI) to read that one public page and fill in its name, photo, price
-          and area; only the link and the trip's dates and head count are sent. A photo link is shown by loading the
+          and area; only the link and the trip's dates and head count are sent. When you add a screenshot of a listing, it is
+          shrunk on your device and sent to Claude to read its name, price and area; TripTab doesn't keep the picture. A photo link is shown by loading the
           photo from the site it's on. The trip map looks up each Where and area on Photon, a free map search, and
           draws the map from OpenFreeMap; neither gets your name.
         </li>
