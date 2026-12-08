@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { personTone } from "../../lib/initials";
 import { Check, ChevronDown, List as ListIcon, Luggage, MapPin, Plus, Scale, Undo2 } from "lucide-react";
 import { Button, DarkField, Dialog, Segmented } from "../ui";
 import type { ExpenseRow, ItemPerson, Payment, ShareInput } from "../../lib/api";
@@ -853,6 +854,7 @@ function EveryonesTravel({
                               key={t.id}
                               title={name(t)}
                               className="grid size-7 place-items-center rounded-full bg-[#efe6da] text-[10px] font-bold tracking-tight text-foreground"
+                              style={{ background: personTone(travelers.findIndex((x) => x.id === t.id)) ?? undefined }}
                             >
                               {initials(t.name)}
                             </span>

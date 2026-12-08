@@ -50,3 +50,13 @@ export function goingBadge(
     label: label.charAt(0).toUpperCase() + label.slice(1),
   };
 }
+
+/**
+ * Each person's own color (12/7), so the same friend reads the same everywhere their initials
+ * show. Soft tints of the kinds' palette, light enough that the dark initials stay readable
+ * (each is 7:1 or better against #181825). By their place in the group, so it never changes.
+ */
+export const PERSON_TONES = ["#f2c9d0", "#cdd5ec", "#cfe3da", "#e8d9c6", "#e6d3ec", "#f3dcc0", "#d6e6ef", "#e2e0c9"] as const;
+export function personTone(index: number): string | null {
+  return index < 0 ? null : PERSON_TONES[index % PERSON_TONES.length];
+}

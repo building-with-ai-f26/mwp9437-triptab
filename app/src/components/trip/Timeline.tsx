@@ -47,6 +47,10 @@ export interface TimelineActions {
   votes?: (item: Item) => { count: number; mine: boolean } | null;
   /** On a Suggested plan: "Suggested by Jordan", or "AI idea, kept by you". */
   suggestedBy?: (item: Item) => string | null;
+  /** An open part of a day: ask AI for ideas to fill it (gaps are invitations, Mike's 12/7 call). */
+  onAsk?: (day: string, part: DayPart) => void;
+  /** Each person's own color, the same everywhere they appear (12/7). */
+  colorOf?: (personId: string) => string | null;
   /** Drag and drop (Owners, Day by day view): move a plan to a day and part. */
   onMove?: (item: Item, day: string, part: DayPart) => void;
 }
@@ -60,22 +64,82 @@ const open = (actions: TimelineActions, item: Item) => {
 const nightCovered = (overnight: Item[], actions: TimelineActions): boolean =>
   overnight.some((i) => actions.aboard?.(i).everyone);
 
-/** Sticky, horizontally scrolling day chips showing the actual day: "Thu" over "2/5". */
+/** Which parts of a day hold a plan; a plan running on into a part fills it too. */
+export function filledParts(day: TimelineDay): Record<DayPart, boolean> {
+  return Object.fromEntries(PARTS.map((p) => [p, day.parts[p].length > 0])) as Record<DayPart, boolean>;
+}
+
+/** How many plans start on this day (a plan running on from yesterday isn't counted again). */
+export function plansOn(day: TimelineDay): number {
+  const ids = new Set<string>();
+  for (const p of PARTS) for (const i of day.parts[p]) if (day.placed[p][i.id]?.first ?? true) ids.add(i.id);
+  return ids.size;
+}
+
+/** "3 plans · evening and night open": what a day holds, in words, with no money (Mike's 12/7 call). */
+export function daySummary(day: TimelineDay): string {
+  const n = plansOn(day);
+  const filled = filledParts(day);
+  const open = PARTS.filter((p) => !filled[p]).map((p) => PART_LABEL[p].toLowerCase());
+  const plans = n === 0 ? "Nothing planned yet" : `${n} ${n === 1 ? "plan" : "plans"}`;
+  if (n === 0) return plans;
+  if (open.length === 0) return `${plans} · every part planned`;
+  const list = open.length === 1 ? open[0] : `${open.slice(0, -1).join(", ")} and ${open[open.length - 1]}`;
+  return `${plans} · ${list} open`;
+}
+
+/** Where the trip is right now, when it's happening: today, and the part of the day (after midnight is still last night). */
+export function nowSlot(at: Date = new Date()): { day: string; part: DayPart } {
+  const d = new Date(at);
+  const h = d.getHours();
+  if (h < 5) d.setDate(d.getDate() - 1);
+  const day = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  const part: DayPart = h < 5 ? "night" : h < 12 ? "morning" : h < 17 ? "day" : h < 21 ? "evening" : "night";
+  return { day, part };
+}
+
+/** The time of day, as a tone on the rail: warm morning, through dusk, to indigo night. */
+const PART_TONE: Record<DayPart, string> = {
+  morning: "var(--color-primary)",
+  day: "color-mix(in oklab, var(--color-primary) 45%, var(--color-rose))",
+  evening: "var(--color-rose)",
+  night: "var(--color-indigo)",
+};
+
+/**
+ * The trip strip: sticky, horizontally scrolling day chips, "Thu" over "2/5", grouped under the
+ * stop the group is at, with four dots for the parts of each day, filled where something's
+ * planned. The gaps in the whole trip show at a glance (12/7).
+ */
 export function DayChips({ days, active, onPick }: { days: TimelineDay[]; active: string | null; onPick: (d: string) => void }) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const el = ref.current?.querySelector<HTMLElement>(`[data-day="${active}"]`);
     el?.scrollIntoView({ block: "nearest", inline: "nearest" });
   }, [active]);
+  // Consecutive days at the same stop sit together under its name.
+  const groups: { title: string; days: TimelineDay[] }[] = [];
+  for (const d of days) {
+    const last = groups[groups.length - 1];
+    if (last && last.title === d.title) last.days.push(d);
+    else groups.push({ title: d.title, days: [d] });
+  }
 
   return (
     <nav
       ref={ref}
       aria-label="Days"
-      className="glass-bar sticky top-14 z-30 -mx-4 flex gap-1.5 overflow-x-auto border-x-0 border-t-0 border-b border-white/10 px-4 py-2 sm:top-16 sm:-mx-6 sm:gap-2 sm:px-6 lg:top-28"
+      className="glass-bar sticky top-14 z-30 -mx-4 flex gap-4 overflow-x-auto border-x-0 border-t-0 border-b border-white/10 px-4 pb-2 pt-1.5 sm:top-16 sm:mx-0 sm:gap-5 sm:rounded-2xl sm:border sm:px-3 lg:top-28"
     >
-      {days.map((d) => (
-        <DayChip key={d.date} day={d} on={d.date === active} onPick={onPick} />
+      {groups.map((g, gi) => (
+        <div key={`${g.title}-${gi}`} className="flex shrink-0 flex-col gap-1">
+          <span className="truncate px-1 text-[11px] font-semibold text-foreground/70">{g.title || "\u00a0"}</span>
+          <div className="flex gap-1.5">
+            {g.days.map((d) => (
+              <DayChip key={d.date} day={d} on={d.date === active} onPick={onPick} />
+            ))}
+          </div>
+        </div>
       ))}
     </nav>
   );
@@ -84,6 +148,7 @@ export function DayChips({ days, active, onPick }: { days: TimelineDay[]; active
 function DayChip({ day, on, onPick }: { day: TimelineDay; on: boolean; onPick: (d: string) => void }) {
   // A drop target while a plan is dragged: drop it here to move it to this day.
   const { setNodeRef, isOver } = useDroppable({ id: chipId(day.date) });
+  const filled = filledParts(day);
   return (
     <button
       ref={setNodeRef}
@@ -91,12 +156,24 @@ function DayChip({ day, on, onPick }: { day: TimelineDay; on: boolean; onPick: (
       data-over={isOver || undefined}
       onClick={() => onPick(day.date)}
       aria-current={on ? "date" : undefined}
-      className={`flex min-w-[46px] shrink-0 flex-col items-center rounded-2xl px-2 py-1.5 transition-colors ${
+      aria-label={`${longDay(day.date)}: ${daySummary(day).toLowerCase()}`}
+      className={`flex min-w-[48px] shrink-0 flex-col items-center rounded-2xl px-2 pb-1.5 pt-1 transition-colors ${
         on ? "bg-primary text-primary-foreground shadow-md shadow-primary/25" : "glass hover:bg-primary/15"
       } ${isOver ? "ring-2 ring-primary ring-offset-2 ring-offset-white/60" : ""}`}
     >
-      <span className={`font-display text-[11px] font-bold ${on ? "text-white" : "text-foreground"}`}>{day.chip.weekday}</span>
+      <span className={`font-display text-xs font-bold ${on ? "text-white" : "text-foreground"}`}>{day.chip.weekday}</span>
       <span className="text-sm font-semibold">{day.chip.date}</span>
+      {/* Morning, day, evening, night: filled where something's planned, a ring where it's open. */}
+      <span className="mt-1 flex gap-[3px]" aria-hidden data-testid="part-dots">
+        {PARTS.map((p) => (
+          <span
+            key={p}
+            className={`size-[5px] rounded-full ${
+              filled[p] ? (on ? "bg-white" : "bg-gold-dark") : on ? "ring-1 ring-white/70" : "ring-1 ring-foreground/35"
+            }`}
+          />
+        ))}
+      </span>
     </button>
   );
 }
@@ -213,7 +290,7 @@ function ConfirmedBadge({ paid, className = "" }: { paid: boolean; className?: s
 }
 
 /** Who's in, at the end of a card's details: a few initials and +N, or Everyone. */
-function GoingFaces({ badge }: { badge: GoingBadge }) {
+function GoingFaces({ badge, colorOf }: { badge: GoingBadge; colorOf?: (id: string) => string | null }) {
   return (
     <span className="ml-auto flex items-center" role="img" aria-label={badge.label} title={badge.label} data-testid="going">
       {badge.everyone ? (
@@ -223,18 +300,39 @@ function GoingFaces({ badge }: { badge: GoingBadge }) {
           {badge.shown.map((p) => (
             <span
               key={p.id}
-              className="grid size-6 place-items-center rounded-full bg-[#efe6da] text-[9px] font-bold tracking-tight text-foreground ring-2 ring-white"
+              className="grid size-6 place-items-center rounded-full bg-[#efe6da] text-[10px] font-bold tracking-tight text-foreground ring-2 ring-white"
+              style={colorOf?.(p.id) ? { background: colorOf(p.id)! } : undefined}
             >
               {p.initials}
             </span>
           ))}
           {badge.more > 0 && (
-            <span className="grid h-6 min-w-6 place-items-center rounded-full bg-[#e9e7e3] px-1 text-[9px] font-bold text-foreground ring-2 ring-white">
+            <span className="grid h-6 min-w-6 place-items-center rounded-full bg-[#e9e7e3] px-1 text-[10px] font-bold text-foreground ring-2 ring-white">
               +{badge.more}
             </span>
           )}
         </span>
       )}
+    </span>
+  );
+}
+
+/** Where a plan stands, in plain words, with the legend's own mark in front of it. */
+function StatusWord({ item, paid, by }: { item: Item; paid: boolean; by: string | null }) {
+  if (item.status === "confirmed")
+    return (
+      <span className="inline-flex items-center gap-1 text-[12px] font-semibold text-green-700" data-testid="status-word">
+        <Check className="size-3" strokeWidth={3} aria-hidden />
+        {paid ? "Paid" : "Confirmed"}
+      </span>
+    );
+  return (
+    <span className="inline-flex items-center gap-1.5 text-[12px] font-medium text-foreground/80" data-testid="status-label">
+      <span
+        aria-hidden
+        className={`inline-block h-2.5 w-3 rounded-[3px] border-[1.5px] ${item.status === "suggested" ? "border-dotted border-foreground/60" : "border-foreground/55 bg-white"}`}
+      />
+      {by || STATUS_LABEL[item.status]}
     </span>
   );
 }
@@ -246,6 +344,13 @@ function CardButton({ item, placed, actions, drag, tall = false }: { item: Item;
   const confirmed = item.status === "confirmed";
   const going = actions.going?.(item) ?? null;
   const votes = item.status === "suggested" ? (actions.votes?.(item) ?? null) : null;
+  const note = out ? null : (actions.note?.(item) ?? null);
+  // A status footer only when there's something besides who's in; otherwise who's in ends the
+  // place-and-price row, so a confirmed card doesn't grow an empty line.
+  // Every card says where it stands in words, in the same spot (12/7: a new user shouldn't have to
+  // decode dotted versus solid): "Suggested by Jordan", "Planned", "Confirmed" or "Paid".
+  const footer = true;
+  const paid = confirmed && (actions.paid?.(item) ?? true);
 
   return (
     <button
@@ -260,7 +365,7 @@ function CardButton({ item, placed, actions, drag, tall = false }: { item: Item;
             }
           : undefined
       }
-      className={`item-card ${tall ? "h-full" : ""} ${drag ? "draggable-card" : ""} ${drag?.isDragging ? "opacity-40" : ""}`}
+      className={`item-card @container ${tall ? "h-full" : ""} ${drag ? "draggable-card" : ""} ${drag?.isDragging ? "opacity-40" : ""}`}
       data-kind={item.kind}
       data-status={item.status}
       data-out={out}
@@ -268,47 +373,57 @@ function CardButton({ item, placed, actions, drag, tall = false }: { item: Item;
       onClick={() => open(actions, item)}
       aria-label={`${item.title}, ${STATUS_LABEL[item.status]}${out ? ", you're out" : ""}${going ? `. ${going.label}` : ""}`}
     >
-      {confirmed && <ConfirmedBadge paid={actions.paid?.(item) ?? true} className="absolute right-2 top-2" />}
+      {/* One grid, two layouts (the card measures itself, so the same plan reads right in the
+          narrow Overview column and the wide Itinerary tab):
+          narrow: title / place | price and badge / status | who's in
+          wide:   title and place | status | price and badge over who's in */}
       <div className="flex items-start gap-2.5">
         <Icon
           className={`mt-0.5 size-4 shrink-0 ${item.status === "suggested" ? "text-primary" : "opacity-70"}`}
           aria-hidden
         />
-        <div className={`min-w-0 flex-1 ${confirmed ? "pr-10" : ""}`}>
-          <p className="line-clamp-2 break-words text-sm font-medium">
+        <div className="grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-1 @2xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_8.5rem] @2xl:gap-x-6">
+          <p className="col-start-1 row-start-1 line-clamp-2 break-words text-sm font-medium">
             {item.title}
           </p>
-          <div className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-muted-foreground">
+          <div className={`${going && !footer ? "" : "col-span-2"} col-start-1 row-start-2 flex min-w-0 items-center gap-1 text-xs text-muted-foreground @2xl:col-span-1`}>
             {item.location && (
-              <span className="flex min-w-0 items-center gap-1">
+              <>
                 <MapPin className="size-3 shrink-0" />
                 <span className="truncate">{item.location}</span>
-              </span>
+              </>
             )}
-            {price && (
-              <span className={item.status === "confirmed" ? "font-semibold text-foreground" : "text-muted-foreground"}>
-                {price}
-              </span>
-            )}
-            {item.status !== "confirmed" && (
-              <span className="label-luxury text-[9px] text-muted-foreground" data-testid="status-label">
-                {(item.status === "suggested" && actions.suggestedBy?.(item)) || STATUS_LABEL[item.status]}
-              </span>
-            )}
-            {placed?.label && <span className="text-[11px] font-medium text-foreground/80">{placed.label}</span>}
-            {out && <span className="text-[11px]">{item.kind === "flight" ? "Not your flight" : "You're out"}</span>}
-            {!out && actions.note?.(item) && <span className="text-[11px] text-foreground/75">{actions.note(item)}</span>}
-            {votes && votes.count > 0 && (
-              <span
-                className={`inline-flex items-center gap-1 rounded-full px-1.5 py-0.5 text-[11px] font-semibold ${votes.mine ? "bg-primary text-primary-foreground" : "bg-[#efe6da] text-foreground"}`}
-                data-testid="votes"
-                aria-label={`${votes.count} ${votes.count === 1 ? "person wants" : "people want"} this${votes.mine ? ", you included" : ""}`}
-              >
-                <ThumbsUp className="size-3" aria-hidden /> {votes.count}
-              </span>
-            )}
-            {going && <GoingFaces badge={going} />}
           </div>
+          {(price || confirmed) && (
+            <div className="col-start-2 row-start-1 flex h-5 items-center justify-end gap-1.5 text-xs @2xl:col-start-3">
+              {price && (
+                <span className={`whitespace-nowrap ${confirmed ? "font-semibold text-foreground" : "text-muted-foreground"}`}>{price}</span>
+              )}
+              {confirmed && <ConfirmedBadge paid={paid} className="shrink-0" />}
+            </div>
+          )}
+          {footer && (
+            <div className="col-start-1 row-start-3 flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 pt-0.5 text-xs text-muted-foreground @2xl:col-start-2 @2xl:row-span-2 @2xl:row-start-1 @2xl:self-center @2xl:pt-0">
+              <StatusWord item={item} paid={paid} by={item.status === "suggested" ? (actions.suggestedBy?.(item) ?? null) : null} />
+              {placed?.label && <span className="text-[11px] font-medium text-foreground/80">{placed.label}</span>}
+              {out && <span className="text-[11px]">{item.kind === "flight" ? "Not your flight" : "You're out"}</span>}
+              {note && <span className="text-[11px] text-foreground/75">{note}</span>}
+              {votes && votes.count > 0 && (
+                <span
+                  className={`inline-flex items-center gap-1 rounded-full px-1.5 py-0.5 text-[11px] font-semibold ${votes.mine ? "bg-primary text-primary-foreground" : "bg-[#efe6da] text-foreground"}`}
+                  data-testid="votes"
+                  aria-label={`${votes.count} ${votes.count === 1 ? "person wants" : "people want"} this${votes.mine ? ", you included" : ""}`}
+                >
+                  <ThumbsUp className="size-3" aria-hidden /> {votes.count}
+                </span>
+              )}
+            </div>
+          )}
+          {going && (
+            <div className={`col-start-2 flex justify-end self-center ${footer ? "row-start-3" : "row-start-2"} @2xl:col-start-3 @2xl:row-start-2`}>
+              <GoingFaces badge={going} colorOf={actions.colorOf} />
+            </div>
+          )}
         </div>
       </div>
     </button>
@@ -319,6 +434,26 @@ function StayRow({ stay, actions }: { stay: StayOnDay; actions: TimelineActions 
   const { item } = stay;
   const suggested = item.status === "suggested";
   const price = priceLabel(item, actions.exactCents?.(item));
+  // The stay as one band (12/7): the full card where it starts, then one slim line on each later
+  // night and on the morning you leave, so one condo isn't three cards.
+  if (!stay.label.startsWith("Check in"))
+    return (
+      <button
+        type="button"
+        className="item-card !py-1.5"
+        data-kind="stay"
+        data-status={item.status}
+        data-band="true"
+        onClick={() => open(actions, item)}
+        aria-label={`${stay.label}: ${item.title}`}
+      >
+        <span className="flex items-center gap-2 text-xs">
+          <BedDouble className="size-3.5 shrink-0 text-primary" aria-hidden />
+          <span className="label-luxury shrink-0 text-[11px] text-foreground/70">{stay.label}</span>
+          <span className="truncate font-medium text-foreground">{item.title}</span>
+        </span>
+      </button>
+    );
   return (
     <button type="button" className="item-card" data-kind="stay" data-status={item.status} onClick={() => open(actions, item)}>
       <div className="flex items-center gap-2.5">
@@ -326,7 +461,7 @@ function StayRow({ stay, actions }: { stay: StayOnDay; actions: TimelineActions 
           {suggested ? <Sparkles className="size-4 text-primary" /> : <BedDouble className="size-4 text-primary" />}
         </span>
         <div className="min-w-0 flex-1">
-          <p className="label-luxury text-[9px] text-muted-foreground">{stay.label}</p>
+          <p className="label-luxury text-[11px] text-foreground/70">{stay.label}</p>
           <p className={`truncate text-sm ${"font-medium"}`}>{item.title}</p>
           {item.location && (
             <p className="flex items-center gap-1 truncate text-xs text-muted-foreground">
@@ -369,7 +504,7 @@ function OvernightRow({ item, actions }: { item: Item; actions: TimelineActions 
           <Icon className="size-4 text-indigo" />
         </span>
         <div className="min-w-0 flex-1">
-          <p className="label-luxury text-[9px] text-muted-foreground">Overnight{lands ? ` · ${lands}` : ""}</p>
+          <p className="label-luxury text-[11px] text-foreground/70">Overnight{lands ? ` · ${lands}` : ""}</p>
           <p className="truncate text-sm font-medium">{item.title}</p>
           {who && <p className="text-xs text-foreground/75">{who}</p>}
         </div>
@@ -387,6 +522,43 @@ function EmptySlot({ label, onClick }: { label: string; onClick: () => void }) {
     >
       <Plus className="size-4 shrink-0" /> {label}
     </button>
+  );
+}
+
+/**
+ * An open part of a day, as an invitation (12/7: the itinerary is there to show the gaps and help
+ * fill them): "Evening is open", with Add and, for Owners, AI ideas for that exact slot. The slot
+ * itself stays, so a plan can still be dragged into it.
+ */
+function OpenPart({ day, part, actions }: { day: string; part: DayPart; actions: TimelineActions }) {
+  const name = PART_LABEL[part];
+  if (!actions.canEdit) return <p className="py-2.5 text-xs italic text-foreground/70">{name} is open</p>;
+  return (
+    <div className="flex min-h-11 items-center gap-1.5 rounded-2xl border-2 border-dashed border-foreground/20 bg-white/40 py-1 pl-3 pr-1.5">
+      {/* The rail already names the part, so a phone says just "Open" and keeps room for both buttons. */}
+      <span className="min-w-0 flex-1 truncate text-sm italic text-foreground/80">
+        <span className="sm:hidden">Open</span>
+        <span className="hidden sm:inline">{name} is open</span>
+      </span>
+      <button
+        type="button"
+        onClick={() => actions.onAdd(day, part)}
+        aria-label={`Add to ${name.toLowerCase()}`}
+        className="inline-flex h-9 shrink-0 items-center gap-1 rounded-full bg-white/80 px-3 text-xs font-semibold text-foreground shadow-sm transition-colors hover:bg-white hover:text-primary"
+      >
+        <Plus className="size-3.5" aria-hidden /> Add
+      </button>
+      {actions.onAsk && (
+        <button
+          type="button"
+          onClick={() => actions.onAsk?.(day, part)}
+          aria-label={`Ideas for ${name.toLowerCase()} on ${longDay(day)}`}
+          className="inline-flex h-9 shrink-0 items-center gap-1 rounded-full bg-primary/12 px-3 text-xs font-semibold text-gold-dark transition-colors hover:bg-primary/20"
+        >
+          <Sparkles className="size-3.5" aria-hidden /> Ideas
+        </button>
+      )}
+    </div>
   );
 }
 
@@ -426,7 +598,7 @@ function FoldedDay({ day, actions, onOpen }: { day: TimelineDay; actions: Timeli
             className="flex min-h-12 min-w-0 flex-1 items-center gap-3 rounded-2xl text-left"
           >
             <span className="glass grid size-11 shrink-0 place-items-center rounded-2xl !bg-white/85">
-              <span className="font-display text-base font-bold text-gold-dark">{dayChip(day.date).date.split("/")[1]}</span>
+              <span className="font-display text-base font-bold lining-nums tabular-nums text-gold-dark">{dayChip(day.date).date.split("/")[1]}</span>
             </span>
             <span className="min-w-0 flex-1">
               <span className="block truncate font-display text-base font-semibold">{day.title || "Free day"}</span>
@@ -476,16 +648,24 @@ export function DayBlock({
   const [open, setOpen] = useState(startOpen);
   const empty = PARTS.every((p) => day.parts[p].length === 0) && day.stays.length === 0 && day.overnight.length === 0;
   const folded = foldEmpty && empty && !open;
+  const here = nowSlot();
+  const now = here.day === day.date ? here : null;
   if (folded) return <FoldedDay day={day} actions={actions} onOpen={() => setOpen(true)} />;
   return (
     <section id={`day-${day.date}`} data-date={day.date} className="scroll-mt-32 py-4 sm:scroll-mt-36 lg:scroll-mt-48" aria-label={longDay(day.date)}>
-      <header className="mb-3 flex items-center gap-3">
-        <div className="glass grid size-11 shrink-0 place-items-center rounded-2xl !bg-white/85">
-          <span className="font-display text-base font-bold text-gold-dark">{dayChip(day.date).date.split("/")[1]}</span>
-        </div>
-        <div className="min-w-0 flex-1">
-          <h3 className="truncate font-display text-base font-semibold sm:text-lg">{day.title || "Free day"}</h3>
-          <p className="label-luxury text-foreground">{longDay(day.date)}</p>
+      {/* The day opens like a page in a travel journal: the date as a large italic Playfair numeral
+          (the same voice as "Your Itinerary"), sitting on the timeline rail that runs down the day. */}
+      <header className="mb-2 grid grid-cols-[76px_minmax(0,1fr)_auto] items-end gap-x-3">
+        <span
+          className="text-center font-display text-[2.75rem] font-bold italic leading-none lining-nums tabular-nums text-gold-dark"
+          aria-hidden
+        >
+          {dayChip(day.date).date.split("/")[1]}
+        </span>
+        <div className="min-w-0 pb-0.5">
+          <p className="label-luxury text-[11px] text-foreground/80">{longDay(day.date)}</p>
+          <h3 className="truncate font-display text-lg font-semibold leading-tight sm:text-xl">{day.title || "Free day"}</h3>
+          <p className="mt-0.5 text-xs text-foreground/70" data-testid="day-summary">{daySummary(day)}</p>
         </div>
         {actions.canEdit && (
           <button
@@ -500,12 +680,29 @@ export function DayBlock({
       </header>
 
       {/* One row per part of the day. A plan running across parts is one card over those rows (T5). */}
-      <div className="relative grid grid-cols-[60px_minmax(0,1fr)] gap-x-4 gap-y-2 py-1 sm:ml-14">
-        <div className="absolute bottom-0 left-[68px] top-0 w-px bg-foreground/10" aria-hidden />
+      <div className="relative grid grid-cols-[76px_minmax(0,1fr)] gap-x-3 gap-y-2 py-1">
+        {/* The rail: one line down the middle of the label column; each part of the day is a stop on it. */}
+        <div
+          className="absolute bottom-0 left-[37px] top-0 w-[2px] rounded-full opacity-45"
+          style={{ background: `linear-gradient(to bottom, ${PART_TONE.morning}, ${PART_TONE.day} 38%, ${PART_TONE.evening} 66%, ${PART_TONE.night})` }}
+          aria-hidden
+        />
         {PARTS.map((part, i) => (
           // A faint light backing: on darker photos the bare label fell just under 4.5:1.
-          <div key={`label-${part}`} className="pt-3" style={{ gridColumn: 1, gridRow: i + 1 }}>
-            <span className="label-luxury -ml-1.5 inline-block rounded-md bg-background/45 px-1.5 py-0.5 text-foreground">{PART_LABEL[part]}</span>
+          <div key={`label-${part}`} className="relative flex flex-col items-center gap-1 pt-3" style={{ gridColumn: 1, gridRow: i + 1 }}>
+            <span
+              className={`label-luxury inline-flex items-center gap-1 whitespace-nowrap rounded-full px-1.5 py-0.5 text-[11px] shadow-[0_1px_4px_rgba(0,0,0,0.08)] ${
+                now?.part === part ? "bg-foreground text-white" : "bg-white text-foreground"
+              }`}
+              style={{ boxShadow: `0 0 0 1px color-mix(in oklab, ${PART_TONE[part]} 45%, transparent), 0 1px 4px rgba(0,0,0,0.08)` }}
+            >
+              {PART_LABEL[part]}
+            </span>
+            {now?.part === part && (
+              <span className="rounded-full bg-primary px-1.5 text-[11px] font-bold text-primary-foreground" data-testid="now">
+                Now
+              </span>
+            )}
           </div>
         ))}
         {PARTS.map((part, i) => {
@@ -517,18 +714,13 @@ export function DayBlock({
               {runs.map((run) => (
                 <RunView key={run.item.id} run={run} actions={actions} />
               ))}
-              {runs.length === 0 &&
-                (actions.canEdit ? (
-                  <EmptySlot label={`Add to ${PART_LABEL[part].toLowerCase()}`} onClick={() => actions.onAdd(day.date, part)} />
-                ) : (
-                  <p className="py-3 text-xs italic text-muted-foreground/70">Nothing planned</p>
-                ))}
+              {runs.length === 0 && <OpenPart day={day.date} part={part} actions={actions} />}
             </Slot>
           );
         })}
       </div>
 
-      <div className="mt-3 space-y-2 border-t border-foreground/10 pt-3 sm:ml-14">
+      <div className="mt-3 space-y-2 sm:ml-[88px] border-t border-foreground/10 pt-3">
         {day.stays.map((s) => (
           <StayRow key={`${s.item.id}-${s.label}`} stay={s} actions={actions} />
         ))}
@@ -542,7 +734,7 @@ export function DayBlock({
           />
         )}
         {nights.length === 0 && !last && !actions.canEdit && !covered && day.overnight.length === 0 && (
-          <p className="text-xs italic text-muted-foreground/70">No stay added for tonight</p>
+          <p className="text-xs italic text-foreground/70">No stay added for tonight</p>
         )}
       </div>
     </section>

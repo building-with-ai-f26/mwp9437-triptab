@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ChevronLeft, ChevronRight, Plus } from "lucide-react";
+import { Check, ChevronLeft, ChevronRight, Plus } from "lucide-react";
 import { PART_LABEL, PARTS, priceLabel, type Item } from "../../lib/model";
 import { dayLayout, weeks, type Placement, type Run, type TimelineDay } from "../../lib/timeline";
 import type { TimelineActions } from "./Timeline";
@@ -21,11 +21,13 @@ export function WeekView({ days, actions }: { days: TimelineDay[]; actions: Time
     const out = actions.isOut?.(item) ?? false;
     // One plan, one cost: the price shows where the plan starts, not in every slot it covers.
     const price = placed && !placed.first ? null : priceLabel(item, actions.exactCents?.(item));
+    const confirmed = item.status === "confirmed";
+    const paid = confirmed && (actions.paid?.(item) ?? true);
     return (
       <button
         key={item.id}
         type="button"
-        className={`item-card !px-1.5 !py-1.5 ${tall ? "h-full" : ""}`}
+        className={`item-card !px-1.5 !py-1.5 ${tall ? "h-full !flex flex-col justify-start" : ""}`}
         data-kind={item.kind}
         data-status={item.status}
         data-out={out}
@@ -33,13 +35,24 @@ export function WeekView({ days, actions }: { days: TimelineDay[]; actions: Time
         onClick={() => actions.onOpen(item)}
         title={item.title}
       >
-        <span
-          className={`line-clamp-2 text-[11px] leading-snug ${"font-medium"}`}
-        >
-          {item.title}
-        </span>
-        {price && <span className="block truncate text-[10px] text-muted-foreground">{price}</span>}
-        {placed?.label && <span className="block truncate text-[10px] text-foreground/75">{placed.label}</span>}
+        <span className="line-clamp-2 text-xs font-medium leading-snug">{item.title}</span>
+        {(price || confirmed) && (
+          <span className="flex items-center gap-1 text-[11px] text-muted-foreground">
+            {price && <span className={`truncate ${confirmed ? "font-semibold text-foreground" : ""}`}>{price}</span>}
+            {/* The same Confirmed and Paid marks as the day view (DESIGN.md: the week view draws the same). */}
+            {confirmed && (!placed || placed.first) && (
+              <span
+                className="ml-auto flex h-4 shrink-0 items-center gap-0.5 rounded-full bg-green-500/20 px-1 text-[10px] font-bold text-green-700"
+                title={paid ? "Confirmed and paid" : "Confirmed"}
+                data-testid={paid ? "badge-paid" : "badge-confirmed"}
+              >
+                {paid && "$"}
+                <Check className="size-2.5" strokeWidth={3} />
+              </span>
+            )}
+          </span>
+        )}
+        {placed?.label && <span className="hidden truncate text-[11px] text-foreground/75 sm:block">{placed.label}</span>}
       </button>
     );
   };
@@ -73,14 +86,14 @@ export function WeekView({ days, actions }: { days: TimelineDay[]; actions: Time
         </div>
       )}
 
-      <div className="glass-card overflow-x-auto rounded-2xl">
+      <div className="glass-card-solid overflow-x-auto rounded-2xl">
         <div className="grid" style={cols}>
           <div style={{ gridColumn: 1, gridRow: 1 }} />
           {week.map((d, di) => (
             <div key={d.date} className="min-w-0 border-b border-l border-white/30 px-1.5 py-2 text-center" style={{ gridColumn: di + 2, gridRow: 1 }}>
               <p className="font-display text-xs font-bold text-foreground">{d.chip.weekday}</p>
               <p className="text-sm font-semibold">{d.chip.date}</p>
-              <p className="truncate text-[10px] text-muted-foreground">{d.title}</p>
+              <p className="truncate text-[11px] text-muted-foreground">{d.title}</p>
             </div>
           ))}
 
@@ -159,7 +172,7 @@ export function WeekView({ days, actions }: { days: TimelineDay[]; actions: Time
                     onClick={() => actions.onOpen(s.item)}
                     title={s.item.title}
                   >
-                    <span className="line-clamp-2 text-[11px] font-medium leading-snug">{s.item.title}</span>
+                    <span className="line-clamp-2 text-xs font-medium leading-snug">{s.item.title}</span>
                   </button>
                 ))}
                 {d.overnight.map((i) => (
@@ -172,7 +185,7 @@ export function WeekView({ days, actions }: { days: TimelineDay[]; actions: Time
                     onClick={() => actions.onOpen(i)}
                     title={`Overnight: ${i.title}${actions.aboard?.(i).everyone ? ", no stay needed" : ""}`}
                   >
-                    <span className="line-clamp-2 text-[11px] font-medium leading-snug">{i.title}</span>
+                    <span className="line-clamp-2 text-xs font-medium leading-snug">{i.title}</span>
                   </button>
                 ))}
               </div>
