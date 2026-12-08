@@ -229,7 +229,8 @@ export default function TripPage({ sample }: { sample?: TripBundle } = {}) {
         .then(([b, p, l]) => {
           setBundle(b);
           setPacking(p);
-          setLogistics(l);
+          // A failed read keeps what was there, so a busy moment doesn't hide the tab.
+          setLogistics((prev) => l ?? prev);
           setError(null);
         })
         .catch((e: Error) => setError(e.message)),

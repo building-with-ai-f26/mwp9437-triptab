@@ -102,10 +102,10 @@ async function run(browser, label, opts, result) {
     await run(browser, 'phone', h.PHONE, result);
     for (const [label, r] of Object.entries(result)) {
       const phone = label === 'phone';
-      const ok = r.legendRows === 1 && r.actionRows === 1 && r.actionButtons === (phone ? 2 : 5) && (!phone || r.minTap >= 36) && r.overflow <= 0 && r.gearBack &&
+      const ok = r.legendRows === 1 && r.actionRows === 1 && r.actionButtons === (phone ? 3 : 6) && (!phone || r.minTap >= 36) && r.overflow <= 0 && r.gearBack &&
         (phone
           ? r.topTabsHidden
-          : r.tabs === 'Overview|Itinerary|Money|Actions|People 1' && r.overview === 'itinerary,money,todo,people' && r.itinerary === 'itinerary' && r.money === 'money' &&
+          : r.tabs === 'Overview|Itinerary|Logistics|Money|Actions|People 1' && r.overview === 'itinerary,money,todo,people' && r.itinerary === 'itinerary' && r.money === 'money' &&
             r.todo === 'todo' && r.people === 'people' && r.backToOverview === r.overview && r.bottomBarHidden &&
             ['itinerary', 'money', 'todo', 'people'].every((k) => r[`${k}Overflow`] <= 0)) &&
         r.settingsHasName && r.forwardOnTrips === 0 && r.forwardOnYou && r.phone === '(617) 893-1350' && r.phoneAfterDeletes === '(617) 89' &&
