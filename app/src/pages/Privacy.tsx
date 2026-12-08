@@ -45,9 +45,12 @@ const SECTIONS: { title: string; body: ReactNode }[] = [
         </li>
         <li>
           <b>Dates you can go and places to stay:</b> on a trip's Logistics tab, the days you mark as free, the places
-          to stay you add (a link, a name, a photo link, a price and notes), and your yes, maybe or no and comment on
-          each. TripTab keeps them until you change them or the trip is deleted. It doesn't visit the links you add;
-          a photo link is shown by loading the photo from the site it's on.
+          to stay you add (a link, a name, an area, a photo link, a price and notes), and your yes, maybe or no and
+          comment on each. TripTab keeps them until you change them or the trip is deleted. When you paste a listing's
+          link, TripTab asks Claude (Anthropic's AI) to read that one public page and fill in its name, photo, price
+          and area; only the link and the trip's dates and head count are sent. A photo link is shown by loading the
+          photo from the site it's on. The trip map looks up each Where and area on Photon, a free map search, and
+          draws the map from OpenFreeMap; neither gets your name.
         </li>
         <li>
           <b>Feedback you send:</b> if you use Send feedback, what you wrote, whether you called it a bug, an idea or

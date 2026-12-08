@@ -100,6 +100,16 @@ Deno.serve(async (req) => {
   }
   if (!/^https?:$/.test(link.protocol) || link.href.length > 2000 || !link.hostname.includes(".")) return fail(400, "bad_request", "That doesn't look like a link.");
   const host = link.hostname.replace(/^www\./, "");
+  // Airbnb shows a price only for dates: ask with the trip's, when the link has none of its own.
+  const day = /^\d{4}-\d{2}-\d{2}$/;
+  const checkIn = String(body.check_in ?? "");
+  const checkOut = String(body.check_out ?? "");
+  const adults = Math.min(16, Math.max(1, Math.round(Number(body.adults) || 1)));
+  if (/(^|\.)airbnb\.[a-z.]+$/.test(host) && day.test(checkIn) && day.test(checkOut) && !link.searchParams.has("check_in")) {
+    link.searchParams.set("check_in", checkIn);
+    link.searchParams.set("check_out", checkOut);
+    link.searchParams.set("adults", String(adults));
+  }
 
   const apiKey = Deno.env.get("ANTHROPIC_API_KEY") ?? "";
   if (!apiKey) return fail(503, "not_set_up", "Fill it in by hand for now.");

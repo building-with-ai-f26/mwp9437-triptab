@@ -430,3 +430,41 @@ export function fromShareText(text: string): { url: string | null; title: string
     .trim();
   return { url, title: rest ? rest.slice(0, 120) : null };
 }
+
+// ---------- Fill in from the link (12/7) ----------
+
+export interface ListingDetails {
+  title: string | null;
+  photo_url: string | null;
+  price_cents: number | null;
+  price_basis: PriceBasis | null;
+  place: string | null;
+}
+
+/**
+ * Reads a pasted listing link with the lodging-lookup function (Claude's web fetch, Haiku). Anyone
+ * on the trip; the function holds the AI caps. Nothing is saved: the form shows it for a check.
+ */
+export async function lookupListing(tripId: string, url: string, stay?: { check_in: string; check_out: string; adults: number }): Promise<ListingDetails> {
+  let testRun = false;
+  try {
+    testRun = localStorage.getItem("triptab.test_run") === "1";
+  } catch {
+    // storage can be unavailable
+  }
+  const { data, error } = await supabase.functions.invoke("lodging-lookup", { body: { trip_id: tripId, url, ...stay, test_run: testRun } });
+  if (error) {
+    let message = "Couldn't read that listing. Fill it in by hand.";
+    const response = (error as { context?: unknown }).context;
+    if (response instanceof Response) {
+      try {
+        const body = (await response.json()) as { error?: string };
+        if (body?.error) message = body.error;
+      } catch {
+        // not JSON; keep the general message
+      }
+    }
+    throw new Error(message);
+  }
+  return data as ListingDetails;
+}

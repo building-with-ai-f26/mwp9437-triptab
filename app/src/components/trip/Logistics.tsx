@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
-import { BedDouble, CalendarRange, Map as MapIcon, Check, ExternalLink, MessageCircle, Pencil, Plus, ThumbsDown, ThumbsUp, Trash2, Undo2, X } from "lucide-react";
+import { BedDouble, CalendarRange, Map as MapIcon, Sparkles, Check, ExternalLink, MessageCircle, Pencil, Plus, ThumbsDown, ThumbsUp, Trash2, Undo2, X } from "lucide-react";
 import { Button, Segmented } from "../ui";
 import { addDays, dateRange, dollars, longDay, nightsBetween, type Stop, type Traveler, type Trip } from "../../lib/model";
 import {
   bestStretches, cleanLodging, dayCounts, fromShareText, perPersonCents, pollProblem, rankOptions, searchLinks, siteOf, tally, windowDays,
   type DatePoll, type LodgingInput, type LodgingOption, type LogisticsBundle, type PriceBasis, type Stretch, type Vote,
+  type ListingDetails,
 } from "../../lib/logistics";
 
 const WEEKDAYS = ["S", "M", "T", "W", "T", "F", "S"];
@@ -457,12 +458,15 @@ export function LodgingCard({
   onBook,
   onUnbook,
   renderMap,
+  onLookup,
 }: {
   trip: Trip;
   stops: Stop[];
   bundle: LogisticsBundle;
   /** The places on a map (loaded only when opened). */
   renderMap?: (nights: number) => ReactNode;
+  /** Fill in a place from its link (AI). */
+  onLookup?: (url: string) => Promise<ListingDetails>;
   travelers: Traveler[];
   meId: string | null;
   canEdit: boolean;
@@ -513,6 +517,7 @@ export function LodgingCard({
 
       {adding && meId && (
         <LodgingForm
+          onLookup={onLookup}
           onCancel={() => setAdding(false)}
           onSave={async (input) => {
             await onAdd(input);
@@ -583,7 +588,18 @@ function SearchRow({ stops, people }: { stops: Stop[]; people: number }) {
   );
 }
 
-function LodgingForm({ start, onSave, onCancel }: { start?: LodgingOption; onSave: (input: LodgingInput) => Promise<void>; onCancel: () => void }) {
+function LodgingForm({
+  start,
+  onSave,
+  onCancel,
+  onLookup,
+}: {
+  start?: LodgingOption;
+  onSave: (input: LodgingInput) => Promise<void>;
+  onCancel: () => void;
+  /** Reads the listing (name, photo, price, area) from its link; missing where AI isn't offered. */
+  onLookup?: (url: string) => Promise<ListingDetails>;
+}) {
   const [url, setUrl] = useState(start?.url ?? "");
   const [title, setTitle] = useState(start?.title ?? "");
   const [photo, setPhoto] = useState(start?.photo_url ?? "");
@@ -592,6 +608,33 @@ function LodgingForm({ start, onSave, onCancel }: { start?: LodgingOption; onSav
   const [notes, setNotes] = useState(start?.notes ?? "");
   const [place, setPlace] = useState(start?.place ?? "");
   const { error, busy, run, setError } = useRun();
+  const [reading, setReading] = useState(false);
+  const [readNote, setReadNote] = useState<string | null>(null);
+  const looked = useRef<string | null>(null);
+  const canRead = Boolean(onLookup) && /^https?:\/\/\S+\.\S+/i.test(url.trim());
+  // Fills only what's still empty, so nothing someone typed is overwritten.
+  const readLink = async (link: string) => {
+    if (!onLookup || reading) return;
+    looked.current = link;
+    setReading(true);
+    setReadNote(null);
+    setError(null);
+    try {
+      const d = await onLookup(link);
+      if (d.title) setTitle((t) => (t.trim() ? t : d.title!));
+      if (d.photo_url) setPhoto((p) => (p.trim() ? p : d.photo_url!));
+      if (d.price_cents != null) {
+        setPrice((p) => (p.trim() ? p : String(d.price_cents! / 100)));
+        if (d.price_basis && !price.trim()) setBasis(d.price_basis);
+      }
+      if (d.place) setPlace((p) => (p.trim() ? p : d.place!));
+      setReadNote("Filled in from the listing. Check it, then add it.");
+    } catch (err) {
+      setReadNote((err as Error).message);
+    } finally {
+      setReading(false);
+    }
+  };
   const submit = (e: FormEvent) => {
     e.preventDefault();
     const dollarsTyped = price.replace(/[$,\s]/g, "");
@@ -620,15 +663,28 @@ function LodgingForm({ start, onSave, onCancel }: { start?: LodgingOption; onSav
         onChange={(e) => {
           // A share button copies the name with the link: the link goes here, the name below.
           const shared = fromShareText(e.target.value);
+          const link = shared.url ?? e.target.value.trim();
           if (shared.url && shared.url !== e.target.value.trim()) {
             setUrl(shared.url);
             if (shared.title && !title.trim()) setTitle(shared.title);
           } else setUrl(e.target.value);
+          // A whole link arriving at once is a paste: read it once, without a tap.
+          if (!start && onLookup && /^https?:\/\/\S+\.\S+/i.test(link) && e.target.value.length - url.length > 10 && looked.current !== link) readLink(link);
         }}
         placeholder="Paste the listing's link (or what Share copies)"
         aria-label="Listing link"
         inputMode="url"
       />
+      {onLookup && (canRead || reading || readNote) && (
+        <div className="flex flex-wrap items-center gap-2 text-xs" data-testid="listing-read">
+          {canRead && (
+            <Button type="button" size="sm" variant="glass" className="!bg-white/70 font-semibold" disabled={reading} onClick={() => readLink(url.trim())}>
+              <Sparkles /> {reading ? "Reading the listing…" : "Fill in from the link"}
+            </Button>
+          )}
+          {readNote && !reading && <span className="text-muted-foreground">{readNote}</span>}
+        </div>
+      )}
       <input className="field w-full" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Name, like Chalet by the lift" aria-label="Name" maxLength={120} />
       <div className="flex flex-wrap items-center gap-2">
         <input
