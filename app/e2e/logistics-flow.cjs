@@ -22,6 +22,17 @@ async function run(browser, label, opts, result) {
   const phone = label === 'phone';
   const o = h.watch(await (await h.context(browser, opts)).newPage(), `owner-${label}`);
   o.on('dialog', (d) => d.accept());
+  // Fill in from the link reads the page with Claude; here a made-up answer stands in, so the run
+  // costs nothing and doesn't depend on the listing site.
+  await o.route('**/functions/v1/lodging-lookup', (route) =>
+    route.request().method() === 'OPTIONS'
+      ? route.fulfill({ status: 200, headers: { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*' } })
+      : route.fulfill({
+          status: 200,
+          headers: { 'Access-Control-Allow-Origin': '*', 'Content-Type': 'application/json' },
+          body: JSON.stringify({ title: 'Made-up name', photo_url: null, price_cents: 240000, price_basis: 'total', place: 'Chamonix Mont-Blanc' }),
+        }),
+  );
   await h.startSkiTrip(o, `logi-owner-${label}`);
   if (phone) await o.getByRole('tab', { name: /People/ }).click();
   await people(o).getByRole('button', { name: 'Add', exact: true }).click();
@@ -50,7 +61,10 @@ async function run(browser, label, opts, result) {
   const form = lodging(o).getByTestId('lodging-form');
   // What Airbnb's Share copies: the name fills itself in from it.
   await form.getByLabel('Listing link').fill('Chalet by the lift · ★4.92 · 5 bedrooms https://www.airbnb.com/rooms/123');
+  await form.getByText('Filled in from the listing').waitFor();
   r.sharedName = await form.getByLabel('Name').inputValue();
+  r.autoPlace = await form.getByLabel('Area or address').inputValue();
+  r.autoPrice = await form.getByLabel('Price in dollars').inputValue();
   r.sharedLink = await form.getByLabel('Listing link').inputValue();
   r.search = await lodging(o).getByTestId('lodging-search').getByRole('link', { name: /Airbnb/ }).getAttribute('href');
   await form.getByLabel('Price in dollars').fill('2400');
@@ -60,9 +74,16 @@ async function run(browser, label, opts, result) {
   await lodging(o).getByRole('button', { name: 'Add a place' }).click();
   await lodging(o).getByTestId('lodging-form').getByLabel('Name').fill('Flat in town');
   await lodging(o).getByTestId('lodging-form').getByLabel('Price in dollars').fill('180');
+  await lodging(o).getByTestId('lodging-form').getByLabel('Area or address').fill('Rue du Docteur Paccard, Chamonix');
   await lodging(o).getByTestId('lodging-form').getByLabel('The price is').selectOption('night');
   await lodging(o).getByTestId('lodging-form').getByRole('button', { name: 'Add it' }).click();
   await option(o, 'Flat in town').waitFor();
+  // The places on a map: a price tag each, looked up by their area.
+  await lodging(o).getByRole('button', { name: 'Map', exact: true }).click();
+  await o.getByTestId('lodging-map').getByTestId('map-pin').first().waitFor({ timeout: 30000 });
+  r.lodgingPins = await o.getByTestId('lodging-map').getByTestId('map-pin').count();
+  await h.shot(o, `logistics-map-${label}`);
+  await lodging(o).getByRole('button', { name: 'Hide map' }).click();
   await option(o, 'Chalet by the lift').getByRole('button', { name: /^Yes/ }).click();
   await option(o, 'Chalet by the lift').getByText('Yes: you').waitFor();
 
@@ -110,6 +131,12 @@ async function run(browser, label, opts, result) {
   r.stayOnItinerary = await o.locator('.item-card', { hasText: 'Chalet by the lift' }).count();
   r.firstDay = await o.locator(`#day-${pick[0]}`).count();
   await h.shot(o, `logistics-itinerary-${label}`);
+  // The booked stay has the chalet's area, so it's a pin on the trip map.
+  await o.getByRole('radio', { name: 'Map' }).click();
+  await o.getByTestId('trip-map').getByTestId('map-pin').first().waitFor({ timeout: 30000 });
+  r.tripPins = await o.getByTestId('trip-map').getByTestId('map-pin').count();
+  r.mapOverflow = await h.overflowX(o);
+  await h.shot(o, `trip-map-${label}`);
 }
 
 (async () => {
@@ -123,7 +150,8 @@ async function run(browser, label, opts, result) {
         r.tabs.indexOf('Logistics') === r.tabs.indexOf('Itinerary') + 1 &&
         r.juliaStartsMarking === 'true' && r.juliaBook === 0 && r.juliaUse === 0 && r.juliaOverflow <= 0 && r.juliaTap >= 36 &&
         /All 2 who answered can go/.test(r.best) && r.perPerson && r.comment && r.overflow <= 0 &&
-        r.travelHere >= 1 && r.sharedName === 'Chalet by the lift' && r.sharedLink === 'https://www.airbnb.com/rooms/123' &&
+        r.travelHere >= 1 && r.sharedName === 'Chalet by the lift' && r.autoPlace === 'Chamonix Mont-Blanc' && r.autoPrice === '2400' &&
+        r.lodgingPins === 2 && r.tripPins >= 1 && r.mapOverflow <= 0 && r.sharedLink === 'https://www.airbnb.com/rooms/123' &&
         /airbnb\.com\/s\/Chamonix\/homes\?checkin=2027-02-05&checkout=.*&adults=2/.test(r.search) && r.stayOnItinerary >= 1 && r.firstDay === 1;
       if (!ok) result.failure = `${label}: a check failed`;
     }

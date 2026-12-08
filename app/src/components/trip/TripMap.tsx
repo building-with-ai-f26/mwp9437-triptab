@@ -103,7 +103,12 @@ export default function TripMap({ items, stops, options = [], people = 1, nights
     for (const mk of markers.current) mk.remove();
     markers.current = [];
     let n = 0;
+    // Pins at the same spot (a plan at the place you stay) fan out a little so each can be tapped.
+    const seen = new Map<string, number>();
     for (const p of shown.pins) {
+      const spot = `${p.lat.toFixed(4)},${p.lon.toFixed(4)}`;
+      const twin = seen.get(spot) ?? 0;
+      seen.set(spot, twin + 1);
       const el = document.createElement("button");
       el.type = "button";
       el.setAttribute("data-testid", "map-pin");
@@ -123,7 +128,7 @@ export default function TripMap({ items, stops, options = [], people = 1, nights
       }
       el.setAttribute("aria-label", `${p.title}${p.day ? `, ${shortDate(p.day)}` : ""}`);
       const popup = new maplibregl.Popup({ offset: 16, closeButton: true, maxWidth: "240px" }).setDOMContent(card(p, people, nights, open));
-      markers.current.push(new maplibregl.Marker({ element: el }).setLngLat([p.lon, p.lat]).setPopup(popup).addTo(m));
+      markers.current.push(new maplibregl.Marker({ element: el, offset: [twin * 22, twin * -10] }).setLngLat([p.lon, p.lat]).setPopup(popup).addTo(m));
     }
     const bounds = boundsOf(shown.pins);
     if (bounds) {

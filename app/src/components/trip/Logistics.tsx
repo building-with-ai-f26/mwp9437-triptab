@@ -501,7 +501,7 @@ export function LodgingCard({
         <div className="flex shrink-0 gap-2">
           {renderMap && (
             <Button size="sm" variant="glass" className="!bg-white/60 font-semibold" aria-pressed={mapOpen} onClick={() => setMapOpen((v) => !v)}>
-              <MapIcon /> {mapOpen ? "Hide map" : "Map"}
+              <MapIcon /> <span className="max-sm:sr-only">{mapOpen ? "Hide map" : "Map"}</span>
             </Button>
           )}
           {meId && !adding && (
