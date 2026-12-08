@@ -2,7 +2,7 @@ import { useState } from "react";
 import { CalendarPlus, Check, CircleDollarSign, Pencil, Sparkles, ThumbsUp } from "lucide-react";
 import { Button, Segmented } from "../ui";
 import type { ExpenseRow, ItemPerson, OwnMark } from "../../lib/api";
-import { bookedLabel, isGoing, myShareOf, ownLineOf, ownProgress, statusFor } from "../../lib/ledger";
+import { bookedLabel, coveringLineOf, evenParts, isGoing, myShareOf, ownLineOf, ownProgress, statusFor } from "../../lib/ledger";
 import { dollars, PAY_MODE_LABEL, STATUS_LABEL, type Item, type PayMode, type Traveler } from "../../lib/model";
 import { parseDollars, toCents } from "../../lib/money";
 import { downloadIcs, icsForItems } from "../../lib/ics";
@@ -45,7 +45,8 @@ export function PlanPanel({
   onGoing: (travelerId: string, going: boolean) => Promise<void>;
   onConfirm: () => void;
   onPayMode: (mode: PayMode) => Promise<void>;
-  onLogOwn: (travelerId: string, cents: number, withPoints: boolean) => Promise<void>;
+  /** forIds: anyone else the line covered (bought for part of the group); [] for just them. */
+  onLogOwn: (travelerId: string, cents: number, withPoints: boolean, forIds: string[]) => Promise<void>;
   onClearOwn: (travelerId: string) => Promise<void>;
   /** Thumbs up on a Suggested plan: who wants it (11/23 review, item 7). Left out, voting is hidden. */
   votes?: { names: string[]; mine: boolean } | null;
@@ -138,7 +139,7 @@ export function PlanPanel({
         )}
         <p className="mt-1.5 text-xs text-white/60">
           {own
-            ? "Each person going logs what they paid. Everyone sees who has booked; a price shows only to that person and whoever entered it. Own costs never go into Settle up."
+            ? "Each person going logs what they paid. Everyone sees who has booked; a price shows only to that person and whoever entered it, and never goes into Settle up. Bought for some of the others too? Tick them when you log yours: they owe you their part."
             : "One person pays and it's split among who's in: evenly, or by shares, percent or exact amounts."}
         </p>
       </div>
@@ -194,14 +195,19 @@ export function PlanPanel({
             ).map((t) => {
               const mine = t.id === meId;
               const line = ownLineOf(expenses, item.id, t.id);
-              const has = marked.has(t.id);
+              // Someone else bought theirs (bought for part of the group): booked, and they owe the buyer their part.
+              const cover = line ? undefined : coveringLineOf(expenses, item.id, t.id);
+              const coverName = cover ? (cover.paid_by === meId ? "you" : (travelers.find((x) => x.id === cover.paid_by)?.name ?? "someone")) : null;
+              const coverPart = cover?.expense_shares.find((x) => x.traveler_id === t.id)?.amount_cents;
+              const has = marked.has(t.id) || Boolean(cover);
               // You change your own; an owner logs for someone who has none, or edits one they entered.
-              const mayLog = mine || (canEdit && (!has || Boolean(line)));
+              // A line someone else bought for you is changed on theirs.
+              const mayLog = !cover && (mine || (canEdit && (!has || Boolean(line))));
               const open = editing === t.id;
               return (
                 <li key={t.id} className="px-3 py-2">
                   <div className="flex min-h-9 flex-wrap items-center gap-x-3 gap-y-1 text-sm text-white">
-                    <span className="min-w-0 flex-1 truncate font-medium">
+                    <span className="min-w-0 flex-1 basis-24 truncate font-medium">
                       {t.name}
                       {mine ? " (you)" : ""}
                     </span>
@@ -220,6 +226,14 @@ export function PlanPanel({
                             ) : (
                               dollars(line.total_cents)
                             )}
+                            {line.covers_others && ` for ${line.expense_shares.length}`}
+                          </span>
+                        )}
+                        {cover && (
+                          <span className="text-white" data-testid="covered-by">
+                            {" · "}
+                            {coverName === "you" ? "you bought it" : `${coverName} bought it`}
+                            {coverPart != null && coverPart > 0 ? `, ${mine ? "you owe" : "owes"} ${dollars(coverPart)}` : ""}
                           </span>
                         )}
                       </span>
@@ -240,21 +254,28 @@ export function PlanPanel({
                       estCents={item.cost_type === "per_person" || flight ? item.est_cents : null}
                       busy={busy === t.id}
                       onCancel={() => setEditing(null)}
-                      onSave={(cents, points) => run(t.id, () => onLogOwn(t.id, cents, points))}
+                      onSave={(cents, points, forIds) => run(t.id, () => onLogOwn(t.id, cents, points, forIds))}
                       onClear={has ? () => run(t.id, () => onClearOwn(t.id)) : undefined}
+                      buyerId={t.id}
+                      others={travelers.filter((x) => x.id !== t.id)}
+                      meId={meId}
+                      taken={
+                        new Set(
+                          travelers
+                            .filter((x) => x.id !== t.id && !line?.expense_shares.some((sh) => sh.traveler_id === x.id))
+                            .filter((x) => marked.has(x.id) || Boolean(coveringLineOf(expenses, item.id, x.id)))
+                            .map((x) => x.id),
+                        )
+                      }
                     />
                   )}
-                  {has && !line && !mine && canEdit && (
+                  {has && !line && !cover && !mine && canEdit && (
                     <p className="text-xs text-white/70">They logged it themselves, so the price is theirs to see and change.</p>
                   )}
                 </li>
               );
             })}
           </ul>
-          <p className="text-xs text-white/60">
-            Not covered yet: one person buying for part of the group while the rest buy their own. Add that as a general
-            expense for now (Money, then Expense) and split it among the people it covered.
-          </p>
         </div>
       )}
 
@@ -370,27 +391,48 @@ function OwnLineForm({
   onSave,
   onClear,
   onCancel,
+  buyerId,
+  others,
+  meId,
+  taken,
 }: {
   who: string;
   line: ExpenseRow | undefined;
   estCents: number | null;
   busy: boolean;
-  onSave: (cents: number, withPoints: boolean) => void;
+  onSave: (cents: number, withPoints: boolean, forIds: string[]) => void;
   onClear?: () => void;
   onCancel: () => void;
+  /** Whose line it is: the buyer, always covered by it. */
+  buyerId: string;
+  /** Everyone else on the trip, who it might also have covered. */
+  others: Traveler[];
+  meId: string | null;
+  /** People already booked another way (their own line, or someone else bought theirs). */
+  taken: Set<string>;
 }) {
   // Starts blank (T2): the plan's estimate is a hint, never logged as your price unless you type it.
   const [price, setPrice] = useState(line && line.total_cents > 0 ? String(line.total_cents / 100) : "");
   const [points, setPoints] = useState(line?.with_points ?? false);
   const [tried, setTried] = useState(false);
+  // One person buying for part of the group (12/7): who else this covered, split evenly.
+  const [forIds, setForIds] = useState<string[]>(
+    line?.covers_others ? line.expense_shares.map((x) => x.traveler_id).filter((id) => id !== buyerId) : [],
+  );
+  const [forOpen, setForOpen] = useState(forIds.length > 0);
   // Blank is fine (T2, 11/24): you're booked, and your price can come later or never.
   const typed = price.trim() === "" ? 0 : parseDollars(price);
   const bad = Number.isNaN(typed) || typed < 0;
+  const covering = !points && forIds.length > 0;
+  const needsPrice = covering && !bad && toCents(typed) === 0;
+  const ordered = [buyerId, ...others.filter((t) => forIds.includes(t.id)).map((t) => t.id)];
+  const parts = covering && !bad ? evenParts(toCents(typed), ordered) : {};
+  const nameOf = (id: string) => (id === meId ? "you" : (others.find((t) => t.id === id)?.name ?? who));
 
   const submit = () => {
     setTried(true);
-    if (bad) return;
-    onSave(toCents(typed), points);
+    if (bad || needsPrice) return;
+    onSave(toCents(typed), points, covering ? forIds : []);
   };
 
   // A group, not a form: it sits inside the plan dialog's own form (in Cost and who pays, since
@@ -399,7 +441,7 @@ function OwnLineForm({
     <div role="group" aria-label={who === "you" ? "Log what you paid" : `Log what ${who} paid`} className="mt-2 space-y-2 pb-1">
       <label className="block">
         <span className="label-luxury mb-1 block text-white/80">
-          {points ? "Cash value or fees (optional)" : who === "you" ? "What you paid (optional)" : `What ${who} paid (optional)`}
+          {points ? "Cash value or fees (optional)" : forOpen ? (who === "you" ? "What you paid in all" : `What ${who} paid in all`) : who === "you" ? "What you paid (optional)" : `What ${who} paid (optional)`}
         </span>
         <input
           className="field-dark"
@@ -422,9 +464,67 @@ function OwnLineForm({
         Paid with points
       </label>
       {points && <p className="text-xs text-white/60">Points only touch your own line; nobody else's numbers change.</p>}
+      {!points && others.length > 0 && (
+        <div className="rounded-xl border border-white/10" data-testid="bought-for">
+          <label className="flex min-h-11 items-center gap-2.5 px-3 text-sm text-white">
+            <input
+              type="checkbox"
+              className="size-5 accent-[#8c7054]"
+              checked={forOpen}
+              onChange={(e) => {
+                setForOpen(e.target.checked);
+                if (!e.target.checked) setForIds([]);
+              }}
+            />
+            {who === "you" ? "I bought for some of the others too" : `${who} bought for some of the others too`}
+          </label>
+          {forOpen && (
+            <div className="border-t border-white/10 px-3 pb-2 pt-1.5">
+              <p className="mb-1 text-xs text-white/70">Tick who it covered. It's split evenly, and they owe {who === "you" ? "you" : who} their part in Settle up.</p>
+              <ul>
+                {others.map((t) => {
+                  const off = taken.has(t.id);
+                  const on = forIds.includes(t.id);
+                  return (
+                    <li key={t.id}>
+                      <label className={`flex min-h-10 items-center gap-2.5 text-sm ${off ? "text-white/50" : "text-white"}`}>
+                        <input
+                          type="checkbox"
+                          className="size-5 accent-[#8c7054]"
+                          checked={on}
+                          disabled={off}
+                          aria-label={`Bought for ${t.name}`}
+                          onChange={() => setForIds((prev) => (prev.includes(t.id) ? prev.filter((x) => x !== t.id) : [...prev, t.id]))}
+                        />
+                        <span className="min-w-0 flex-1 truncate">
+                          {t.name}
+                          {t.id === meId ? " (you)" : ""}
+                          {off ? " · already booked" : ""}
+                        </span>
+                        {on && parts[t.id] != null && <span className="tabular-nums text-white/80">{dollars(parts[t.id])}</span>}
+                      </label>
+                    </li>
+                  );
+                })}
+              </ul>
+              {covering && !bad && toCents(typed) > 0 && (
+                <p className="mt-1 text-xs text-white/80" data-testid="bought-for-summary">
+                  {dollars(toCents(typed))} split {ordered.length} ways: {nameOf(buyerId)} {dollars(parts[buyerId] ?? 0)}, and{" "}
+                  {forIds.length === 1 ? `${nameOf(forIds[0])} owes` : `${forIds.length} people owe`} {who === "you" ? "you" : who} {dollars(toCents(typed) - (parts[buyerId] ?? 0))}.
+                </p>
+              )}
+            </div>
+          )}
+        </div>
+      )}
       {tried && bad && (
         <p role="alert" className="rounded-xl bg-red-500/15 px-3 py-2 text-sm text-red-200">
           Enter the cost, like 420 or $420.
+        </p>
+      )}
+      {tried && needsPrice && (
+        <p role="alert" className="rounded-xl bg-red-500/15 px-3 py-2 text-sm text-red-200">
+          Enter what it cost in all, so it can be split with the people it covered.
         </p>
       )}
       <div className="flex flex-wrap justify-end gap-2">
