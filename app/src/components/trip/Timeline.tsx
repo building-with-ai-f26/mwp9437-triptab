@@ -264,7 +264,7 @@ function CardButton({ item, placed, actions, drag, tall = false }: { item: Item;
             }
           : undefined
       }
-      className={`item-card ${tall ? "h-full" : ""} ${drag ? "draggable-card" : ""} ${drag?.isDragging ? "opacity-40" : ""}`}
+      className={`item-card @container ${tall ? "h-full" : ""} ${drag ? "draggable-card" : ""} ${drag?.isDragging ? "opacity-40" : ""}`}
       data-kind={item.kind}
       data-status={item.status}
       data-out={out}
@@ -272,55 +272,60 @@ function CardButton({ item, placed, actions, drag, tall = false }: { item: Item;
       onClick={() => open(actions, item)}
       aria-label={`${item.title}, ${STATUS_LABEL[item.status]}${out ? ", you're out" : ""}${going ? `. ${going.label}` : ""}`}
     >
-      {confirmed && <ConfirmedBadge paid={actions.paid?.(item) ?? true} className="absolute right-2 top-2" />}
+      {/* One grid, two layouts (the card measures itself, so the same plan reads right in the
+          narrow Overview column and the wide Itinerary tab):
+          narrow: title / place | price and badge / status | who's in
+          wide:   title and place | status | price and badge over who's in */}
       <div className="flex items-start gap-2.5">
         <Icon
           className={`mt-0.5 size-4 shrink-0 ${item.status === "suggested" ? "text-primary" : "opacity-70"}`}
           aria-hidden
         />
-        <div className="min-w-0 flex-1">
-          <p className={`line-clamp-2 break-words text-sm font-medium ${confirmed ? "pr-10" : ""}`}>
+        <div className="grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-1 @2xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_8.5rem] @2xl:gap-x-6">
+          <p className="col-start-1 row-start-1 line-clamp-2 break-words text-sm font-medium">
             {item.title}
           </p>
-          {(item.location || price || (going && !footer)) && (
-          <div className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-muted-foreground">
+          <div className={`${going && !footer ? "" : "col-span-2"} col-start-1 row-start-2 flex min-w-0 items-center gap-1 text-xs text-muted-foreground @2xl:col-span-1`}>
             {item.location && (
-              <span className="flex min-w-0 items-center gap-1">
+              <>
                 <MapPin className="size-3 shrink-0" />
                 <span className="truncate">{item.location}</span>
-              </span>
+              </>
             )}
-            {price && (
-              <span className={item.status === "confirmed" ? "font-semibold text-foreground" : "text-muted-foreground"}>
-                {price}
-              </span>
-            )}
-            {going && !footer && <GoingFaces badge={going} />}
           </div>
+          {(price || confirmed) && (
+            <div className="col-start-2 row-start-1 flex h-5 items-center justify-end gap-1.5 text-xs @2xl:col-start-3">
+              {price && (
+                <span className={`whitespace-nowrap ${confirmed ? "font-semibold text-foreground" : "text-muted-foreground"}`}>{price}</span>
+              )}
+              {confirmed && <ConfirmedBadge paid={actions.paid?.(item) ?? true} className="shrink-0" />}
+            </div>
           )}
-          {/* The footer: where it stands (status, times, votes) on the left, who's in on the right,
-              so every card's status sits in the same place and "Everyone" lines up down the day. */}
           {footer && (
-          <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
-            {item.status !== "confirmed" && (
-              <span className="label-luxury text-[11px] text-foreground/70" data-testid="status-label">
-                {(item.status === "suggested" && actions.suggestedBy?.(item)) || STATUS_LABEL[item.status]}
-              </span>
-            )}
-            {placed?.label && <span className="text-[11px] font-medium text-foreground/80">{placed.label}</span>}
-            {out && <span className="text-[11px]">{item.kind === "flight" ? "Not your flight" : "You're out"}</span>}
-            {note && <span className="text-[11px] text-foreground/75">{note}</span>}
-            {votes && votes.count > 0 && (
-              <span
-                className={`inline-flex items-center gap-1 rounded-full px-1.5 py-0.5 text-[11px] font-semibold ${votes.mine ? "bg-primary text-primary-foreground" : "bg-[#efe6da] text-foreground"}`}
-                data-testid="votes"
-                aria-label={`${votes.count} ${votes.count === 1 ? "person wants" : "people want"} this${votes.mine ? ", you included" : ""}`}
-              >
-                <ThumbsUp className="size-3" aria-hidden /> {votes.count}
-              </span>
-            )}
-            {going && <GoingFaces badge={going} />}
-          </div>
+            <div className="col-start-1 row-start-3 flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 pt-0.5 text-xs text-muted-foreground @2xl:col-start-2 @2xl:row-span-2 @2xl:row-start-1 @2xl:self-center @2xl:pt-0">
+              {item.status !== "confirmed" && (
+                <span className="label-luxury text-[11px] text-foreground/70" data-testid="status-label">
+                  {(item.status === "suggested" && actions.suggestedBy?.(item)) || STATUS_LABEL[item.status]}
+                </span>
+              )}
+              {placed?.label && <span className="text-[11px] font-medium text-foreground/80">{placed.label}</span>}
+              {out && <span className="text-[11px]">{item.kind === "flight" ? "Not your flight" : "You're out"}</span>}
+              {note && <span className="text-[11px] text-foreground/75">{note}</span>}
+              {votes && votes.count > 0 && (
+                <span
+                  className={`inline-flex items-center gap-1 rounded-full px-1.5 py-0.5 text-[11px] font-semibold ${votes.mine ? "bg-primary text-primary-foreground" : "bg-[#efe6da] text-foreground"}`}
+                  data-testid="votes"
+                  aria-label={`${votes.count} ${votes.count === 1 ? "person wants" : "people want"} this${votes.mine ? ", you included" : ""}`}
+                >
+                  <ThumbsUp className="size-3" aria-hidden /> {votes.count}
+                </span>
+              )}
+            </div>
+          )}
+          {going && (
+            <div className={`col-start-2 flex justify-end self-center ${footer ? "row-start-3" : "row-start-2"} @2xl:col-start-3 @2xl:row-start-2`}>
+              <GoingFaces badge={going} />
+            </div>
           )}
         </div>
       </div>
@@ -492,13 +497,18 @@ export function DayBlock({
   if (folded) return <FoldedDay day={day} actions={actions} onOpen={() => setOpen(true)} />;
   return (
     <section id={`day-${day.date}`} data-date={day.date} className="scroll-mt-32 py-4 sm:scroll-mt-36 lg:scroll-mt-48" aria-label={longDay(day.date)}>
-      <header className="mb-3 flex items-center gap-3">
-        <div className="glass grid size-11 shrink-0 place-items-center rounded-2xl !bg-white/85">
-          <span className="font-display text-base font-bold lining-nums tabular-nums text-gold-dark">{dayChip(day.date).date.split("/")[1]}</span>
-        </div>
-        <div className="min-w-0 flex-1">
-          <h3 className="truncate font-display text-base font-semibold sm:text-lg">{day.title || "Free day"}</h3>
+      {/* The day opens like a page in a travel journal: the date as a large italic Playfair numeral
+          (the same voice as "Your Itinerary"), sitting on the timeline rail that runs down the day. */}
+      <header className="mb-2 grid grid-cols-[76px_minmax(0,1fr)_auto] items-end gap-x-3">
+        <span
+          className="text-center font-display text-[2.75rem] font-bold italic leading-none lining-nums tabular-nums text-gold-dark"
+          aria-hidden
+        >
+          {dayChip(day.date).date.split("/")[1]}
+        </span>
+        <div className="min-w-0 pb-0.5">
           <p className="label-luxury text-[11px] text-foreground/80">{longDay(day.date)}</p>
+          <h3 className="truncate font-display text-lg font-semibold leading-tight sm:text-xl">{day.title || "Free day"}</h3>
         </div>
         {actions.canEdit && (
           <button
@@ -513,12 +523,13 @@ export function DayBlock({
       </header>
 
       {/* One row per part of the day. A plan running across parts is one card over those rows (T5). */}
-      <div className="relative grid grid-cols-[60px_minmax(0,1fr)] gap-x-4 gap-y-2 py-1 sm:ml-14">
-        <div className="absolute bottom-0 left-[68px] top-0 w-px bg-foreground/10" aria-hidden />
+      <div className="relative grid grid-cols-[76px_minmax(0,1fr)] gap-x-3 gap-y-2 py-1">
+        {/* The rail: one line down the middle of the label column; each part of the day is a stop on it. */}
+        <div className="absolute bottom-0 left-[37.5px] top-0 w-px bg-gold-dark/30" aria-hidden />
         {PARTS.map((part, i) => (
           // A faint light backing: on darker photos the bare label fell just under 4.5:1.
-          <div key={`label-${part}`} className="pt-3" style={{ gridColumn: 1, gridRow: i + 1 }}>
-            <span className="label-luxury -ml-1.5 inline-block rounded-md bg-white/75 px-1.5 py-0.5 text-[11px] text-foreground">{PART_LABEL[part]}</span>
+          <div key={`label-${part}`} className="relative flex items-start justify-center pt-3" style={{ gridColumn: 1, gridRow: i + 1 }}>
+            <span className="label-luxury inline-block whitespace-nowrap rounded-full bg-white px-1.5 py-0.5 text-[11px] text-foreground shadow-[0_1px_4px_rgba(0,0,0,0.08)] ring-1 ring-gold-dark/20">{PART_LABEL[part]}</span>
           </div>
         ))}
         {PARTS.map((part, i) => {
@@ -541,7 +552,7 @@ export function DayBlock({
         })}
       </div>
 
-      <div className="mt-3 space-y-2 border-t border-foreground/10 pt-3 sm:ml-[132px]">
+      <div className="mt-3 space-y-2 sm:ml-[88px] border-t border-foreground/10 pt-3">
         {day.stays.map((s) => (
           <StayRow key={`${s.item.id}-${s.label}`} stay={s} actions={actions} />
         ))}
