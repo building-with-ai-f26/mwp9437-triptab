@@ -81,7 +81,7 @@ async function desktop(browser, r) {
     await desktop(browser, result.desktop);
     const a = result.phone;
     const b = result.desktop;
-    const ok = a.tabs.join('|') === 'Itinerary|Money|Actions|People' && a.tablists === 1 && a.minTap >= 44 && a.pinned && a.pinnedAfterScroll &&
+    const ok = a.tabs.join('|') === 'Itinerary|Logistics|Money|Actions|People' && a.tablists === 1 && a.minTap >= 44 && a.pinned && a.pinnedAfterScroll &&
       a.lastRowClear && a.moneyFromTop === 0 && a.itineraryHidden && /People/.test(a.selected) && a.keptPlace && a.backToTop && a.dialogOnTop && a.barUnderDialog &&
       a.overflow <= 0 && b.barHidden && b.sideBySide && b.overflow <= 0;
     if (!ok) result.failure = 'a check failed';
