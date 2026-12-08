@@ -54,7 +54,7 @@ async function run(browser, label, opts, result) {
   r.editNote = await flat(panel(m).getByTestId('own-fx-note'));
   await h.shot(m, `own-fx-edit-${label}`);
   await panel(m).getByRole('button', { name: 'Save' }).click();
-  await panel(m).getByText('EUR 120.00').waitFor();
+  await panel(m).getByText('EUR 120.00 (about $131.88)').waitFor();
   r.panel2 = await flat(panel(m));
 
   // 4. Back to dollars.
@@ -62,7 +62,7 @@ async function run(browser, label, opts, result) {
   await panel(m).getByLabel("Your cost's currency").selectOption('USD');
   await panel(m).getByLabel('Your own cost').fill('150');
   await panel(m).getByRole('button', { name: 'Save' }).click();
-  await panel(m).getByText('$150.00').waitFor();
+  await m.waitForFunction(() => /Booked · \$150\b/.test(document.querySelector('dialog[open] [data-testid="own-lines"]')?.innerText.replace(/\s+/g, ' ') ?? ''), null, { timeout: 30000 }).catch(() => {});
   r.panel3 = await flat(panel(m));
   r.overflow = await h.overflowX(m);
 }
@@ -82,7 +82,7 @@ async function run(browser, label, opts, result) {
       want('edit keeps saved dollars', /CHF 128\.40, \$153\.28 in your numbers, as saved/.test(r.keptNote));
       want('EUR re-converted', /EUR 120\.00 is about \$131\.88/.test(r.editNote));
       want('panel shows EUR', /EUR 120\.00 \(about \$131\.88\)/.test(r.panel2) && !/CHF/.test(r.panel2));
-      want('back to dollars', /\$150\.00/.test(r.panel3) && !/EUR|CHF/.test(r.panel3));
+      want("back to dollars", /Booked · \$150\b/.test(r.panel3) && !/EUR|CHF/.test(r.panel3));
       want('no sideways scroll', r.overflow <= 0);
       if (fail.length) result.failure = `${result.failure ? `${result.failure} | ` : ''}${label}: ${fail.join('; ')}`;
     }
