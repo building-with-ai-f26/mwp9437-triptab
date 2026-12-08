@@ -13,7 +13,7 @@ import { PackingCards } from "../components/trip/Packing";
 import { addPackingItems, loadPacking, makeGuide, removePackingItem, setPacked, type PackingBundle } from "../lib/packing";
 import { DatesCard, LodgingCard } from "../components/trip/Logistics";
 import {
-  addLodging, bookLodging, clearDatePoll, daysBetween, loadLogistics, lookupListing, removeLodging, setComment, setDatePoll, setMyDays, setVote as setLodgingVote, stopsForStretch, unbookLodging, updateLodging,
+  addLodging, bookLodging, clearDatePoll, daysBetween, loadLogistics, lookupListing, type ListingShot, removeLodging, setComment, setDatePoll, setMyDays, setVote as setLodgingVote, stopsForStretch, unbookLodging, updateLodging,
   type LogisticsBundle,
 } from "../lib/logistics";
 import { TripSettingsDialog } from "../components/trip/TripSettings";
@@ -1339,7 +1339,7 @@ export default function TripPage({ sample }: { sample?: TripBundle } = {}) {
                   bundle={logistics}
                   travelers={travelers}
                   meId={sample ? null : meId}
-                  onLookup={sample ? undefined : (link: string) => lookupListing(trip.id, link, { check_in: trip.start_date, check_out: trip.end_date, adults: travelers.length })}
+                  onLookup={sample ? undefined : (src: string | ListingShot) => lookupListing(trip.id, src, { check_in: trip.start_date, check_out: trip.end_date, adults: travelers.length })}
                   renderMap={(nights: number) => (
                     <Suspense fallback={<Spinner />}>
                       <TripMap
