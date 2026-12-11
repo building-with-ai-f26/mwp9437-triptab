@@ -63,7 +63,7 @@ beforeAll(async () => {
     { trip_id: tripId, item_id: chalet, position: 2, amount_cents: 23135, paid: false, paid_by: mike },
   ]);
   expect(sched.error).toBeNull();
-  const place = await owner.from("lodging_options").insert({ trip_id: tripId, title: "Chalet option" }).select("id").single();
+  const place = await owner.from("lodging_options").insert({ trip_id: tripId, title: "Chalet option", added_by: mike }).select("id").single();
   expect((await owner.from("lodging_options").update({ booked_item: chalet }).eq("id", place.data!.id)).error).toBeNull();
   payment = (await viewer.from("payments").insert({ trip_id: tripId, from_traveler: vic, to_traveler: mike, amount_cents: 39552, method: "venmo" }).select("id").single()).data!
     .id as string;

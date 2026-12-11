@@ -88,7 +88,7 @@ async function run(browser, label, opts, result) {
   await tnote.getByRole('button', { name: 'Undo' }).click();
   await tnote.getByText(/back\.$/).waitFor();
   await o.getByTestId('trips-trash').waitFor({ state: 'detached' });
-  r.tripUndo = await o.getByRole('link', { name: /Euro Ski Trip|Ski/ }).first().isVisible();
+  r.tripUndo = await o.getByRole('link', { name: /Euro ski trip/i }).first().isVisible();
 
   // 4. Delete again; Restore from My trips' Recently deleted opens the trip with its plan.
   await o.goto(url);
