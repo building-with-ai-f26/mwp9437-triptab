@@ -356,10 +356,13 @@ export function RecordPaymentDialog({
   travelers,
   meId,
   canEdit,
+  editing = false,
   onClose,
   onSave,
 }: {
   prefill: Partial<PaymentDraft> | null;
+  /** Changing a recorded payment rather than recording a new one. */
+  editing?: boolean;
   travelers: Traveler[];
   meId: string | null;
   canEdit: boolean;
@@ -367,8 +370,8 @@ export function RecordPaymentDialog({
   onSave: (draft: PaymentDraft) => Promise<void>;
 }) {
   return (
-    <Dialog open={prefill !== null} onClose={onClose} title="Record a payment">
-      {prefill && <PaymentForm key={JSON.stringify(prefill)} {...{ prefill, travelers, meId, canEdit, onClose, onSave }} />}
+    <Dialog open={prefill !== null} onClose={onClose} title={editing ? "Edit payment" : "Record a payment"}>
+      {prefill && <PaymentForm key={JSON.stringify(prefill)} {...{ prefill, travelers, meId, canEdit, editing, onClose, onSave }} />}
     </Dialog>
   );
 }
@@ -378,6 +381,7 @@ function PaymentForm({
   travelers,
   meId,
   canEdit,
+  editing,
   onClose,
   onSave,
 }: {
@@ -385,6 +389,7 @@ function PaymentForm({
   travelers: Traveler[];
   meId: string | null;
   canEdit: boolean;
+  editing: boolean;
   onClose: () => void;
   onSave: (draft: PaymentDraft) => Promise<void>;
 }) {
@@ -472,7 +477,7 @@ function PaymentForm({
           Cancel
         </Button>
         <Button type="submit" disabled={busy}>
-          {busy ? "Recording..." : "Record payment"}
+          {busy ? "Saving..." : editing ? "Save changes" : "Record payment"}
         </Button>
       </div>
     </form>

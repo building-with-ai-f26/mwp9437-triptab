@@ -71,6 +71,7 @@ import {
   deleteItem,
   deletePayment,
   recordPayment,
+  updatePayment,
   setMyPay,
   setMyVenmo,
   setVenmoFor,
@@ -199,6 +200,8 @@ export default function TripPage({ sample }: { sample?: TripBundle } = {}) {
   const [expenseTarget, setExpenseTarget] = useState<ExpenseTarget | null>(null);
   const [settling, setSettling] = useState(false);
   const [paymentTarget, setPaymentTarget] = useState<Partial<PaymentDraft> | null>(null);
+  // Tapping a recorded payment edits it (Mike's 12/11 review): the same form, saved over that one.
+  const [editingPaymentId, setEditingPaymentId] = useState<string | null>(null);
   // Paid on Venmo or Zelle from Settle up, not yet recorded (12/11): asked on return. "Not yet"
   // quiets the question until the next time you come back to the trip.
   const [handoffRaw, setHandoffRaw] = useState<Handoff | null>(() => readHandoff(id));
@@ -907,6 +910,10 @@ export default function TripPage({ sample }: { sample?: TripBundle } = {}) {
         await deletePayment(p.id);
         track("payment removed", { method: p.method });
         await reload();
+      }}
+      onEditPayment={(p) => {
+        setEditingPaymentId(p.id);
+        setPaymentTarget({ from: p.from_traveler, to: p.to_traveler, cents: p.amount_cents, paidOn: p.paid_on, method: p.method, note: p.note ?? "" });
       }}
     />
   );
@@ -2243,8 +2250,20 @@ export default function TripPage({ sample }: { sample?: TripBundle } = {}) {
         travelers={travelers}
         meId={meId}
         canEdit={editable}
-        onClose={() => setPaymentTarget(null)}
+        editing={editingPaymentId !== null}
+        onClose={() => {
+          setPaymentTarget(null);
+          setEditingPaymentId(null);
+        }}
         onSave={async (draft) => {
+          if (editingPaymentId) {
+            await updatePayment(editingPaymentId, draft);
+            track("payment changed", { method: draft.method });
+            await reload();
+            setPaymentTarget(null);
+            setEditingPaymentId(null);
+            return;
+          }
           await recordPayment(trip.id, draft);
           // Recording the one you went off to pay ends the question.
           if (handoff && draft.from === handoff.from && draft.to === handoff.to) forgetHandoff();
