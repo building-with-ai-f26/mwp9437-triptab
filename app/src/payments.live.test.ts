@@ -1,6 +1,6 @@
 /**
  * Recorded payments (Build 3), against the live database (TripTab dev): who can record one, who
- * can see and remove it, and that nobody can fake who recorded it or reach another trip.
+ * can see, edit and remove it, and that nobody can fake who recorded it or reach another trip.
  * Plus Venmo usernames: you set your own, on all your trips at once. Run: npm run test:rls.
  */
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -100,11 +100,32 @@ describe("seeing and removing payments", () => {
     expect((await stranger.from("payments").select("id").eq("trip_id", tripId)).data).toEqual([]);
   });
 
-  it("nobody edits one", async () => {
+  // Editing (Mike's 12/11 review): the same people who can remove one, and the result must still
+  // pass the recording rule.
+  it("a Viewer edits only what they recorded; an Owner edits any", async () => {
+    const amounts = async () => (await owner.from("payments").select("amount_cents").eq("trip_id", tripId)).data!.map((r) => r.amount_cents).sort((a, b) => a - b);
     const { data } = await viewer.from("payments").update({ amount_cents: 1 }).eq("trip_id", tripId).select("id");
-    expect(data ?? []).toEqual([]);
-    const { data: rows } = await owner.from("payments").select("amount_cents").eq("trip_id", tripId);
-    expect(rows!.map((r) => r.amount_cents).sort((a, b) => a - b)).toEqual([1000, 2500, 5000]);
+    expect(data).toHaveLength(2);
+    expect(await amounts()).toEqual([1, 1, 2500]);
+    // Theirs back: the one Vic made, and the one Vic got.
+    expect((await viewer.from("payments").update({ amount_cents: 5000 }).eq("trip_id", tripId).eq("from_traveler", vic).select("id")).data).toHaveLength(1);
+    expect((await viewer.from("payments").update({ amount_cents: 1000 }).eq("trip_id", tripId).eq("from_traveler", mike).select("id")).data).toHaveLength(1);
+    const { data: ownersAsViewer } = await viewer.from("payments").update({ amount_cents: 2 }).eq("trip_id", tripId).eq("amount_cents", 2500).select("id");
+    expect(ownersAsViewer ?? []).toEqual([]);
+    expect((await owner.from("payments").update({ amount_cents: 2400 }).eq("trip_id", tripId).eq("amount_cents", 2500).select("id")).data).toHaveLength(1);
+    expect((await owner.from("payments").update({ amount_cents: 2500 }).eq("trip_id", tripId).eq("amount_cents", 2400).select("id")).data).toHaveLength(1);
+    expect(await amounts()).toEqual([1000, 2500, 5000]);
+  });
+
+  it("an edit can't make it between two other people, reach another trip, or fake who recorded it", async () => {
+    const mine = viewer.from("payments").update({ from_traveler: priya, to_traveler: mike }).eq("trip_id", tripId).eq("from_traveler", vic).select("id");
+    expect((await mine).error).not.toBeNull();
+    const elsewhere = await owner.from("payments").update({ to_traveler: stan }).eq("trip_id", tripId).eq("amount_cents", 2500).select("id");
+    expect(elsewhere.error).not.toBeNull();
+    const faked = await owner.from("payments").update({ created_by: "00000000-0000-0000-0000-000000000000" }).eq("trip_id", tripId).select("id");
+    expect(faked.error).not.toBeNull();
+    const moved = await owner.from("payments").update({ trip_id: otherTrip }).eq("trip_id", tripId).select("id");
+    expect(moved.error).not.toBeNull();
   });
 
   it("a Viewer removes only what they recorded; an Owner removes any", async () => {
