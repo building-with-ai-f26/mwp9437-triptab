@@ -23,6 +23,7 @@ export function MoneyList({
   onOpenPlan,
   onOpenExpense,
   onRemovePayment,
+  onEditPayment,
 }: {
   /** The heading's id, for the section's label. */
   id: string;
@@ -36,6 +37,8 @@ export function MoneyList({
   onOpenPlan: (item: Item) => void;
   onOpenExpense: (e: ExpenseRow) => void;
   onRemovePayment: (p: Payment) => Promise<void>;
+  /** Tap a payment you recorded (or any, as an Owner) to change it (Mike's 12/11 review). */
+  onEditPayment: (p: Payment) => void;
 }) {
   const [kinds, setKinds] = useState<Set<MoneyKind>>(() => new Set(MONEY_KINDS));
   const [error, setError] = useState<string | null>(null);
@@ -72,7 +75,7 @@ export function MoneyList({
       <h2 id={id} className="font-display text-lg font-bold">
         Every cost and payment
       </h2>
-      <p className="mb-2 text-xs text-muted-foreground">By date. Tap a cost to see or change it.</p>
+      <p className="mb-2 text-xs text-muted-foreground">By date. Tap a cost or payment to see or change it.</p>
 
       <div className="mb-3 flex flex-wrap gap-2" role="group" aria-label="Show">
         {MONEY_KINDS.map((k) => {
@@ -107,22 +110,38 @@ export function MoneyList({
             if (l.kind === "payments") {
               const p = l.payment;
               const canRemove = canEdit || (myUserId != null && p.created_by === myUserId);
+              const paymentBody = (
+                <>
+                    <Banknote className="size-4 shrink-0 text-primary" />
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate font-medium">
+                        {name(p.from_traveler)} paid {name(p.to_traveler) === "You" ? "you" : name(p.to_traveler)}
+                      </span>
+                      <span className="block truncate text-xs text-muted-foreground">
+                        {when} · {METHOD_LABEL[p.method]}
+                        {p.note ? ` · ${p.note}` : ""}
+                      </span>
+                    </span>
+                    <span className="shrink-0 text-right">
+                      <span className="block font-semibold tabular-nums">{dollars(l.cents)}</span>
+                      <span className={`block text-xs ${tone}`}>{part.text}</span>
+                    </span>
+                </>
+              );
               return (
                 <li key={l.id} className="flex items-center gap-2 py-2 text-sm" data-testid="payment" data-kind="payments">
-                  <Banknote className="size-4 shrink-0 text-primary" />
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate font-medium">
-                      {name(p.from_traveler)} paid {name(p.to_traveler) === "You" ? "you" : name(p.to_traveler)}
-                    </span>
-                    <span className="block truncate text-xs text-muted-foreground">
-                      {when} · {METHOD_LABEL[p.method]}
-                      {p.note ? ` · ${p.note}` : ""}
-                    </span>
-                  </span>
-                  <span className="shrink-0 text-right">
-                    <span className="block font-semibold tabular-nums">{dollars(l.cents)}</span>
-                    <span className={`block text-xs ${tone}`}>{part.text}</span>
-                  </span>
+                  {canRemove ? (
+                    <button
+                      type="button"
+                      onClick={() => onEditPayment(p)}
+                      aria-label={`Edit the ${dollars(p.amount_cents)} payment from ${name(p.from_traveler)}`}
+                      className="flex min-w-0 flex-1 items-center gap-2 rounded-xl text-left hover:bg-white/30"
+                    >
+                      {paymentBody}
+                    </button>
+                  ) : (
+                    paymentBody
+                  )}
                   {canRemove && (
                     <button
                       type="button"

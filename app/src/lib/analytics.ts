@@ -161,6 +161,7 @@ export type EventName =
   | "payment marked"
   | "payment edited"
   | "pay handoff"
+  | "payment changed"
   | "payment check answered"
   | "add opened"
   | "add picked"

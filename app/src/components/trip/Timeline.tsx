@@ -225,7 +225,8 @@ function RunView({ run, actions, tall = false }: { run: Run; actions: TimelineAc
 /**
  * Parts held together by plans that run across them (T5): one block over those rows. Each run is
  * one card (or line) as tall as the parts it covers; overlapping runs sit side by side, and a plan
- * in one part inside the block gets a column of its own. Each part keeps its own drop target.
+ * in one part inside the block gets a column of its own, unless its times put it before or after
+ * the span (then it stacks above or under it). Each part keeps its own drop target.
  */
 function SegmentBlock({ day, seg, actions }: { day: string; seg: Segment; actions: TimelineActions }) {
   const rows = PARTS.slice(seg.from, seg.to + 1);
@@ -255,7 +256,30 @@ function SegmentBlock({ day, seg, actions }: { day: string; seg: Segment; action
               .join(" ")}
             style={{ gridColumn: li + 1, gridRow: `${run.from - seg.from + 1} / ${run.to - seg.from + 2}` }}
           >
-            <RunView run={run} actions={actions} tall />
+            {(() => {
+              // Plans over before this span starts, or starting after it ends, stack above or under
+              // it in time order (12/11): a flight landing 7:25 AM, then skiing from 10:00 AM.
+              const before = run.from === seg.from ? seg.before : [];
+              const after = run.to === seg.to ? seg.after : [];
+              if (!before.length && !after.length) return <RunView run={run} actions={actions} tall />;
+              return (
+                <div className="flex h-full flex-col gap-2">
+                  {before.map((r) => (
+                    <div key={r.item.id} data-before={r.item.id}>
+                      <RunView run={r} actions={actions} />
+                    </div>
+                  ))}
+                  <div className="min-h-0 flex-1">
+                    <RunView run={run} actions={actions} tall />
+                  </div>
+                  {after.map((r) => (
+                    <div key={r.item.id} data-after={r.item.id}>
+                      <RunView run={r} actions={actions} />
+                    </div>
+                  ))}
+                </div>
+              );
+            })()}
           </div>
         )),
       )}
