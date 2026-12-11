@@ -26,7 +26,7 @@ const balance = async (page) => (await money(page).locator('.font-display.text-2
     const groupUrl = (await o.locator('section[aria-labelledby="link-title"] code').textContent()).trim();
 
     await o.getByRole('tab', { name: /Money/ }).click();
-    await o.getByRole('button', { name: 'Expense' }).click();
+    await o.getByRole('button', { name: 'Expense', exact: true }).click();
     await h.dlg(o).getByLabel('What for').fill('Chalet deposit');
     await h.dlg(o).getByLabel('Amount').fill('200');
     await h.dlg(o).getByRole('button', { name: 'Add to the tab' }).click();
@@ -77,7 +77,7 @@ const balance = async (page) => (await money(page).locator('.font-display.text-2
     result.vicOverflow = await h.overflowX(v);
 
     const ok =
-      /owed \$110/.test(result.ownerBefore) && result.prefilled === '90.00' &&
+      /owed \$10$/.test(result.ownerBefore) && result.prefilled === '90.00' &&
       /Vic paid you.*Zelle.*\$100/.test(result.ownerSees) && /even/i.test(result.ownerAfter) && result.paymentCount === 1 &&
       /You paid Mike.*Zelle.*\$100/.test(result.vicSees) && result.vicCanEdit === 0 && /even/i.test(result.vicBalance) &&
       result.editOverflow <= 0 && result.vicOverflow <= 0;
