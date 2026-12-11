@@ -85,6 +85,11 @@ const SECTIONS: { id: string; title: string; body: ReactNode }[] = [
           <b>Trip settings:</b> an Owner taps the trip's name at the top (it has a pencil), or Settings beside it, to rename
           the trip, change its stops and dates, or delete it. Stops and dates, in Travel and lodging, opens the same place.
         </li>
+        <li>
+          <b>Recently deleted:</b> deleted something by mistake? Tap Undo on the note that comes up, or find it for 30 days
+          in Recently deleted: at the bottom of the trip for plans, payments and costs, and at the bottom of My trips for
+          whole trips. Restore puts it back as it was, with its bill, payments and who's in.
+        </li>
       </ul>
     ),
   },

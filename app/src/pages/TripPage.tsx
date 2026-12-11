@@ -1,6 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
-import { CalendarDays, CalendarPlus, Check, Compass, FileText, FileUp, LayoutDashboard, ListChecks, Pencil, Plus, Settings, Sparkles, UserPlus, Users, Wallet } from "lucide-react";
+import { CalendarDays, CalendarPlus, Check, Compass, FileText, FileUp, LayoutDashboard, ListChecks, Pencil, Plus, Settings, Sparkles, Trash2, UserPlus, Users, Wallet } from "lucide-react";
 import { PlanWithAiDialog } from "../components/trip/PlanWithAi";
 import { TopBar } from "../components/TopBar";
 import { ConfirmBanner } from "../components/ConfirmBanner";
@@ -26,6 +26,7 @@ import { AddPersonDialog, PeopleCard } from "../components/trip/People";
 import { YourPlans } from "../components/trip/YourPlans";
 import { InviteCard, InviteDialog } from "../components/trip/Invite";
 import { ExpenseDialog, MoneyCard, TravelCard, type ExpenseTarget } from "../components/trip/Money";
+import { TrashDialog } from "../components/trip/Trash";
 import { MoneyList } from "../components/trip/MoneyList";
 import { moneyLines } from "../lib/moneyLines";
 import { useWide } from "../lib/useWide";
@@ -69,6 +70,11 @@ import {
   extendTrip,
   deleteExpense,
   deleteItem,
+  trashItem,
+  listTrash,
+  restoreTrash,
+  purgeTrash,
+  type TrashEntry,
   deletePayment,
   recordPayment,
   setMyPay,
@@ -232,6 +238,9 @@ export default function TripPage({ sample }: { sample?: TripBundle } = {}) {
     const t = window.setTimeout(() => setMoveNote(null), 10_000);
     return () => window.clearTimeout(t);
   }, [moveNote]);
+  // The trash bin (Mike's 12/11 ask): what was deleted on this trip in the last 30 days.
+  const [trash, setTrash] = useState<TrashEntry[]>([]);
+  const [trashOpen, setTrashOpen] = useState(false);
 
   // What people chose to share from their profile's survey (C51), shown in People.
   const [tastes, setTastes] = useState<TripTaste[]>([]);
@@ -275,6 +284,29 @@ export default function TripPage({ sample }: { sample?: TripBundle } = {}) {
     return () => document.removeEventListener("visibilitychange", onFocus);
   }, [reload, id]);
 
+  // Recently deleted follows every reload, so a delete or a restore shows there at once.
+  useEffect(() => {
+    if (sample || !bundle) return;
+    listTrash(id)
+      .then(setTrash)
+      .catch(() => setTrash([]));
+  }, [bundle, id, sample]);
+  /** After a delete: a note with Undo, which puts it back as it was. */
+  const deletedNote = (what: string, trashId: string) =>
+    setMoveNote({
+      text: `Deleted ${what}. It's in Recently deleted for 30 days.`,
+      undo: async () => {
+        setMoveNote({ text: `Putting ${what} back...` });
+        try {
+          await restoreTrash(trashId);
+          track("trash restored", { from: "undo" });
+          setMoveNote({ text: `Put ${what} back.` });
+          await reload();
+        } catch (e) {
+          setMoveNote({ text: `Couldn't put it back: ${(e as Error).message}` });
+        }
+      },
+    });
   // Live updates: reload when anyone on the trip changes something.
   const loaded = Boolean(bundle);
   const paymentsReady = bundle?.payments != null;
@@ -904,9 +936,10 @@ export default function TripPage({ sample }: { sample?: TripBundle } = {}) {
       onOpenPlan={openPlan}
       onOpenExpense={(e) => setExpenseTarget({ kind: "general", expense: e })}
       onRemovePayment={async (p) => {
-        await deletePayment(p.id);
+        const trashId = await deletePayment(p.id);
         track("payment removed", { method: p.method });
         await reload();
+        deletedNote(`the ${dollars(p.amount_cents)} payment`, trashId);
       }}
     />
   );
@@ -1561,6 +1594,21 @@ export default function TripPage({ sample }: { sample?: TripBundle } = {}) {
             </div>
           </aside>
           <div className={overview ? "col-span-2" : ""}>
+            {!sample && trash.length > 0 && (
+              <p className="mt-6 text-center">
+                <button
+                  type="button"
+                  data-testid="trash-open"
+                  onClick={() => {
+                    setTrashOpen(true);
+                    track("trash opened", { from: "page", count: trash.length });
+                  }}
+                  className="inline-flex min-h-11 items-center gap-1.5 rounded-full px-3 text-sm font-medium text-foreground underline underline-offset-4"
+                >
+                  <Trash2 className="size-4" aria-hidden /> Recently deleted ({trash.length})
+                </button>
+              </p>
+            )}
             <HelpFooter help={help} onTour={startTour} />
           </div>
         </div>
@@ -1876,8 +1924,10 @@ export default function TripPage({ sample }: { sample?: TripBundle } = {}) {
           await reload();
         }}
         onDelete={async (item) => {
-          await deleteItem(item.id);
+          const trashId = await trashItem(item.id);
+          track("plan deleted", { kind: item.kind });
           await reload();
+          deletedNote(item.title, trashId);
         }}
         onAddMany={async (plans) => {
           // T6: one plan per day picked, each its own plan; the first day may stretch the trip.
@@ -2171,8 +2221,24 @@ export default function TripPage({ sample }: { sample?: TripBundle } = {}) {
           await reload();
         }}
         onDelete={async (e) => {
-          await deleteExpense(e.id);
+          const trashId = await deleteExpense(e.id);
           await reload();
+          deletedNote(e.description, trashId);
+        }}
+      />
+      <TrashDialog
+        open={trashOpen}
+        entries={trash}
+        onClose={() => setTrashOpen(false)}
+        onRestore={async (e) => {
+          await restoreTrash(e.id);
+          track("trash restored", { from: "list", kind: e.kind });
+          await reload();
+        }}
+        onPurge={async (e) => {
+          await purgeTrash(e.id);
+          track("trash purged", { kind: e.kind });
+          setTrash((t) => t.filter((x) => x.id !== e.id));
         }}
       />
       <TripSettingsDialog
@@ -2194,8 +2260,13 @@ export default function TripPage({ sample }: { sample?: TripBundle } = {}) {
           await reload();
         }}
         onDelete={async () => {
-          await deleteTrip(trip.id);
-          navigate("/trips", { replace: true });
+          const trashId = await deleteTrip(trip.id);
+          track("trip deleted", { plans: items.length });
+          navigate("/trips", { replace: true, state: { deletedTrip: { trashId, name: trip.name } } });
+        }}
+        onTrash={() => {
+          setSettingsOpen(false);
+          setTrashOpen(true);
         }}
       />
       <SettleDialog

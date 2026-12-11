@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link, useNavigate } from "react-router";
+import { Link, useLocation, useNavigate } from "react-router";
 import { CalendarDays, ChevronRight, LogOut, MapPin, Plus, UserRound, Users } from "lucide-react";
 import type { ReactNode } from "react";
 import { TopBar } from "../components/TopBar";
@@ -7,7 +7,9 @@ import { ConfirmBanner } from "../components/ConfirmBanner";
 import { HelpButton, HelpFooter, useHelp } from "../components/Help";
 import { LinkGoogle } from "../components/LinkGoogle";
 import { Button, ErrorNote, PhotoFrame, Spinner } from "../components/ui";
-import { listMyTrips, type TripSummary } from "../lib/api";
+import { listMyTrips, listTrash, purgeTrash, restoreTrash, type TrashEntry, type TripSummary } from "../lib/api";
+import { TrashRow } from "../components/trip/Trash";
+import { track } from "../lib/analytics";
 import { useAuth } from "../lib/auth";
 import { dateRange, ROLE_LABEL, todayIso } from "../lib/model";
 import { groupTrips, startsIn, tripDayLabel } from "../lib/tripGroups";
@@ -19,17 +21,61 @@ export default function Trips() {
   const { user, signOut } = useAuth();
   const navigate = useNavigate();
   const help = useHelp();
+  const location = useLocation();
   const [trips, setTrips] = useState<TripSummary[] | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // Trips deleted in the last 30 days (Mike's 12/11 ask: a trash bin), and the note with Undo
+  // right after deleting one.
+  const [trash, setTrash] = useState<TrashEntry[]>([]);
+  const [note, setNote] = useState<{ text: string; undo?: () => void } | null>(null);
 
   const today = todayIso();
   const groups = trips && trips.length > 0 ? groupTrips(trips, today) : null;
 
-  useEffect(() => {
-    listMyTrips()
-      .then(setTrips)
+  const load = () =>
+    Promise.all([listMyTrips(), listTrash().catch(() => [] as TrashEntry[])])
+      .then(([t, bin]) => {
+        setTrips(t);
+        setTrash(bin);
+      })
       .catch((e: Error) => setError(e.message));
+
+  useEffect(() => {
+    load();
   }, []);
+
+  const restore = async (trashId: string) => {
+    const back = await restoreTrash(trashId);
+    await load();
+    return back.trip_id;
+  };
+
+  // Just deleted a trip on its page: say so here, with Undo.
+  useEffect(() => {
+    const deleted = (location.state as { deletedTrip?: { trashId: string; name: string } } | null)?.deletedTrip;
+    if (!deleted) return;
+    navigate(".", { replace: true, state: null });
+    setNote({
+      text: `Deleted ${deleted.name}. It's in Recently deleted for 30 days.`,
+      undo: async () => {
+        setNote({ text: `Putting ${deleted.name} back...` });
+        try {
+          await restore(deleted.trashId);
+          track("trash restored", { from: "undo", kind: "trip" });
+          setNote({ text: `Put ${deleted.name} back.` });
+        } catch (e) {
+          setNote({ text: `Couldn't put it back: ${(e as Error).message}` });
+        }
+      },
+    });
+    // Runs once per hand-off from a trip page; load and navigate are this render's.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [location.state]);
+  useEffect(() => {
+    if (!note) return;
+    const t = window.setTimeout(() => setNote(null), 10_000);
+    return () => window.clearTimeout(t);
+  }, [note]);
 
   return (
     <div className="relative min-h-dvh">
@@ -110,10 +156,55 @@ export default function Trips() {
               )}
             </div>
           )}
+          {trash.length > 0 && (
+            <section aria-labelledby="trips-trash" data-testid="trips-trash" className="mt-10">
+              <h2 id="trips-trash" className="mb-1 flex items-baseline gap-2 font-display text-xl font-bold text-foreground sm:text-2xl">
+                Recently deleted
+                <span className="font-sans text-sm font-medium text-foreground/70">{trash.length}</span>
+              </h2>
+              <p className="mb-3 text-sm text-foreground/80">Deleted trips wait here for 30 days. Restore brings one back for everyone on it, with all its plans, people and money.</p>
+              <ul className="glass-card-solid divide-y divide-foreground/10 rounded-2xl px-4">
+                {trash.map((e) => (
+                  <TrashRow
+                    key={e.id}
+                    entry={e}
+                    light
+                    onRestore={async (x) => {
+                      const tripId = await restore(x.id);
+                      track("trash restored", { from: "list", kind: "trip" });
+                      navigate(`/trips/${tripId}`);
+                    }}
+                    onPurge={async (x) => {
+                      await purgeTrash(x.id);
+                      track("trash purged", { kind: "trip" });
+                      setTrash((t) => t.filter((y) => y.id !== x.id));
+                    }}
+                  />
+                ))}
+              </ul>
+            </section>
+          )}
           <LinkGoogle />
         </main>
         <HelpFooter help={help} />
       </div>
+      {note && (
+        <div
+          role="status"
+          data-testid="trips-note"
+          className="glass-card-solid fixed inset-x-4 bottom-[calc(1rem+env(safe-area-inset-bottom))] z-50 mx-auto flex max-w-md items-center gap-3 rounded-2xl px-4 py-3 text-sm shadow-xl"
+        >
+          <p className="min-w-0 flex-1 text-foreground">{note.text}</p>
+          {note.undo && (
+            <button type="button" onClick={note.undo} className="shrink-0 font-semibold text-foreground underline underline-offset-4">
+              Undo
+            </button>
+          )}
+          <button type="button" onClick={() => setNote(null)} className="shrink-0 text-xs text-muted-foreground" aria-label="Close">
+            Close
+          </button>
+        </div>
+      )}
     </div>
   );
 }

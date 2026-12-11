@@ -339,11 +339,14 @@ export async function recordPayment(tripId: string, p: PaymentDraft): Promise<vo
   if (error) throw new Error(error.code === "42501" ? "You can record a payment you made or got. An owner can record any." : friendly(error));
 }
 
-/** Whoever recorded a payment, or an Owner, can remove it. */
-export async function deletePayment(id: string): Promise<void> {
-  const { data, error } = await supabase.from("payments").delete().eq("id", id).select("id");
-  must(data, error);
-  if (!data?.length) throw new Error("Only whoever recorded it, or an owner, can remove it.");
+/** Whoever recorded a payment, or an Owner, can remove it. It goes to the trash; returns the trash id. */
+export async function deletePayment(id: string): Promise<string> {
+  try {
+    return await moveToTrash("payment", id);
+  } catch (e) {
+    if ((e as Error).message === "Only the trip's owners can do that.") throw new Error("Only whoever recorded it, or an owner, can remove it.");
+    throw e;
+  }
 }
 
 /**
@@ -630,6 +633,12 @@ export async function updateItem(id: string, patch: Partial<ItemInput>): Promise
   return must(data as Item | null, error);
 }
 
+/** Delete a plan for the person deleting it: it goes to the trash (Undo, Recently deleted). Returns the trash id. */
+export async function trashItem(id: string): Promise<string> {
+  return moveToTrash("plan", id);
+}
+
+/** Delete a plan for good, with no trash: for the app's own steps, like splitting a plan into days. */
 export async function deleteItem(id: string): Promise<void> {
   const { data, error } = await supabase.from("items").delete().eq("id", id).select("id");
   must(data, error);
@@ -728,10 +737,9 @@ export async function settleFx(expenseId: string, totalCents: number | null) {
   if (error) throw new Error(friendly(error));
 }
 
-export async function deleteExpense(id: string) {
-  const { data, error } = await supabase.from("expenses").delete().eq("id", id).select("id");
-  must(data, error);
-  if (!data?.length) throw new Error("Only the trip's owners can do that.");
+/** A general cost goes to the trash; returns the trash id. */
+export async function deleteExpense(id: string): Promise<string> {
+  return moveToTrash("expense", id);
 }
 
 /**
@@ -854,11 +862,54 @@ export async function extendTrip(tripId: string, day: string) {
   if (error) throw new Error(friendly(error));
 }
 
-/** Delete the whole trip: plans, people, money and all. Owners only. */
-export async function deleteTrip(tripId: string) {
-  const { data, error } = await supabase.from("trips").delete().eq("id", tripId).select("id");
-  must(data, error);
-  if (!data?.length) throw new Error("Only the trip's owners can do that.");
+/** Delete the whole trip: plans, people, money and all. Owners only. It waits in the trash for 30 days; returns the trash id. */
+export async function deleteTrip(tripId: string): Promise<string> {
+  return moveToTrash("trip", tripId);
+}
+
+// ---------- The trash bin (Mike's 12/11 ask) ----------
+
+export type TrashKind = "trip" | "plan" | "payment" | "expense";
+export type TrashEntry = {
+  id: string;
+  kind: TrashKind;
+  trip_id: string;
+  label: string;
+  detail: string | null;
+  deleted_at: string;
+  deleted_by_name: string | null;
+  /** The day it goes for good: 30 days after it was deleted. */
+  purge_on: string;
+};
+
+/**
+ * Deletes a trip, plan, payment or general cost, keeping a copy of it and everything attached for
+ * 30 days (trash_delete). Who can delete is the same as before.
+ */
+export async function moveToTrash(kind: TrashKind, id: string): Promise<string> {
+  const { data, error } = await supabase.rpc("trash_delete", { p_kind: kind, p_id: id });
+  if (error) throw new Error(error.code === "42501" ? "Only the trip's owners can do that." : friendly(error));
+  return data as string;
+}
+
+/** Your deleted trips (no trip id), or one trip's deleted plans, payments and costs. Newest first. */
+export async function listTrash(tripId?: string): Promise<TrashEntry[]> {
+  const { data, error } = await supabase.rpc("trash_list", tripId ? { p_trip: tripId } : {});
+  if (error) throw new Error(friendly(error));
+  return (data ?? []) as TrashEntry[];
+}
+
+/** Puts it back as it was, with everything that went with it. */
+export async function restoreTrash(id: string): Promise<{ kind: TrashKind; trip_id: string; row_id: string }> {
+  const { data, error } = await supabase.rpc("restore_trash", { p_id: id });
+  if (error) throw new Error(error.code === "42501" ? "Only the trip's owners can do that." : error.message || friendly(error));
+  return data as { kind: TrashKind; trip_id: string; row_id: string };
+}
+
+/** Deletes it for good now, rather than in 30 days. */
+export async function purgeTrash(id: string): Promise<void> {
+  const { error } = await supabase.rpc("purge_trash", { p_id: id });
+  if (error) throw new Error(friendly(error));
 }
 
 // ---------- AI import (Build 4) ----------
