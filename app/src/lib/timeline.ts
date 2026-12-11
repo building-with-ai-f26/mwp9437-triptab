@@ -186,6 +186,13 @@ export interface Segment {
   lanes: Run[][];
   /** Plans that sit in one part inside the segment (lunch while skiing), by part: an extra column. */
   singles: Partial<Record<DayPart, Run[]>>;
+  /**
+   * Plans in the segment's first part that are over before the span there starts (a flight landing
+   * 7:25 AM, then skiing from 10:00 AM): stacked above that span in time order, not beside it (12/11).
+   */
+  before: Run[];
+  /** Plans in the segment's last part that start after the span there ends: stacked under it. */
+  after: Run[];
 }
 
 export interface DayLayout {
@@ -230,7 +237,7 @@ export function dayLayout(day: Pick<TimelineDay, "date" | "parts" | "placed">): 
       if (lane) lane.push(run);
       else seg.lanes.push([run]);
     } else {
-      segments.push({ from: run.from, to: run.to, lanes: [[run]], singles: {} });
+      segments.push({ from: run.from, to: run.to, lanes: [[run]], singles: {}, before: [], after: [] });
     }
   }
   const parts: DayLayout["parts"] = {};
@@ -241,5 +248,68 @@ export function dayLayout(day: Pick<TimelineDay, "date" | "parts" | "placed">): 
     const into = seg ? seg.singles : parts;
     (into[part] ??= []).push(run);
   }
+  for (const seg of segments) sequence(seg, day.date);
   return { parts, segments };
+}
+
+const toMin = (t: string | null | undefined): number | null => {
+  if (!t) return null;
+  const [h, m] = t.split(":").map(Number);
+  return Number.isFinite(h) && Number.isFinite(m) ? h * 60 + m : null;
+};
+
+/** When a run starts on this day, in minutes after midnight; null when its plan has no time. */
+export function runStart(run: Run, date: string): number | null {
+  const travel = run.item.kind === "flight" || run.item.kind === "transport";
+  if (travel && run.item.day < date) return 0;
+  return toMin(run.item.start_time);
+}
+
+/** When a run ends on this day, in minutes after midnight; null when its plan has no time. */
+export function runEnd(run: Run, date: string): number | null {
+  const travel = run.item.kind === "flight" || run.item.kind === "transport";
+  if (travel && run.item.end_day && run.item.end_day > date) return 24 * 60;
+  const end = toMin(run.item.end_time);
+  const start = runStart(run, date);
+  // An end before the start on a one-day plan is a time past midnight: it runs into tomorrow.
+  if (end !== null && start !== null && end < start) return 24 * 60;
+  return end;
+}
+
+/**
+ * Side by side only when the times really overlap (Mike, 12/11): a plan in the segment's first part
+ * that ends before the span there starts goes above it, one that starts after the span in the last
+ * part ends goes below it. Only when one span holds that part, and only with times on both: without
+ * times we can't tell, so they stay side by side.
+ */
+function sequence(seg: Segment, date: string) {
+  const runsIn = seg.lanes.flat();
+  const first = PARTS[seg.from];
+  const opening = runsIn.filter((r) => r.from === seg.from);
+  if (opening.length === 1 && seg.singles[first]?.length) {
+    const start = runStart(opening[0], date);
+    const keep: Run[] = [];
+    for (const r of seg.singles[first]) {
+      const end = runEnd(r, date);
+      if (start !== null && end !== null && end <= start) seg.before.push(r);
+      else keep.push(r);
+    }
+    seg.before.sort((a, b) => (runStart(a, date) ?? 0) - (runStart(b, date) ?? 0));
+    if (keep.length) seg.singles[first] = keep;
+    else delete seg.singles[first];
+  }
+  const last = PARTS[seg.to];
+  const closing = runsIn.filter((r) => r.to === seg.to);
+  if (closing.length === 1 && seg.singles[last]?.length) {
+    const end = runEnd(closing[0], date);
+    const keep: Run[] = [];
+    for (const r of seg.singles[last]) {
+      const start = runStart(r, date);
+      if (start !== null && end !== null && start >= end) seg.after.push(r);
+      else keep.push(r);
+    }
+    seg.after.sort((a, b) => (runStart(a, date) ?? 0) - (runStart(b, date) ?? 0));
+    if (keep.length) seg.singles[last] = keep;
+    else delete seg.singles[last];
+  }
 }
