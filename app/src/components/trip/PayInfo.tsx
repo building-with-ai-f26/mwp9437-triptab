@@ -279,7 +279,7 @@ export function PayLine({ person, isMe = false }: { person: Traveler; isMe?: boo
 }
 
 /** "Zelle (555) 123-4567 [Copy]" in Settle up: Zelle has no pay link, so copy it into your bank's app. */
-export function ZelleCopy({ zelle }: { zelle: string }) {
+export function ZelleCopy({ zelle, onCopy }: { zelle: string; onCopy?: () => void }) {
   const [copied, setCopied] = useState(false);
   return (
     <button
@@ -287,6 +287,7 @@ export function ZelleCopy({ zelle }: { zelle: string }) {
       onClick={() => {
         navigator.clipboard?.writeText(zelle).catch(() => window.prompt("Copy this for Zelle:", zelle));
         setCopied(true);
+        onCopy?.();
         window.setTimeout(() => setCopied(false), 1800);
       }}
       className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-white/30 px-3 text-sm text-white hover:bg-white/10"

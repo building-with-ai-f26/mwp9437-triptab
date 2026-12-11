@@ -33,7 +33,8 @@ import { Tour, type TourStep } from "../components/trip/Tour";
 import { HelpButton, HelpFooter, useHelp } from "../components/Help";
 import { markTourSeen, tourSeen } from "../lib/tour";
 import { goingBadge, personTone } from "../lib/initials";
-import { RecordPaymentDialog, SettleDialog } from "../components/trip/Payments";
+import { PaidCheckDialog, RecordPaymentDialog, SettleDialog } from "../components/trip/Payments";
+import { clearHandoff, noteHandoff, openHandoff, readHandoff, type Handoff } from "../lib/handoff";
 import { PayInfoDialog, VenmoForDialog } from "../components/trip/PayInfo";
 import { PlanPanel } from "../components/trip/PlanPanel";
 import { WhatsNext } from "../components/trip/WhatsNext";
@@ -120,6 +121,7 @@ import {
   type Item,
   type ItemStatus,
   type Traveler,
+  todayIso,
 } from "../lib/model";
 import { bookedLabel, goingList, isGoing, myNumbers, myShareOf, ownLineOf, ownProgress, settle, statusFor } from "../lib/ledger";
 import { buildTimeline } from "../lib/timeline";
@@ -197,6 +199,11 @@ export default function TripPage({ sample }: { sample?: TripBundle } = {}) {
   const [expenseTarget, setExpenseTarget] = useState<ExpenseTarget | null>(null);
   const [settling, setSettling] = useState(false);
   const [paymentTarget, setPaymentTarget] = useState<Partial<PaymentDraft> | null>(null);
+  // Paid on Venmo or Zelle from Settle up, not yet recorded (12/11): asked on return. "Not yet"
+  // quiets the question until the next time you come back to the trip.
+  const [handoffRaw, setHandoffRaw] = useState<Handoff | null>(() => readHandoff(id));
+  const [askPaid, setAskPaid] = useState(true);
+  useEffect(() => setHandoffRaw(readHandoff(id)), [id]);
   const [view, setView] = useState<"days" | "week" | "map">("days");
   const [mapDay, setMapDay] = useState<string | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -258,10 +265,15 @@ export default function TripPage({ sample }: { sample?: TripBundle } = {}) {
   useEffect(() => {
     reload();
     // Pick up what others changed when you come back to the tab.
-    const onFocus = () => document.visibilityState === "visible" && reload();
+    const onFocus = () => {
+      if (document.visibilityState !== "visible") return;
+      reload();
+      setHandoffRaw(readHandoff(id));
+      setAskPaid(true);
+    };
     document.addEventListener("visibilitychange", onFocus);
     return () => document.removeEventListener("visibilitychange", onFocus);
-  }, [reload]);
+  }, [reload, id]);
 
   // Live updates: reload when anyone on the trip changes something.
   const loaded = Boolean(bundle);
@@ -368,6 +380,22 @@ export default function TripPage({ sample }: { sample?: TripBundle } = {}) {
   // A plan's one bill. Own lines are kept apart: several per plan, and only some are readable.
   const expenseByItem = new Map(expenses.filter((e) => e.item_id && !e.own).map((e) => [e.item_id as string, e]));
   const { balances, transfers } = settle(expenses, travelers, payments ?? []);
+  const handoff = sample || !paymentsReady ? null : openHandoff(handoffRaw, meId, transfers);
+  const forgetHandoff = () => {
+    clearHandoff(trip.id);
+    setHandoffRaw(null);
+  };
+  const recordHandoff = async (h: Handoff) => {
+    await recordPayment(trip.id, { from: h.from, to: h.to, cents: h.cents, paidOn: todayIso(), method: h.method, note: "" });
+    track("payment check answered", { answer: "paid", method: h.method });
+    track("payment recorded", { method: h.method, from_settle_up: true, via: "paid check" });
+    forgetHandoff();
+    await reload();
+  };
+  const notYet = () => {
+    if (handoff) track("payment check answered", { answer: "not yet", method: handoff.method });
+    setAskPaid(false);
+  };
   const openItem = dialog?.item ? (items.find((i) => i.id === dialog.item!.id) ?? dialog.item) : null;
 
   /**
@@ -2184,12 +2212,31 @@ export default function TripPage({ sample }: { sample?: TripBundle } = {}) {
           setPaymentTarget(prefill);
         }}
         onSaveMyPay={(v, z) => saveMyPay(v, z, "settle up")}
+        handoff={askPaid ? handoff : null}
+        onHandoff={(t, method) => {
+          noteHandoff(trip.id, { from: t.from, to: t.to, cents: t.amountCents, method });
+          setHandoffRaw(readHandoff(trip.id));
+          setAskPaid(true);
+          track("pay handoff", { method });
+        }}
+        onPaid={recordHandoff}
+        onNotYet={notYet}
         onSaveVenmoFor={async (travelerId, handle) => {
           await setVenmoFor(travelerId, handle);
           track("venmo added", { whose: "someone else" });
           await reload();
         }}
         onClose={() => setSettling(false)}
+      />
+      <PaidCheckDialog
+        handoff={askPaid && !settling && !paymentTarget ? handoff : null}
+        toName={handoff ? (travelers.find((t) => t.id === handoff.to)?.name ?? "them") : ""}
+        onPaid={recordHandoff}
+        onNotYet={notYet}
+        onOther={() => {
+          if (!handoff) return;
+          setPaymentTarget({ from: handoff.from, to: handoff.to, cents: handoff.cents, method: handoff.method });
+        }}
       />
       <RecordPaymentDialog
         prefill={paymentTarget}
@@ -2199,6 +2246,8 @@ export default function TripPage({ sample }: { sample?: TripBundle } = {}) {
         onClose={() => setPaymentTarget(null)}
         onSave={async (draft) => {
           await recordPayment(trip.id, draft);
+          // Recording the one you went off to pay ends the question.
+          if (handoff && draft.from === handoff.from && draft.to === handoff.to) forgetHandoff();
           track("payment recorded", { method: draft.method, from_settle_up: Boolean(paymentTarget?.cents) });
           await reload();
           setPaymentTarget(null);
