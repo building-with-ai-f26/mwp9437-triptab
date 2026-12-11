@@ -7,7 +7,7 @@ import { LANDING_PHOTO } from "../lib/photos";
  * TripTab's privacy page (Build 3), linked from the landing page, sign-in and Google's consent
  * screen. Every line describes what the code does today: change it with the code it describes.
  */
-const UPDATED = "December 7, 2026";
+const UPDATED = "December 11, 2026";
 const CONTACT = "privacy@triptab.org";
 
 const SECTIONS: { title: string; body: ReactNode }[] = [
@@ -191,6 +191,11 @@ const SECTIONS: { title: string; body: ReactNode }[] = [
     body: (
       <ul>
         <li>An Owner can delete a trip, which deletes its stops, plans, costs and people with it.</li>
+        <li>
+          A deleted trip, plan, payment or cost waits in Recently deleted for 30 days, so it can be restored as it was. Only
+          the trip's Owners, and whoever deleted it, can see it there. After 30 days it's deleted for good, or at once with
+          Delete for good.
+        </li>
         <li>
           To delete your account, or to get a copy of your data, email <a href={`mailto:${CONTACT}`}>{CONTACT}</a>{" "}
           from the address on your account. It's done within 30 days.

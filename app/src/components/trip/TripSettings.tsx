@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { MapPin, Plus, Trash2 } from "lucide-react";
+import { MapPin, Plus, RotateCcw, Trash2 } from "lucide-react";
 import { Button, DarkField, Dialog } from "../ui";
 import { dateRange, nightsBetween, tripSpan, validateTrip, type Stop, type StopDraft, type Trip } from "../../lib/model";
 
@@ -14,6 +14,7 @@ export function TripSettingsDialog({
   onClose,
   onSave,
   onDelete,
+  onTrash,
 }: {
   open: boolean;
   trip: Trip;
@@ -21,10 +22,12 @@ export function TripSettingsDialog({
   onClose: () => void;
   onSave: (name: string, stops: StopDraft[]) => Promise<void>;
   onDelete: () => Promise<void>;
+  /** Opens Recently deleted (Mike's 12/11 ask: a trash bin). */
+  onTrash?: () => void;
 }) {
   return (
     <Dialog open={open} onClose={onClose} title="Trip settings">
-      {open && <SettingsForm {...{ trip, stops, onClose, onSave, onDelete }} />}
+      {open && <SettingsForm {...{ trip, stops, onClose, onSave, onDelete, onTrash }} />}
     </Dialog>
   );
 }
@@ -35,12 +38,14 @@ function SettingsForm({
   onClose,
   onSave,
   onDelete,
+  onTrash,
 }: {
   trip: Trip;
   stops: Stop[];
   onClose: () => void;
   onSave: (name: string, stops: StopDraft[]) => Promise<void>;
   onDelete: () => Promise<void>;
+  onTrash?: () => void;
 }) {
   const [name, setName] = useState(trip.name);
   const [stops, setStops] = useState<StopDraft[]>(
@@ -147,25 +152,32 @@ function SettingsForm({
       )}
 
       <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-3">
-        <Button
-          type="button"
-          variant="light"
-          size="sm"
-          className="text-red-200"
-          disabled={busy}
-          onClick={async () => {
-            if (!window.confirm(`Delete "${trip.name}" for everyone on it? Its plans, people and money go too. This can't be undone.`)) return;
-            setBusy(true);
-            try {
-              await onDelete();
-            } catch (e) {
-              setError((e as Error).message);
-              setBusy(false);
-            }
-          }}
-        >
-          <Trash2 /> Delete trip
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <Button
+            type="button"
+            variant="light"
+            size="sm"
+            className="text-red-200"
+            disabled={busy}
+            onClick={async () => {
+              if (!window.confirm(`Delete "${trip.name}" for everyone on it? Its plans, people and money go too. It waits in Recently deleted on My trips for 30 days, so you can restore it.`)) return;
+              setBusy(true);
+              try {
+                await onDelete();
+              } catch (e) {
+                setError((e as Error).message);
+                setBusy(false);
+              }
+            }}
+          >
+            <Trash2 /> Delete trip
+          </Button>
+          {onTrash && (
+            <Button type="button" variant="light" size="sm" data-testid="settings-trash" onClick={onTrash}>
+              <RotateCcw /> Recently deleted
+            </Button>
+          )}
+        </div>
         <div className="flex gap-2">
           <Button type="button" variant="light" onClick={onClose}>
             Cancel
