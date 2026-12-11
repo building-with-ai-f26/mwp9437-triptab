@@ -44,7 +44,7 @@ import { BookTable } from "./BookTable";
 import { TravelWhen } from "./TravelWhen";
 import { travelPlacement, type TravelWhenValue } from "../../lib/travelTimes";
 import { searchAddresses, type AddressPlace } from "../../lib/places";
-import { planPrice } from "../../lib/schedule";
+import { planPrice, type PaidTotal } from "../../lib/schedule";
 
 export interface ItemDialogState {
   /** The item being edited, or null for a new one. */
@@ -97,6 +97,7 @@ export function ItemDialog({
   lodgingOn,
   hasCost = false,
   scheduleCents = null,
+  paidTotal = null,
   confirmsItself = false,
   onImport,
   onAskAi,
@@ -125,6 +126,8 @@ export function ItemDialog({
   hasCost?: boolean;
   /** A payment schedule's whole price in dollars (paid, plus the rest at today's rate): the plan's one total. */
   scheduleCents?: number | null;
+  /** A plan that's fully paid: what it cost in all, shown in place of its estimate (12/11). */
+  paidTotal?: PaidTotal | null;
   /** An own-cost plan with some lines in: it confirms itself once everyone going has booked. */
   confirmsItself?: boolean;
   /** A new plan: read it from a confirmation instead (a screenshot, a PDF or pasted text; C22). */
@@ -162,7 +165,7 @@ export function ItemDialog({
       {state && (
         <ItemForm
           key={state.item?.id ?? `${state.day}-${state.part}-${state.kind}`}
-          {...{ state, trip, travelers, meId, canEdit, stopOn, lodgingOn, hasCost, scheduleCents, confirmsItself, onImport, onAskAi, onSeeAlternatives, onConfirmCost, onClose, onSave, onDelete, onAddMany, onSplit }}
+          {...{ state, trip, travelers, meId, canEdit, stopOn, lodgingOn, hasCost, scheduleCents, paidTotal, confirmsItself, onImport, onAskAi, onSeeAlternatives, onConfirmCost, onClose, onSave, onDelete, onAddMany, onSplit }}
           goingExtras={state.item ? extras : undefined}
           costExtras={state.item ? costExtras : undefined}
           onRequestClose={requestClose}
@@ -194,6 +197,7 @@ function ItemForm({
   lodgingOn,
   hasCost = false,
   scheduleCents = null,
+  paidTotal = null,
   confirmsItself = false,
   onImport,
   onAskAi,
@@ -223,6 +227,8 @@ function ItemForm({
   lodgingOn?: (day: string) => { name: string; location: string | null } | null;
   hasCost?: boolean;
   scheduleCents?: number | null;
+  /** A plan that's fully paid: what it cost in all, shown in place of its estimate (12/11). */
+  paidTotal?: PaidTotal | null;
   confirmsItself?: boolean;
   onImport?: () => void;
   /** T9: an empty slot's Add offers "or Ask AI about this slot". */
@@ -503,6 +509,8 @@ function ItemForm({
       .filter(Boolean)
       .join(" · ") || (travel ? "Leaves and arrives the same day" : "Just this day, no set times");
 
+  // A plan that's paid in full shows what it cost in place of its estimate.
+  const settled = it && hasCost ? paidTotal : null;
   const costSummary = paidNow
     ? "paid, logging it now"
     : scheduleCents != null
@@ -1183,7 +1191,19 @@ function ItemForm({
               )}
             </div>
           )}
-          <div className={`grid grid-cols-[1fr_auto] items-end gap-2 ${paidNow ? "hidden" : ""}`}>
+          {settled && (
+            // Fully paid (Mike's 12/11 review of the chalet): what it cost, not an estimate.
+            <DarkField label={isStay ? "Total paid" : "Paid in all"}>
+              <span className="block text-base font-semibold text-white" data-testid="paid-in-all">
+                {settled.foreign ? `${foreignLabel(settled.foreign.currency, settled.foreign.cents)} · card charged ${dollars(settled.cents)}` : dollars(settled.cents)}
+              </span>
+              <span className="mt-1 block text-xs text-white/70" data-testid="paid-in-all-note">
+                {settled.parts > 1 ? `All ${settled.parts} payments made.` : "Paid."}
+                {!settled.foreign && pricedForeign ? ` Booked at ${foreignLabel(pricedForeign.currency, pricedForeign.cents)}.` : ""}
+              </span>
+            </DarkField>
+          )}
+          <div className={`grid grid-cols-[1fr_auto] items-end gap-2 ${paidNow || settled ? "hidden" : ""}`}>
             <DarkField label={isStay ? "Estimated total" : "Estimated cost"}>
               <span className="flex gap-2">
                 <input

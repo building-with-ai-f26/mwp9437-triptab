@@ -47,7 +47,7 @@ import { splitDays } from "../lib/repeat";
 import { shortDate } from "../lib/schedule";
 import { mapsLink } from "../lib/maps";
 import { foreignLabel, toUsdCents, usdRate } from "../lib/rates";
-import { evenShares, mergeSchedule, paymentTodoTitle, planPrice, scheduleLabel, summarize, type PlanPayment } from "../lib/schedule";
+import { balanceOf, evenShares, mergeSchedule, paidInAll, paymentTodoTitle, planPrice, scheduleLabel, summarize, type PlanPayment } from "../lib/schedule";
 import { PaymentSchedule, type NewPayment } from "../components/trip/PaymentSchedule";
 import type { DescribeResult, ItemInput } from "../lib/api";
 import type { PaidNow } from "../components/trip/ItemDialog";
@@ -1648,6 +1648,7 @@ export default function TripPage({ sample }: { sample?: TripBundle } = {}) {
         trip={trip}
         hasCost={openItem ? costIsIn(openItem) : false}
         scheduleCents={openItem && openItem.pay_mode !== "own" && scheduleOf(openItem.id).length ? summarize(scheduleOf(openItem.id)).totalCents : null}
+        paidTotal={openItem && openItem.pay_mode !== "own" ? paidInAll(expenseByItem.get(openItem.id), scheduleOf(openItem.id), balanceOf(planPrice(openItem), scheduleOf(openItem.id), openItem.est_cents)) : null}
         confirmsItself={
           openItem?.pay_mode === "own" && ownMarks.some((m) => m.item_id === openItem.id) && !costIsIn(openItem)
         }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { balanceOf, evenShares, mergeSchedule, paymentLine, paymentTodoTitle, planPrice, scheduleLabel, summarize } from "./schedule";
+import { balanceOf, evenShares, mergeSchedule, paidInAll, paymentLine, paymentTodoTitle, planPrice, scheduleLabel, summarize } from "./schedule";
 
 // A made-up chalet: 3,000 EUR as 1,000 paid on 11/18 and 2,000 due 12/11, at 1.10 dollars a euro.
 const deposit = { amount_cents: 110000, paid: true, due_day: "2026-11-18", position: 0 };
@@ -45,8 +45,8 @@ describe("payment schedule (T7)", () => {
 
 describe("planPrice and balanceOf (Mike's 11/29 review: a euro chalet, a deposit paid and the rest to come)", () => {
   const chalet = { notes: "4*, central, hot tub\nPriced EUR 6,947.50: about $7,599.87 at 1.0939 (European Central Bank, 2026-11-23).", est_cents: 759987 };
-  const usdRow = { amount_cents: 276865, currency: null, foreign_cents: null };
-  const eurRow = { amount_cents: 276865, currency: "EUR", foreign_cents: 251125 };
+  const usdRow = { amount_cents: 276865, currency: null, foreign_cents: null, paid: true };
+  const eurRow = { amount_cents: 276865, currency: "EUR", foreign_cents: 251125, paid: true };
 
   it("reads the price as written from the Priced line, else the dollar estimate", () => {
     expect(planPrice(chalet)).toEqual({ currency: "EUR", cents: 694750 });
@@ -56,11 +56,20 @@ describe("planPrice and balanceOf (Mike's 11/29 review: a euro chalet, a deposit
 
   it("takes the payments off in the booking's currency", () => {
     expect(balanceOf(planPrice(chalet), [eurRow])).toEqual({ kind: "left", currency: "EUR", cents: 443625 });
-    expect(balanceOf(planPrice(chalet), [eurRow, { amount_cents: 485000, currency: "EUR", foreign_cents: 443625 }])).toEqual({ kind: "covered" });
+    expect(balanceOf(planPrice(chalet), [eurRow, { amount_cents: 485000, currency: "EUR", foreign_cents: 443625, paid: false }])).toEqual({ kind: "covered" });
   });
 
   it("can't work it out while a payment is only in dollars on a euro booking", () => {
     expect(balanceOf(planPrice(chalet), [usdRow])).toEqual({ kind: "unknown", currency: "EUR", position: 0 });
+    // A deposit paid in dollars is far short of the whole price: still unknown, even with the estimate.
+    expect(balanceOf(planPrice(chalet), [usdRow], chalet.est_cents)).toEqual({ kind: "unknown", currency: "EUR", position: 0 });
+  });
+
+  it("is paid off once every payment is made and they come to about the price, even in dollars only (12/11)", () => {
+    const rest = { amount_cents: 483507, currency: null, foreign_cents: null, paid: true };
+    expect(balanceOf(planPrice(chalet), [usdRow, rest], chalet.est_cents)).toEqual({ kind: "covered" });
+    // Not while the second payment is still to come.
+    expect(balanceOf(planPrice(chalet), [usdRow, { ...rest, paid: false }], chalet.est_cents)).toEqual({ kind: "unknown", currency: "EUR", position: 0 });
   });
 
   it("works in dollars for a dollar price, and is none with no schedule or price", () => {
@@ -92,5 +101,33 @@ describe("mergeSchedule (a booking's schedule onto a plan already on the trip)",
 
   it("leaves a schedule that already matches alone", () => {
     expect(mergeSchedule([{ id: "p1", position: 0, currency: "EUR", foreign_cents: 251125 }, { id: "p2", position: 1, currency: "EUR", foreign_cents: 443625 }], [deposit, rest], "EUR", 276865)).toEqual([]);
+  });
+});
+
+describe("paidInAll (Mike's 12/11 review: both chalet payments made, no more estimate)", () => {
+  const bill = { total_cents: 760372, currency: null, foreign_cents: null };
+  const usd = (amount_cents: number, paid = true) => ({ amount_cents, paid, currency: null, foreign_cents: null });
+  const eur = (foreign_cents: number, paid = true) => ({ paid, currency: "EUR", foreign_cents });
+
+  it("is the bill once every payment is made, in dollars when that's all that's known", () => {
+    expect(paidInAll(bill, [usd(276865), usd(483507)])).toEqual({ cents: 760372, foreign: null, parts: 2 });
+  });
+
+  it("is null while a payment is still to come, or with no bill", () => {
+    expect(paidInAll(bill, [usd(276865), usd(483507, false)])).toBeNull();
+    expect(paidInAll(null, [usd(276865)])).toBeNull();
+    // A deposit paid with the rest not on the schedule yet isn't paid off.
+    expect(paidInAll(bill, [usd(276865)], { kind: "unknown", currency: "EUR", position: 0 })).toBeNull();
+    expect(paidInAll(bill, [usd(276865)], { kind: "left", currency: "USD", cents: 100 })).toBeNull();
+    expect(paidInAll(bill, [usd(276865), usd(483507)], { kind: "covered" })?.cents).toBe(760372);
+  });
+
+  it("adds the booking's amounts when every payment has one, and only then", () => {
+    expect(paidInAll(bill, [eur(251125), eur(443625)])?.foreign).toEqual({ currency: "EUR", cents: 694750 });
+    expect(paidInAll(bill, [eur(251125), { paid: true, currency: null, foreign_cents: null }])?.foreign).toBeNull();
+  });
+
+  it("is a plan paid in one go, as written on its bill", () => {
+    expect(paidInAll({ total_cents: 55000, currency: "EUR", foreign_cents: 50000 }, [])).toEqual({ cents: 55000, foreign: { currency: "EUR", cents: 50000 }, parts: 0 });
   });
 });
