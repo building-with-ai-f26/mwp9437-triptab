@@ -62,7 +62,7 @@ export function PaymentSchedule({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const s = summarize(rows);
-  const balance = balanceOf(price, rows);
+  const balance = balanceOf(price, rows, item.est_cents);
   const name = (id: string) => (id === meId ? "you" : (travelers.find((t) => t.id === id)?.name ?? "someone"));
   const defaultPayer = rows[rows.length - 1]?.paid_by ?? meId ?? travelers[0]?.id ?? "";
 

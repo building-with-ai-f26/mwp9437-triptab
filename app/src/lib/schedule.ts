@@ -129,17 +129,61 @@ export type Balance =
  * in the price's currency. A payment logged only in dollars on a booking priced in euros can't be taken
  * off, so the balance is unknown until that payment's euro amount is added.
  */
-export function balanceOf(price: Priced | null, rows: Pick<PlanPayment, "amount_cents" | "currency" | "foreign_cents">[]): Balance {
+export function balanceOf(
+  price: Priced | null,
+  rows: Pick<PlanPayment, "amount_cents" | "currency" | "foreign_cents" | "paid">[],
+  /** The whole price's estimate in dollars (the plan's est_cents), to tell a finished schedule from a deposit. */
+  estUsdCents: number | null = null,
+): Balance {
   if (!price || rows.length === 0) return { kind: "none" };
   let sum = 0;
   for (const [i, r] of rows.entries()) {
     const a = amountIn(r, price.currency);
-    if (a == null) return { kind: "unknown", currency: price.currency, position: i };
+    if (a == null) {
+      // Every payment made, in dollars, and they come to about the whole price (Mike's 12/11 chalet: both
+      // paid, neither with its euro amount): it's paid off, so there's nothing left to work out. Exchange
+      // rates move, so within a tenth of the estimate counts.
+      const paidUsd = rows.reduce((n, x) => n + x.amount_cents, 0);
+      if (rows.every((x) => x.paid) && estUsdCents != null && estUsdCents > 0 && paidUsd >= estUsdCents * 0.9) return { kind: "covered" };
+      return { kind: "unknown", currency: price.currency, position: i };
+    }
     sum += a;
   }
   const left = price.cents - sum;
   // A cent or two of rounding is no balance.
   return left > 2 ? { kind: "left", currency: price.currency, cents: left } : { kind: "covered" };
+}
+
+/** What a finished plan cost: its bill in dollars, and as written on the booking when that's known. */
+export interface PaidTotal {
+  cents: number;
+  /** The whole bill in the booking's currency, when every part of it has that amount. */
+  foreign: Priced | null;
+  /** Payments on its schedule; 0 for a plan paid in one go. */
+  parts: number;
+}
+
+/**
+ * A plan that's fully paid (Mike's 12/11 review of the chalet: both payments made, yet it still read
+ * "Estimated total"): its bill, once there's one and nothing on its schedule is still to pay. Null while
+ * any payment is still to come, or some of the price isn't on the schedule yet, so the estimate keeps
+ * showing then.
+ */
+export function paidInAll(
+  bill: { total_cents: number; currency?: string | null; foreign_cents?: number | null } | null | undefined,
+  rows: Pick<PlanPayment, "paid" | "currency" | "foreign_cents">[],
+  /** What's left of the booking's price (balanceOf): a deposit with the rest not yet scheduled isn't paid off. */
+  balance: Balance = { kind: "none" },
+): PaidTotal | null {
+  if (!bill) return null;
+  if (rows.some((r) => !r.paid)) return null;
+  if (balance.kind === "left" || balance.kind === "unknown") return null;
+  let foreign: Priced | null = bill.currency && bill.currency !== "USD" && bill.foreign_cents != null ? { currency: bill.currency, cents: bill.foreign_cents } : null;
+  const cur = rows[0]?.currency;
+  if (!foreign && cur && cur !== "USD" && rows.every((r) => r.currency === cur && r.foreign_cents != null)) {
+    foreign = { currency: cur, cents: rows.reduce((n, r) => n + (r.foreign_cents ?? 0), 0) };
+  }
+  return { cents: bill.total_cents, foreign, parts: rows.length };
 }
 
 export interface ImportedPayment {
