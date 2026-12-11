@@ -339,6 +339,17 @@ export async function recordPayment(tripId: string, p: PaymentDraft): Promise<vo
   if (error) throw new Error(error.code === "42501" ? "You can record a payment you made or got. An owner can record any." : friendly(error));
 }
 
+/** Whoever recorded a payment, or an Owner, can change it (12/11); it still has to pass the recording rule. */
+export async function updatePayment(id: string, p: PaymentDraft): Promise<void> {
+  const { data, error } = await supabase
+    .from("payments")
+    .update({ from_traveler: p.from, to_traveler: p.to, amount_cents: p.cents, paid_on: p.paidOn, method: p.method, note: p.note.trim() || null })
+    .eq("id", id)
+    .select("id");
+  if (error) throw new Error(error.code === "42501" ? "A payment is between you and someone else, unless you're an owner." : friendly(error));
+  if (!data?.length) throw new Error("Only whoever recorded it, or an owner, can change it.");
+}
+
 /** Whoever recorded a payment, or an Owner, can remove it. */
 export async function deletePayment(id: string): Promise<void> {
   const { data, error } = await supabase.from("payments").delete().eq("id", id).select("id");
