@@ -11,6 +11,7 @@ import { parseDollars, toCents } from "../../lib/money";
 import type { Transfer } from "../../types";
 import { markPayAsked, payAsked } from "../../lib/firstVisit";
 import { track } from "../../lib/analytics";
+import type { Handoff, HandoffMethod } from "../../lib/handoff";
 
 /**
  * Recorded payments (Build 3, the 11/17 pod feedback): Settle up with Pay with Venmo and Record it
@@ -32,6 +33,10 @@ export function SettleDialog({
   onRecord,
   onSaveMyPay,
   onSaveVenmoFor,
+  handoff,
+  onHandoff,
+  onPaid,
+  onNotYet,
   onClose,
 }: {
   open: boolean;
@@ -48,6 +53,11 @@ export function SettleDialog({
   onSaveMyPay: (venmo: string, zelle: string) => Promise<void>;
   /** Owners: add or fix the Venmo of someone being paid, until they set their own. */
   onSaveVenmoFor: (travelerId: string, handle: string) => Promise<void>;
+  /** A Pay with Venmo or Zelle tap of mine not yet recorded: asked about at the top. */
+  handoff: Handoff | null;
+  onHandoff: (t: Transfer, method: HandoffMethod) => void;
+  onPaid: (h: Handoff) => Promise<void>;
+  onNotYet: () => void;
   onClose: () => void;
 }) {
   const name = (id: string) => nameOf(travelers, id, meId);
@@ -64,7 +74,7 @@ export function SettleDialog({
     <Dialog open={open} onClose={onClose} title="Settle up">
       {open && (
         <div>
-          {paymentsReady && zelleReady && me && !me.pay_locked && <AskMyPay me={me} onSave={onSaveMyPay} />}
+          {paymentsReady && zelleReady && me && !me.pay_locked && !handoff && <AskMyPay me={me} onSave={onSaveMyPay} />}
           <p className="mb-4 text-sm text-white/80">
             The fewest payments that square everyone up. TripTab doesn't move money: pay with Venmo, cash or any app, then record it so
             balances stay right.
@@ -94,18 +104,30 @@ export function SettleDialog({
                             href={venmoLink(handle, t.amountCents, note)}
                             target="_blank"
                             rel="noopener noreferrer"
+                            onClick={() => onHandoff(t, "venmo")}
                             className="inline-flex min-h-9 items-center rounded-full bg-[#1e6aa1] px-3.5 text-sm font-semibold text-white hover:bg-[#185a8a]"
                           >
                             Pay with Venmo
                           </a>
                         )}
-                        {t.from === meId && zelle && <ZelleCopy zelle={zelle} />}
+                        {t.from === meId && zelle && <ZelleCopy zelle={zelle} onCopy={() => onHandoff(t, "zelle")} />}
                         <Button size="sm" variant="light" onClick={() => onRecord({ from: t.from, to: t.to, cents: t.amountCents, method: handle ? "venmo" : zelle ? "zelle" : undefined })}>
-                          Record it
+                          {t.to === meId ? "Mark received" : "Record it"}
                         </Button>
                         {t.from === meId && !handle && !zelle && !canEdit && (
                           <span className="text-xs text-white/70">No Venmo or Zelle for {name(t.to)} yet; any app works, then record it.</span>
                         )}
+                      </div>
+                    )}
+                    {paymentsReady && handoff && handoff.from === t.from && handoff.to === t.to && (
+                      <div className="mt-3">
+                        <PaidCheck
+                          handoff={handoff}
+                          toName={name(t.to)}
+                          onPaid={onPaid}
+                          onNotYet={onNotYet}
+                          onOther={() => onRecord({ from: handoff.from, to: handoff.to, cents: handoff.cents, method: handoff.method })}
+                        />
                       </div>
                     )}
                     {paymentsReady && offerVenmo && <AddVenmoFor name={name(t.to)} current={handle} onSave={(h) => onSaveVenmoFor(t.to, h)} />}
@@ -130,6 +152,66 @@ export function SettleDialog({
         </div>
       )}
     </Dialog>
+  );
+}
+
+/**
+ * "Did you send Mike $950.47 on Venmo?" (12/11): after a Pay with Venmo or Zelle tap, on your
+ * return, at the top of Settle up and on the trip. Yes records it at once, for today; Not yet asks
+ * again next time; a different amount opens the full form.
+ */
+export function PaidCheck({
+  handoff,
+  toName,
+  onPaid,
+  onNotYet,
+  onOther,
+}: {
+  handoff: Handoff;
+  toName: string;
+  onPaid: (h: Handoff) => Promise<void>;
+  onNotYet: () => void;
+  onOther: () => void;
+}) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const how = handoff.method === "venmo" ? "on Venmo" : "with Zelle";
+  return (
+    <section className="rounded-2xl border border-white/25 bg-white/10 p-4" aria-label="Did you send it?" data-testid="paid-check">
+      <h3 className="font-display text-lg font-semibold text-white">
+        Did you send {toName} {dollars(handoff.cents)} {how}?
+      </h3>
+      <p className="mb-3 mt-0.5 text-sm text-white/80">TripTab doesn't see your {handoff.method === "venmo" ? "Venmo" : "bank app"}, so tell it here and everyone's balance updates.</p>
+      {error && (
+        <p role="alert" className="mb-3 rounded-xl bg-red-500/15 px-3 py-2 text-sm text-red-200">
+          {error}
+        </p>
+      )}
+      <div className="flex flex-wrap items-center gap-2">
+        <Button
+          type="button"
+          disabled={busy}
+          onClick={async () => {
+            setBusy(true);
+            setError(null);
+            try {
+              await onPaid(handoff);
+            } catch (err) {
+              setError((err as Error).message);
+              setBusy(false);
+            }
+          }}
+        >
+          {busy ? "Recording..." : "Yes, I paid"}
+        </Button>
+        <Button type="button" variant="light" disabled={busy} onClick={onNotYet}>
+          Not yet
+        </Button>
+        <button type="button" onClick={onOther} disabled={busy} className="text-sm font-semibold text-white underline underline-offset-4">
+          A different amount
+        </button>
+      </div>
+    </section>
   );
 }
 
@@ -394,5 +476,26 @@ function PaymentForm({
         </Button>
       </div>
     </form>
+  );
+}
+
+/** The same question on the trip itself, when you come back from Venmo or your bank app. */
+export function PaidCheckDialog({
+  handoff,
+  toName,
+  onPaid,
+  onNotYet,
+  onOther,
+}: {
+  handoff: Handoff | null;
+  toName: string;
+  onPaid: (h: Handoff) => Promise<void>;
+  onNotYet: () => void;
+  onOther: () => void;
+}) {
+  return (
+    <Dialog open={handoff !== null} onClose={onNotYet} title="Record your payment">
+      {handoff && <PaidCheck handoff={handoff} toName={toName} onPaid={onPaid} onNotYet={onNotYet} onOther={onOther} />}
+    </Dialog>
   );
 }
