@@ -123,11 +123,13 @@ export function WeekView({ days, actions }: { days: TimelineDay[]; actions: Time
                   >
                     {seg.lanes.map((lane, li) => (
                       <div key={li} className="flex min-w-0 flex-1 flex-col gap-1">
+                        {li === 0 && seg.before.map((r) => run(r))}
                         {lane.map((r) => (
                           <div key={r.item.id} className="min-h-0" style={{ flexGrow: r.to - r.from + 1 }}>
                             {run(r, true)}
                           </div>
                         ))}
+                        {li === 0 && seg.after.map((r) => run(r))}
                       </div>
                     ))}
                     {singles.length > 0 && (

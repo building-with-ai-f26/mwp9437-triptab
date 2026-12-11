@@ -203,6 +203,34 @@ describe("one card per span (T5, C58)", () => {
     expect(l.parts.night?.map((r) => r.item.title)).toEqual(["Fondue"]);
   });
 
+  it("a flight landing 7:25 AM, then skiing 10 to 3 every day: stacked in time order, not side by side (12/11)", () => {
+    const f = item({ kind: "flight", title: "UA 956", day: "2027-02-04", part: "evening", end_day: "2027-02-05", end_part: "morning", start_time: "17:35", end_time: "07:25" });
+    const shred = item({ title: "Shred", day: "2027-02-05", end_day: "2027-02-11", end_part: "day", start_time: "10:00", end_time: "15:00" });
+    const fri = layoutOn("2027-02-05", [f, shred]);
+    expect(fri.segments).toHaveLength(1);
+    expect(fri.segments[0].lanes.map((lane) => lane.map((r) => r.item.title))).toEqual([["Shred"]]);
+    expect(fri.segments[0].before.map(show)).toEqual(["UA 956:0-0:line:Lands 7:25 AM"]);
+    expect(fri.segments[0].singles).toEqual({});
+  });
+
+  it("a flight that lands after the span starts still sits beside it", () => {
+    const f = item({ kind: "flight", title: "UA 956", day: "2027-02-04", part: "evening", end_day: "2027-02-05", end_part: "morning", start_time: "17:35", end_time: "10:30" });
+    const shred = item({ title: "Shred", day: "2027-02-05", end_part: "day", start_time: "10:00", end_time: "15:00" });
+    const fri = layoutOn("2027-02-05", [f, shred]);
+    expect(fri.segments[0].before).toEqual([]);
+    expect(fri.segments[0].singles.morning?.map((r) => r.item.title)).toEqual(["UA 956"]);
+  });
+
+  it("a plan after the span ends stacks under it; without times it stays beside", () => {
+    const l = layoutOn("2027-02-06", [
+      item({ title: "Ski", end_part: "day", start_time: "09:00", end_time: "13:00" }),
+      item({ title: "Apres", kind: "meal", part: "day", start_time: "15:00" }),
+      item({ title: "Snack", kind: "meal", part: "day" }),
+    ]);
+    expect(l.segments[0].after.map((r) => r.item.title)).toEqual(["Apres"]);
+    expect(l.segments[0].singles.day?.map((r) => r.item.title)).toEqual(["Snack"]);
+  });
+
   it("back-to-back spans that don't share a part are separate blocks", () => {
     const l = layoutOn("2027-02-06", [item({ title: "Ski", end_part: "day" }), item({ title: "Spa", part: "evening", end_part: "night" })]);
     expect(l.segments.map((s) => [s.from, s.to])).toEqual([[0, 1], [2, 3]]);
