@@ -31,6 +31,7 @@ async function run(browser, label, opts, result) {
         body: JSON.stringify([
           { ...base, kind: 'flight', title: 'UA 956 Newark to Geneva', day: '2027-02-04', part: 'evening', end_day: '2027-02-05', end_part: 'morning', start_time: '17:35', end_time: '07:25' },
           { ...base, kind: 'activity', title: 'Shred the Grands Montets', day: '2027-02-05', part: 'morning', end_day: '2027-02-11', end_part: 'day', start_time: '10:00', end_time: '15:00' },
+          { ...base, kind: 'meal', status: 'suggested', title: 'La Folie Douce apres', day: '2027-02-06', part: 'day', end_day: null, end_part: 'evening', start_time: '15:00', end_time: '18:00' },
         ]),
       });
       return `${res.status} ${JSON.stringify(await res.json()).slice(0, 300)}`;
@@ -42,9 +43,9 @@ async function run(browser, label, opts, result) {
 
   await h.showDay(p, '2027-02-05');
   const fri = p.locator('#day-2027-02-05');
-  const ski = fri.locator('[data-span]').filter({ hasText: 'Shred' }).locator('.item-card').filter({ hasText: 'Shred' });
+  const ski = fri.locator('[data-stack] .item-card').filter({ hasText: 'Shred' });
   await ski.waitFor();
-  const flight = fri.locator('[data-before] .item-card').filter({ hasText: 'UA 956' });
+  const flight = fri.locator('[data-stack] .item-card').filter({ hasText: 'UA 956' });
   r.flightAbove = await flight.count();
   const fb = await flight.boundingBox();
   const sb = await ski.boundingBox();
@@ -57,6 +58,23 @@ async function run(browser, label, opts, result) {
   await fri.locator('[data-segment]').scrollIntoViewIfNeeded();
   await p.evaluate(() => window.scrollBy(0, -120));
   await h.shot(p, `sequential-${label}`);
+
+  // Sat: Day 2 of the ski week is its own full card, and the 3 to 6 PM idea goes under it.
+  await h.showDay(p, '2027-02-06');
+  const sat = p.locator('#day-2027-02-06');
+  const ski2 = sat.locator('[data-stack] .item-card').filter({ hasText: 'Shred' });
+  const idea = sat.locator('[data-stack] .item-card').filter({ hasText: 'La Folie' });
+  await idea.waitFor();
+  r.satContinued = await sat.locator('.item-card[data-continued="true"]').count();
+  const a = await ski2.boundingBox();
+  const b = await idea.boundingBox();
+  const segSat = await sat.locator('[data-segment]').boundingBox();
+  r.satStacked = a && b ? Math.round(a.y + a.height) <= Math.round(b.y) : false;
+  r.ideaWidthShare = b && segSat ? +(b.width / segSat.width).toFixed(2) : null;
+  r.ideaTitleClipped = await idea.locator('p').first().evaluate((el) => el.scrollWidth > el.clientWidth + 1);
+  await sat.locator('[data-segment]').scrollIntoViewIfNeeded();
+  await p.evaluate(() => window.scrollBy(0, -160));
+  await h.shot(p, `sequential-sat-${label}`);
 }
 
 (async () => {
@@ -72,6 +90,7 @@ async function run(browser, label, opts, result) {
       want('flight stacked above the ski card', r.flightAbove === 1 && r.flightBottom <= r.skiTop);
       want('ski card takes the full width', r.skiWidthShare >= 0.95);
       want('ski title not clipped', !r.titleClipped);
+      want('sat: day 2 is a full card, idea stacked under it at full width', r.satContinued === 0 && r.satStacked && r.ideaWidthShare >= 0.95 && !r.ideaTitleClipped);
       want('no sideways scroll', r.overflow <= 0);
       if (fail.length) result.failure = `${result.failure ? `${result.failure} | ` : ''}${label}: ${fail.join('; ')}`;
     }

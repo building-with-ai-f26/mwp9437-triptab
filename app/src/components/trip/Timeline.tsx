@@ -206,7 +206,8 @@ function ContinuedCard({ item, label, actions, tall = false }: { item: Item; lab
 }
 
 function ItemCard({ item, placed, actions, tall = false }: { item: Item; placed?: Placement; actions: TimelineActions; tall?: boolean }) {
-  return actions.onMove && actions.canEdit && canDrag(item) ? (
+  // A later day of a plan over several days isn't dragged: moving it would move the whole plan.
+  return actions.onMove && actions.canEdit && canDrag(item) && placed?.first !== false ? (
     <DraggableCard item={item} placed={placed} actions={actions} tall={tall} />
   ) : (
     <CardButton item={item} placed={placed} actions={actions} tall={tall} />
@@ -215,8 +216,8 @@ function ItemCard({ item, placed, actions, tall = false }: { item: Item; placed?
 
 /** One plan's run of parts on a day (T5): the card where it starts, a slim line where it runs on. */
 function RunView({ run, actions, tall = false }: { run: Run; actions: TimelineActions; tall?: boolean }) {
-  return run.first ? (
-    <ItemCard item={run.item} placed={{ first: true, label: run.label }} actions={actions} tall={tall} />
+  return run.first || run.daily ? (
+    <ItemCard item={run.item} placed={{ first: run.first, label: run.label }} actions={actions} tall={tall} />
   ) : (
     <ContinuedCard item={run.item} label={run.label} actions={actions} tall={tall} />
   );
@@ -230,6 +231,32 @@ function RunView({ run, actions, tall = false }: { run: Run; actions: TimelineAc
  */
 function SegmentBlock({ day, seg, actions }: { day: string; seg: Segment; actions: TimelineActions }) {
   const rows = PARTS.slice(seg.from, seg.to + 1);
+  if (seg.stack) {
+    // None of them overlap: one column, in time order, each as tall as the parts it covers.
+    return (
+      <div
+        className="grid min-w-0"
+        data-segment={`${PARTS[seg.from]}-${PARTS[seg.to]}`}
+        style={{ gridColumn: 2, gridRow: `${seg.from + 1} / ${seg.to + 2}`, gridTemplateRows: "subgrid" }}
+      >
+        {rows.map((part, r) => (
+          <Slot key={part} day={day} part={part} style={{ gridRow: r + 1, gridColumn: 1 }} />
+        ))}
+        <div className="relative z-10 flex min-w-0 flex-col gap-2" data-stack style={{ gridColumn: 1, gridRow: `1 / ${rows.length + 1}` }}>
+          {seg.stack.map((run) => (
+            <div
+              key={run.item.id}
+              className="min-w-0"
+              data-span={`${PARTS[run.from]}-${PARTS[run.to]}`}
+              style={{ flexGrow: run.to - run.from + 1, flexBasis: 0 }}
+            >
+              <RunView run={run} actions={actions} tall />
+            </div>
+          ))}
+        </div>
+      </div>
+    );
+  }
   const singles = rows.some((p) => (seg.singles[p] ?? []).length > 0);
   const cols = seg.lanes.length + (singles ? 1 : 0);
   return (
@@ -363,7 +390,8 @@ function StatusWord({ item, paid, by }: { item: Item; paid: boolean; by: string 
 
 function CardButton({ item, placed, actions, drag, tall = false }: { item: Item; placed?: Placement; actions: TimelineActions; drag?: Drag; tall?: boolean }) {
   const Icon = item.status === "suggested" ? Sparkles : KIND_ICON[item.kind];
-  const price = priceLabel(item, actions.exactCents?.(item));
+  // One plan, one cost: a later day of a plan over several days doesn't repeat its price.
+  const price = placed?.first === false ? null : priceLabel(item, actions.exactCents?.(item));
   const out = actions.isOut?.(item) ?? false;
   const confirmed = item.status === "confirmed";
   const going = actions.going?.(item) ?? null;

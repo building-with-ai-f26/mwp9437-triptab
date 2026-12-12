@@ -60,9 +60,12 @@ async function run(browser, label, opts, result) {
   await d.getByRole('button', { name: 'Add to trip' }).click();
   await p.locator('dialog[open]').waitFor({ state: 'detached' });
 
-  const line = sat.locator('.item-card[data-continued="true"]').filter({ hasText: 'Shred' });
+  // 12/12: skiing 9 to 3 then the hut 3 to 6 don't overlap, so they stack in one column, and
+  // Day 2 is its own full card rather than a continuation line.
+  const line = sat.locator('[data-stack] .item-card').filter({ hasText: 'Shred' });
   await line.waitFor();
-  r.lanes = await sat.locator('[data-span]').count();
+  r.stacked = await sat.locator('[data-stack] [data-span]').count();
+  r.continued = await sat.locator('.item-card[data-continued="true"]').count();
   r.lineText = (await line.innerText()).replace(/\s+/g, ' ').trim();
   // The title is drawn, not clipped to nothing: its first line is at least a word wide.
   r.titleWidth = await line.locator('p').first().evaluate((el) => el.getBoundingClientRect().width);
@@ -84,7 +87,7 @@ async function run(browser, label, opts, result) {
     for (const [label, r] of Object.entries(result)) {
       const fail = [];
       const want = (name, ok) => ok || fail.push(name);
-      want('two lanes side by side', r.lanes === 2);
+      want('one column, in time order', r.stacked === 2 && r.continued === 0);
       want('day 2 line shows its title and label', /Shred the Grands/.test(r.lineText) && /Day 2 of 7 · 9:00 AM to 3:00 PM/.test(r.lineText) && r.labelShown && r.titleWidth > 60 && !r.titleClipped);
       want('suggested card title not clipped', !r.hutTitleClipped);
       want('no sideways scroll', r.overflow <= 0);

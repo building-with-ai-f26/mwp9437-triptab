@@ -176,6 +176,11 @@ export interface Run {
   /** Where it starts: the card, with its price and status. Otherwise a slim line ("Lands 7:25 AM"). */
   first: boolean;
   label: string | null;
+  /**
+   * A later day of an activity or meal over several days (skiing all week): drawn as that day's own
+   * full card, not a continuation line (Mike, 12/12). Its price still shows only on the first day.
+   */
+  daily?: boolean;
 }
 
 /** Consecutive parts held together by plans that run across them: drawn as one block of rows. */
@@ -193,6 +198,12 @@ export interface Segment {
   before: Run[];
   /** Plans in the segment's last part that start after the span there ends: stacked under it. */
   after: Run[];
+  /**
+   * Every plan in the segment, in time order, when their times show none overlap (Mike, 12/12:
+   * skiing 9 to 3, then an apres 3 to 6): one column, one after the other. Null when any overlap
+   * or any plan has no times.
+   */
+  stack: Run[] | null;
 }
 
 export interface DayLayout {
@@ -226,6 +237,7 @@ export function dayLayout(day: Pick<TimelineDay, "date" | "parts" | "placed">): 
   for (const run of runs.values()) {
     const travel = run.item.kind === "flight" || run.item.kind === "transport";
     if (!run.first && travel) run.label = placement(run.item, { day: day.date, part: PARTS[run.to] }).label;
+    if (!run.first && !travel && run.from === PARTS.indexOf(run.item.part)) run.daily = true;
   }
   const spans = [...runs.values()].filter((r) => r.to > r.from).sort((a, b) => a.from - b.from || b.to - a.to);
   const segments: Segment[] = [];
@@ -237,7 +249,7 @@ export function dayLayout(day: Pick<TimelineDay, "date" | "parts" | "placed">): 
       if (lane) lane.push(run);
       else seg.lanes.push([run]);
     } else {
-      segments.push({ from: run.from, to: run.to, lanes: [[run]], singles: {}, before: [], after: [] });
+      segments.push({ from: run.from, to: run.to, lanes: [[run]], singles: {}, before: [], after: [], stack: null });
     }
   }
   const parts: DayLayout["parts"] = {};
@@ -284,6 +296,16 @@ export function runEnd(run: Run, date: string): number | null {
  */
 function sequence(seg: Segment, date: string) {
   const runsIn = seg.lanes.flat();
+  const all = [...runsIn, ...Object.values(seg.singles).flat()];
+  const timed = all.map((r) => ({ r, start: runStart(r, date), end: runEnd(r, date) }));
+  if (timed.every((t) => t.start !== null && t.end !== null)) {
+    timed.sort((a, b) => a.start! - b.start! || a.end! - b.end!);
+    // Touching is not overlapping: ending at 3 PM and starting at 3 PM is one after the other.
+    if (timed.every((t, i) => i === 0 || timed[i - 1].end! <= t.start!)) {
+      seg.stack = timed.map((t) => t.r);
+      return;
+    }
+  }
   const first = PARTS[seg.from];
   const opening = runsIn.filter((r) => r.from === seg.from);
   if (opening.length === 1 && seg.singles[first]?.length) {
