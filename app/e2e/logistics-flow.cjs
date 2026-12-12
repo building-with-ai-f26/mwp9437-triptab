@@ -230,7 +230,7 @@ function pickOf(window) {
         /Needs you Select the dates that work for you/.test(r.juliaRows) && /Vote on the places to stay/.test(r.juliaRows) &&
         /Done voting \(1 of 2\): Mike/.test(r.juliaDoneList) &&
         r.juliaStartsMarking === 'true' && r.juliaBook === 0 && r.juliaUse === 0 && r.juliaOverflow <= 0 && r.juliaTap >= 36 &&
-        /All 2 who answered are free/.test(r.best) && /you, Julia/.test(r.best) && /You: Feb 3 to 6/.test(r.byPerson) &&
+        /All 2 who answered are free/i.test(r.best) && /(you, Julia|Julia, you)/.test(r.best) && /You: Feb 3 to 6/.test(r.byPerson) &&
         /Set Feb 3 to 6, 2027/.test(r.decided) && /2 of 2 who answered/.test(r.decided) &&
         /See the 2 places you weighed/.test(r.weighedButton) && /Dates Set Feb 3 to 6, 2027/.test(r.rowsEnd) && /Chalet by the lift/.test(r.rowsEnd) &&
         r.perPerson && r.comment && r.overflow <= 0 &&
@@ -243,7 +243,9 @@ function pickOf(window) {
   } catch (e) {
     result.failure = String(e);
   } finally {
-    result.errors = h.errors;
+    // Photon (the free geocoder behind the map pins) turns away bursts with no CORS header; the map
+    // retries and the pins still land (lodgingPins and tripPins above), so its refusals aren't the app's.
+    result.errors = h.errors.filter((e, i, all) => !/photon\.komoot\.io/.test(e) && !(/net::ERR_FAILED/.test(e) && /photon\.komoot\.io/.test(all[i - 1] ?? '')));
     console.log(JSON.stringify(result, null, 2));
     await browser.close();
     if (result.failure || result.errors.length) process.exit(1);

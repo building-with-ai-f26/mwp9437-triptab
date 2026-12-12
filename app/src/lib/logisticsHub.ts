@@ -259,8 +259,9 @@ export async function reopenDates(tripId: string): Promise<void> {
 
 /** "I'm done voting" on the places to stay, or taking it back. */
 export async function setDoneVoting(tripId: string, travelerId: string, done: boolean): Promise<void> {
+  // A plain insert (no update rights on the table); saying it twice is no error.
   const { error } = done
-    ? await supabase.from("lodging_done").upsert({ trip_id: tripId, traveler_id: travelerId, done_at: new Date().toISOString() })
+    ? await supabase.from("lodging_done").insert({ trip_id: tripId, traveler_id: travelerId })
     : await supabase.from("lodging_done").delete().eq("traveler_id", travelerId);
-  if (error) throw new Error(friendly(error));
+  if (error && error.code !== "23505") throw new Error(friendly(error));
 }
