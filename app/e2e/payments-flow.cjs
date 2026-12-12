@@ -87,8 +87,11 @@ const balance = async (page) => (await money(page).locator('.font-display.text-2
     await lines(o).getByRole('button', { name: /^Payments/ }).click();
     await lines(o).getByTestId('payment').waitFor();
     await h.shot(o, 'payments-list-desktop');
+    // No X on the row (Mike's 12/12 review): delete is inside Edit payment.
+    result.rowRemoveButtons = await lines(o).getByRole('button', { name: /Remove the/ }).count();
+    await lines(o).getByRole('button', { name: /Edit the \$100 payment from Vic/ }).click();
     o.once('dialog', (d) => d.accept());
-    await lines(o).getByRole('button', { name: /Remove the \$100 payment from Vic/ }).click();
+    await h.dlg(o).getByRole('button', { name: 'Delete payment' }).click();
     await lines(o).getByTestId('payment').waitFor({ state: 'detached' });
     result.ownerAfterRemove = await balance(o);
     result.ownerOverflow = await h.overflowX(o);
@@ -101,7 +104,7 @@ const balance = async (page) => (await money(page).locator('.font-display.text-2
       result.prefilled === '100.00' && /even/i.test(result.vicAfter) && /You paid Mike.*Cash.*\$100/.test(result.vicSees) &&
       /Vic paid you.*Cash.*\$100.*you got \$100/.test(result.ownerSees) &&
       result.withoutPayments.length === 1 && /Airbnb deposit.*You paid.*\$200.*you lent \$100/.test(result.withoutPayments[0]) && /even/i.test(result.ownerAfter) && /owed \$100/.test(result.ownerAfterRemove) &&
-      result.settleOverflow <= 0 && result.ownerOverflow <= 0;
+      result.rowRemoveButtons === 0 && result.settleOverflow <= 0 && result.ownerOverflow <= 0;
     if (!ok) result.failure = 'a payments check failed';
   } catch (e) {
     result.failure = String(e);

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Banknote, Receipt, X } from "lucide-react";
+import { Banknote, Receipt } from "lucide-react";
 import type { ExpenseRow, Payment } from "../../lib/api";
 import { dollars, longDay, type Item, type Traveler } from "../../lib/model";
 import { filterLines, METHOD_LABEL, MONEY_KIND_LABEL, MONEY_KINDS, moneyLines, nameOf, yourPart, type MoneyKind, type MoneyLine } from "../../lib/moneyLines";
@@ -22,7 +22,6 @@ export function MoneyList({
   canEdit,
   onOpenPlan,
   onOpenExpense,
-  onRemovePayment,
   onEditPayment,
 }: {
   /** The heading's id, for the section's label. */
@@ -36,12 +35,13 @@ export function MoneyList({
   canEdit: boolean;
   onOpenPlan: (item: Item) => void;
   onOpenExpense: (e: ExpenseRow) => void;
-  onRemovePayment: (p: Payment) => Promise<void>;
-  /** Tap a payment you recorded (or any, as an Owner) to change it (Mike's 12/11 review). */
+  /**
+   * Tap a payment you recorded (or any, as an Owner) to change or delete it (Mike's 12/11 review).
+   * No X on the row: it was too easy to delete by accident (Mike's 12/12 review).
+   */
   onEditPayment: (p: Payment) => void;
 }) {
   const [kinds, setKinds] = useState<Set<MoneyKind>>(() => new Set(MONEY_KINDS));
-  const [error, setError] = useState<string | null>(null);
   const all = moneyLines(expenses, payments, meId);
   const shown = filterLines(all, kinds);
   const name = (tid: string) => nameOf(travelers, tid, meId);
@@ -58,16 +58,6 @@ export function MoneyList({
     if (l.kind === "expenses") return onOpenExpense(l.expense);
     const item = items.find((i) => i.id === l.expense.item_id);
     if (item) onOpenPlan(item);
-  };
-
-  const remove = async (p: Payment) => {
-    if (!window.confirm(`Remove this ${dollars(p.amount_cents)} payment? Balances go back to before it.`)) return;
-    setError(null);
-    try {
-      await onRemovePayment(p);
-    } catch (e) {
-      setError((e as Error).message);
-    }
   };
 
   return (
@@ -109,7 +99,7 @@ export function MoneyList({
             const when = l.day ? longDay(l.day) : "No particular day";
             if (l.kind === "payments") {
               const p = l.payment;
-              const canRemove = canEdit || (myUserId != null && p.created_by === myUserId);
+              const canChange = canEdit || (myUserId != null && p.created_by === myUserId);
               const paymentBody = (
                 <>
                     <Banknote className="size-4 shrink-0 text-primary" />
@@ -130,7 +120,7 @@ export function MoneyList({
               );
               return (
                 <li key={l.id} className="flex items-center gap-2 py-2 text-sm" data-testid="payment" data-kind="payments">
-                  {canRemove ? (
+                  {canChange ? (
                     <button
                       type="button"
                       onClick={() => onEditPayment(p)}
@@ -141,16 +131,6 @@ export function MoneyList({
                     </button>
                   ) : (
                     paymentBody
-                  )}
-                  {canRemove && (
-                    <button
-                      type="button"
-                      aria-label={`Remove the ${dollars(p.amount_cents)} payment from ${name(p.from_traveler)}`}
-                      className="grid size-9 shrink-0 place-items-center rounded-full text-muted-foreground hover:bg-white/40 hover:text-foreground"
-                      onClick={() => remove(p)}
-                    >
-                      <X className="size-4" />
-                    </button>
                   )}
                 </li>
               );
@@ -176,11 +156,6 @@ export function MoneyList({
             );
           })}
         </ul>
-      )}
-      {error && (
-        <p role="alert" className="mt-2 text-xs font-medium text-red-900">
-          {error}
-        </p>
       )}
     </section>
   );

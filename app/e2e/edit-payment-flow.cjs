@@ -1,7 +1,9 @@
 // Editing a recorded payment (Mike's 12/11 review: tapping a payment did nothing; only its X
 // showed). Mike on a 390 phone, Vic at 1280. Mike marks Vic's payment received but types $90;
 // he taps it in Every cost and payment, makes it $100 by Zelle, and everyone's even. Vic, a
-// Viewer who didn't record it, sees it without an edit button.
+// Viewer who didn't record it, sees it without an edit button. Then Mike deletes it from inside
+// Edit payment (no X on the row, Mike's 12/12 review): Cancel on the question keeps it, OK sends
+// it to Recently deleted with Undo, and Undo puts it back.
 // Run with `npm run dev` going (and the 20261211193000_edit_payments migration on TripTab dev).
 const { chromium } = require('playwright');
 const h = require('./helpers.cjs');
@@ -76,7 +78,28 @@ const balance = async (page) => (await money(page).locator('.font-display.text-2
     result.vicBalance = await balance(v);
     result.vicOverflow = await h.overflowX(v);
 
+    // Delete lives inside Edit payment; the row has no X.
+    result.rowRemoveButtons = await lines(o).getByRole('button', { name: /Remove the/ }).count();
+    await lines(o).getByRole('button', { name: /Edit the \$100 payment from Vic/ }).click();
+    await h.dlg(o).getByRole('heading', { name: 'Edit payment' }).waitFor();
+    await h.shot(o, 'edit-payment-delete-phone');
+    o.once('dialog', (d) => d.dismiss());
+    await h.dlg(o).getByRole('button', { name: 'Delete payment' }).click();
+    result.cancelKeeps = await h.dlg(o).getByRole('heading', { name: 'Edit payment' }).isVisible();
+    o.once('dialog', (d) => { result.confirmText = d.message(); d.accept(); });
+    await h.dlg(o).getByRole('button', { name: 'Delete payment' }).click();
+    await h.dlg(o).waitFor({ state: 'detached' });
+    await lines(o).getByTestId('payment').waitFor({ state: 'detached' });
+    const note = o.getByTestId('move-note');
+    await note.getByText(/Deleted the \$100 payment\. It's in Recently deleted/).waitFor();
+    result.afterDelete = await balance(o);
+    await note.getByRole('button', { name: 'Undo' }).click();
+    await lines(o).getByTestId('payment').filter({ hasText: '$100' }).waitFor();
+    result.undoBack = await balance(o);
+
     const ok =
+      result.rowRemoveButtons === 0 && result.cancelKeeps && /Delete this \$100 payment/.test(result.confirmText ?? '') &&
+      /owed \$100/.test(result.afterDelete) && /even/i.test(result.undoBack) &&
       /owed \$10$/.test(result.ownerBefore) && result.prefilled === '90.00' &&
       /Vic paid you.*Zelle.*\$100/.test(result.ownerSees) && /even/i.test(result.ownerAfter) && result.paymentCount === 1 &&
       /You paid Mike.*Zelle.*\$100/.test(result.vicSees) && result.vicCanEdit === 0 && /even/i.test(result.vicBalance) &&
