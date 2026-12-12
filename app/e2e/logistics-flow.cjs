@@ -99,6 +99,14 @@ async function run(browser, label, opts, result) {
   r.special = await dates(o).getByTestId('special-days').innerText();
   r.legend = await dates(o).getByTestId('heat-legend').count();
   r.ownerHeat = await dates(o).locator(`[data-day="${pick[0]}"]`).getAttribute('aria-label');
+  // A month more on either end (Mike's 12/12 ask); the days already marked stay.
+  await dates(o).getByTestId('month-later').click();
+  await dates(o).getByRole('heading', { name: 'May 2027' }).waitFor();
+  await dates(o).getByTestId('month-earlier').click();
+  await dates(o).getByRole('heading', { name: 'December 2026' }).waitFor();
+  const days2 = await dates(o).locator('[data-day]').evaluateAll((els) => els.map((e) => e.getAttribute('data-day')));
+  r.window2 = `${days2[0]}..${days2[days2.length - 1]}`;
+  r.keptMarks = await dates(o).locator('[data-day][aria-pressed="true"]').count();
   await h.shot(o, `logistics-mark-${label}`);
 
   await openPage(o, 'lodging');
@@ -239,7 +247,7 @@ function pickOf(window) {
       const ok =
         r.tabs.indexOf('Logistics') === r.tabs.indexOf('Itinerary') + 1 &&
         /Dates Set/.test(r.rowsStart) && /Transit/.test(r.rowsStart) && /Lodging/.test(r.rowsStart) &&
-        r.window === '2027-01-01..2027-04-30' && r.legend === 1 && /1 of 2 free, you're free/.test(r.ownerHeat) &&
+        r.window === '2027-01-01..2027-04-30' && r.window2 === '2026-12-01..2027-05-31' && r.keptMarks === 4 && r.legend === 1 && /1 of 2 free, you're free/.test(r.ownerHeat) &&
         JSON.stringify(r.ownerMarked) === JSON.stringify(pickOf(r.window)) && /Valentine/.test(r.special) &&
         /Needs you Select the dates that work for you/.test(r.juliaRows) && /Vote on the places to stay/.test(r.juliaRows) &&
         /Done voting \(1 of 2\): Mike/.test(r.juliaDoneList) &&

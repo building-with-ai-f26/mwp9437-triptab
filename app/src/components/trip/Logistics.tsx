@@ -6,7 +6,7 @@ import { isGoing } from "../../lib/ledger";
 import type { ItemPerson } from "../../lib/api";
 import { dateRange, dollars, longDay, nightsBetween, STATUS_LABEL, type Item, type Stop, type Traveler, type Trip } from "../../lib/model";
 import {
-  DEFAULT_NIGHTS, MAX_MONTHS, defaultWindow, type RowState, type RowSummary, daySpan, monthEnd, monthOf, monthsFrom, monthsOf, monthsProblem, pollOpen, shortDay, shortRange, stretchNights, stretchTiers, toRuns, windowForMonths,
+  DEFAULT_NIGHTS, MAX_MONTHS, defaultWindow, nextMonth, prevMonth, type RowState, type RowSummary, daySpan, monthEnd, monthOf, monthsFrom, monthsOf, monthsProblem, pollOpen, shortDay, shortRange, stretchNights, stretchTiers, toRuns, windowForMonths,
 } from "../../lib/logisticsHub";
 import { specialDays } from "../../lib/specialDays";
 import {
@@ -118,6 +118,7 @@ export function DatesCard({
           onDays={onDays}
           onUse={onUse}
           onChange={() => setAsking(true)}
+          onWindow={canEdit ? (from, to) => onAsk(from, to, (poll as DatePoll).nights) : undefined}
           onClear={onClear}
         />
       ) : (
@@ -342,6 +343,31 @@ function MonthGrid({ month, cell, gridProps }: { month: string; cell: (day: stri
   );
 }
 
+/**
+ * Add a month before or after the calendar (Mike's 12/12 ask: Dec '26 or May '27 too). Six months
+ * show at most (what the database holds); then the far end drops off, so the calendar moves along.
+ */
+function MonthStep({ poll, side, busy, onWindow }: { poll: DatePoll; side: "earlier" | "later"; busy: boolean; onWindow: (from: string, to: string) => void }) {
+  const months = monthsOf(poll);
+  const now = monthOf(todayIso());
+  const next = side === "earlier" ? prevMonth(months[0]) : nextMonth(months[months.length - 1]);
+  if (side === "earlier" && next < now) return null;
+  const grown = side === "earlier" ? [next, ...months] : [...months, next];
+  // Past six, the far end drops off.
+  const kept = grown.length > MAX_MONTHS ? (side === "earlier" ? grown.slice(0, MAX_MONTHS) : grown.slice(-MAX_MONTHS)) : grown;
+  const w = windowForMonths(kept);
+  const label = `${MONTHS[Number(next.slice(5)) - 1]} ${next.slice(0, 4)}`;
+  return (
+    <div className={`flex ${side === "earlier" ? "mt-3 justify-start" : "mt-3 justify-end"}`}>
+      <Button size="sm" variant="glass" disabled={busy} onClick={() => onWindow(w.from, w.to)} data-testid={`month-${side}`}>
+        {side === "earlier" ? <ChevronLeft /> : null}
+        {side === "earlier" ? `Show ${label}` : `Show ${label}`}
+        {side === "later" ? <ChevronRight /> : null}
+      </Button>
+    </div>
+  );
+}
+
 /** What the calendar's colors mean. */
 function HeatLegend() {
   const sw = (cls: string, label: string) => (
@@ -387,6 +413,7 @@ function PollView({
   onUse,
   onChange,
   onClear,
+  onWindow,
 }: {
   trip: Trip;
   poll: DatePoll;
@@ -398,6 +425,8 @@ function PollView({
   onUse: (s: { start: string; end: string }) => Promise<void>;
   onChange: () => void;
   onClear: () => Promise<void>;
+  /** Owners: show a month earlier or later (12/12). Everyone's days are kept. */
+  onWindow?: (from: string, to: string) => Promise<void>;
 }) {
   const people = travelers.map((t) => t.id);
   const mine = bundle.answers.find((a) => a.traveler_id === meId);
@@ -437,10 +466,12 @@ function PollView({
   return (
     <div className="mt-1">
       <p className="text-xs text-muted-foreground">
-        {monthsOf(poll)
-          .map((m) => MONTHS[Number(m.slice(5)) - 1])
-          .join(", ")}{" "}
-        {poll.to_day.slice(0, 4)} · {answered.size} of {travelers.length} answered
+        {(() => {
+          const ms = monthsOf(poll);
+          const name = (m: string) => `${MONTHS[Number(m.slice(5)) - 1]} ${m.slice(0, 4)}`;
+          return ms.length === 1 ? name(ms[0]) : `${name(ms[0])} to ${name(ms[ms.length - 1])}`;
+        })()}{" "}
+        · {answered.size} of {travelers.length} answered
         {waiting.length > 0 && waiting.length <= 6 ? `, waiting on ${names(waiting.map((t) => t.id), travelers, meId)}` : ""}
       </p>
 
@@ -457,7 +488,9 @@ function PollView({
         {meId ? "Pick as many days and stretches as you like; tap again to unselect. " : ""}Darker green means more people are free; the number is how many.
       </p>
       <HeatLegend />
+      {onWindow && <MonthStep poll={poll} side="earlier" busy={busy} onWindow={(f, t) => run(() => onWindow(f, t))} />}
       <MarkCalendar poll={poll} myDays={myDays} counts={counts} total={travelers.length} onChange={meId ? save : undefined} onPeek={setPeek} />
+      {onWindow && <MonthStep poll={poll} side="later" busy={busy} onWindow={(f, t) => run(() => onWindow(f, t))} />}
       <SpecialDays poll={poll} />
       {peek && (
         <p className="mt-2 rounded-xl bg-white/60 p-2.5 text-sm" data-testid="who-free">
