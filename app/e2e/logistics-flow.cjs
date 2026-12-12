@@ -36,11 +36,24 @@ async function markDays(page, days, drag = false) {
   await dates(page).getByText('Saved').waitFor();
 }
 
+/** E2E_STUB_GEOCODER=1: Photon (the free geocoder) answers with a made-up point, for runs where it can't be reached. */
+async function stubGeocoder(page) {
+  if (process.env.E2E_STUB_GEOCODER !== '1') return;
+  await page.route('https://photon.komoot.io/**', (route) =>
+    route.fulfill({
+      status: 200,
+      headers: { 'Access-Control-Allow-Origin': '*', 'Content-Type': 'application/json' },
+      body: JSON.stringify({ type: 'FeatureCollection', features: [{ type: 'Feature', geometry: { type: 'Point', coordinates: [6.87 + Math.random() / 100, 45.92 + Math.random() / 100] }, properties: { name: 'Made-up' } }] }),
+    }),
+  );
+}
+
 async function run(browser, label, opts, result) {
   const r = (result[label] = {});
   const phone = label === 'phone';
   const o = h.watch(await (await h.context(browser, opts)).newPage(), `owner-${label}`);
   o.on('dialog', (d) => d.accept());
+  await stubGeocoder(o);
   // Fill in from the link reads the page with Claude; here a made-up answer stands in, so the run
   // costs nothing and doesn't depend on the listing site.
   await o.route('**/functions/v1/lodging-lookup', (route) =>
@@ -75,12 +88,8 @@ async function run(browser, label, opts, result) {
   await h.shot(o, `logistics-rows-start-${label}`);
   await openPage(o, 'dates');
   await dates(o).getByTestId('dates-decided').waitFor();
-  await dates(o).getByRole('button', { name: 'Not set yet? Ask the group' }).click();
-  await dates(o).getByRole('button', { name: 'Ask the group' }).waitFor();
-  r.monthsPicked = await dates(o).getByTestId('ask-dates').locator('button[aria-pressed="true"]').allInnerTexts();
-  await h.shot(o, `logistics-ask-${label}`);
-  await dates(o).getByRole('spinbutton').fill('3');
-  await dates(o).getByRole('button', { name: 'Ask the group' }).click();
+  // No setup step (Mike's 12/12 call): one tap opens the calendar, the month before the trip to two after.
+  await dates(o).getByRole('button', { name: 'Not set yet? Find dates with the group' }).click();
   await dates(o).locator('[data-day]').first().waitFor();
   const days = await dates(o).locator('[data-day]').evaluateAll((els) => els.map((e) => e.getAttribute('data-day')));
   const pick = days.slice(2, 6);
@@ -88,6 +97,8 @@ async function run(browser, label, opts, result) {
   await markDays(o, pick, !phone);
   r.ownerMarked = await dates(o).locator('[data-day][aria-pressed="true"]').evaluateAll((els) => els.map((e) => e.getAttribute('data-day')));
   r.special = await dates(o).getByTestId('special-days').innerText();
+  r.legend = await dates(o).getByTestId('heat-legend').count();
+  r.ownerHeat = await dates(o).locator(`[data-day="${pick[0]}"]`).getAttribute('aria-label');
   await h.shot(o, `logistics-mark-${label}`);
 
   await openPage(o, 'lodging');
@@ -149,7 +160,8 @@ async function run(browser, label, opts, result) {
   await h.shot(j, `logistics-rows-julia-${label}`);
   await openPage(j, 'dates');
   await dates(j).locator('[data-day]').first().waitFor();
-  r.juliaStartsMarking = await dates(j).getByRole('radio', { name: 'My availability' }).getAttribute('aria-checked');
+  // The calendar is the first thing she sees, with Mike's days already on it.
+  r.juliaStartsMarking = String(await dates(j).locator(`[data-day="${pick[0]}"]`).getAttribute('aria-label'));
   await markDays(j, pick);
   await openPage(j, 'lodging');
   await option(j, 'Chalet by the lift').getByRole('button', { name: /^Yes/ }).click();
@@ -162,7 +174,6 @@ async function run(browser, label, opts, result) {
   // A Viewer can't book or move the trip.
   r.juliaBook = await lodging(j).getByRole('button', { name: 'Book this one' }).count();
   await openPage(j, 'dates');
-  await dates(j).getByRole('radio', { name: 'Group results' }).click();
   await dates(j).getByTestId('best-stretches').waitFor();
   r.juliaUse = await dates(j).getByRole('button', { name: 'Use these dates' }).count();
   r.juliaOverflow = await h.overflowX(j);
@@ -190,12 +201,15 @@ async function run(browser, label, opts, result) {
   await option(o, 'Chalet by the lift').getByRole('button', { name: 'Book this one' }).click();
   await o.getByTestId('stays-card').getByText('Chalet by the lift').waitFor();
   r.weighedButton = await o.getByTestId('weigh-another').innerText();
+  r.stayPeople = await o.getByTestId('stays-card').getByTestId('stay-people').getAttribute('aria-label');
   await h.shot(o, `logistics-lodging-decided-${label}`);
   await o.getByTestId('logistics-back').click();
   r.rowsEnd = (await rows(o).innerText()).replace(/\s+/g, ' ');
   await h.shot(o, `logistics-rows-end-${label}`);
   await openPage(o, 'transit');
   r.travelHere = await o.getByTestId('travel-gaps').count();
+  await o.getByTestId('everyone-travel').getByRole('radio', { name: 'By plan' }).click();
+  r.withoutLine = await o.getByTestId('everyone-travel').getByTestId('everyone-without').innerText();
   await h.shot(o, `logistics-transit-${label}`);
   await o.getByRole('tab', { name: 'Itinerary' }).click();
   r.stayOnItinerary = await o.locator('.item-card', { hasText: 'Chalet by the lift' }).count();
@@ -225,16 +239,16 @@ function pickOf(window) {
       const ok =
         r.tabs.indexOf('Logistics') === r.tabs.indexOf('Itinerary') + 1 &&
         /Dates Set/.test(r.rowsStart) && /Transit/.test(r.rowsStart) && /Lodging/.test(r.rowsStart) &&
-        r.monthsPicked.length >= 1 && /Feb/.test(r.monthsPicked[0]) && r.window === '2027-02-01..2027-02-28' &&
+        r.window === '2027-01-01..2027-04-30' && r.legend === 1 && /1 of 2 free, you're free/.test(r.ownerHeat) &&
         JSON.stringify(r.ownerMarked) === JSON.stringify(pickOf(r.window)) && /Valentine/.test(r.special) &&
         /Needs you Select the dates that work for you/.test(r.juliaRows) && /Vote on the places to stay/.test(r.juliaRows) &&
         /Done voting \(1 of 2\): Mike/.test(r.juliaDoneList) &&
-        r.juliaStartsMarking === 'true' && r.juliaBook === 0 && r.juliaUse === 0 && r.juliaOverflow <= 0 && r.juliaTap >= 36 &&
-        /All 2 who answered are free/i.test(r.best) && /(you, Julia|Julia, you)/.test(r.best) && /You: Feb 3 to 6/.test(r.byPerson) &&
-        /Set Feb 3 to 6, 2027/.test(r.decided) && /2 of 2 who answered/.test(r.decided) &&
-        /See the 2 places you weighed/.test(r.weighedButton) && /Dates Set Feb 3 to 6, 2027/.test(r.rowsEnd) && /Chalet by the lift/.test(r.rowsEnd) &&
+        /: 1 of 2 free$/.test(r.juliaStartsMarking) && r.juliaBook === 0 && r.juliaUse === 0 && r.juliaOverflow <= 0 && r.juliaTap >= 36 &&
+        /All 2 who answered are free/i.test(r.best) && /(you, Julia|Julia, you)/.test(r.best) && /You: Jan 3 to 6/.test(r.byPerson) &&
+        /Set Jan 3 to 6, 2027/.test(r.decided) && /2 of 2 who answered/.test(r.decided) &&
+        /See the 2 places you weighed/.test(r.weighedButton) && r.stayPeople === 'Staying: You, Julia' && /Dates Set Jan 3 to 6, 2027/.test(r.rowsEnd) && /Chalet by the lift/.test(r.rowsEnd) &&
         r.perPerson && r.comment && r.overflow <= 0 &&
-        r.travelHere >= 1 && r.sharedName === 'Chalet by the lift' && r.autoPlace === 'Chamonix Mont-Blanc' && r.autoPrice === '2400' &&
+        r.travelHere >= 1 && /^No flight or transfer yet: /.test(r.withoutLine) && r.sharedName === 'Chalet by the lift' && r.autoPlace === 'Chamonix Mont-Blanc' && r.autoPrice === '2400' &&
         r.shotName === 'Made-up screenshot place' && r.shotPrice === '1430' && r.shotButton >= 32 && r.shotOverflow <= 0 &&
         r.lodgingPins === 2 && r.tripPins >= 1 && r.mapOverflow <= 0 && r.sharedLink === 'https://www.airbnb.com/rooms/123' &&
         /airbnb\.com\/s\/Chamonix\/homes\?checkin=2027-02-05&checkout=.*&adults=2/.test(r.search) && r.stayOnItinerary >= 1 && r.firstDay === 1;

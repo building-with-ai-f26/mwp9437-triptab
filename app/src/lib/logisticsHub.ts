@@ -49,6 +49,26 @@ export function windowForMonths(months: string[]): { from: string; to: string } 
   return { from: `${sorted[0]}-01`, to: monthEnd(sorted[sorted.length - 1]) };
 }
 
+/** The month before "2027-01". */
+export function prevMonth(month: string): string {
+  const [y, m] = month.split("-").map(Number);
+  return m === 1 ? `${y - 1}-12` : `${y}-${String(m - 1).padStart(2, "0")}`;
+}
+
+/** Stretches shorter than this many nights aren't listed (3 days and up, like the friend's app's 4+). */
+export const DEFAULT_NIGHTS = 2;
+
+/**
+ * The calendar a new date poll opens on, with no setup (Mike's 12/12 call): the month before the
+ * trip's start to two months after it, four in all, never starting before this month.
+ */
+export function defaultWindow(trip: { start_date: string }, today: string): { from: string; to: string } {
+  const now = monthOf(today);
+  const before = prevMonth(monthOf(trip.start_date));
+  const first = before < now ? now : before;
+  return windowForMonths(monthsFrom(first, 4));
+}
+
 /** What's wrong with a pick of months (they must be next to each other, six at most), or null. */
 export function monthsProblem(months: string[]): string | null {
   if (!months.length) return "Pick the months that could work.";
