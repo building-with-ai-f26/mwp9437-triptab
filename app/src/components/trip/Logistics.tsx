@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent, type HTMLAttributes, type ReactNode } from "react";
-import { BedDouble, CalendarRange, ChevronLeft, ChevronRight, Plane, ImageUp, Map as MapIcon, Sparkles, Check, ExternalLink, MessageCircle, Pencil, Plus, ThumbsDown, ThumbsUp, Trash2, Undo2, X } from "lucide-react";
+import { BedDouble, CalendarRange, ListChecks, ChevronLeft, ChevronRight, Plane, ImageUp, Map as MapIcon, Sparkles, Check, ExternalLink, MessageCircle, Pencil, Plus, ThumbsDown, ThumbsUp, Trash2, Undo2, X } from "lucide-react";
 import { Button } from "../ui";
 import { initials, personTone } from "../../lib/initials";
 import { isGoing } from "../../lib/ledger";
@@ -1434,10 +1434,11 @@ function OptionRow({
 // The tab itself (Mike's ask, 12/12): Dates, Transit and Lodging as three rows, each a summary of
 // what's settled or what's still open, opening a page with the full detail.
 
-export type LogisticsPage = "dates" | "transit" | "lodging";
+export type LogisticsPage = "dates" | "transit" | "lodging" | "actions";
 
-const ROW_ICON: Record<LogisticsPage, typeof BedDouble> = { dates: CalendarRange, transit: Plane, lodging: BedDouble };
-const ROW_LABEL: Record<LogisticsPage, string> = { dates: "Dates", transit: "Transit", lodging: "Lodging" };
+const ROW_ICON: Record<LogisticsPage, typeof BedDouble> = { dates: CalendarRange, transit: Plane, lodging: BedDouble, actions: ListChecks };
+// Actions (to-dos, local tips, packing) moved here from its own tab (Mike's call, 12/12), freeing the bottom bar for Explore.
+const ROW_LABEL: Record<LogisticsPage, string> = { dates: "Dates", transit: "Transit", lodging: "Lodging", actions: "Actions" };
 
 function StateChip({ state }: { state: RowState }) {
   if (state === "set")

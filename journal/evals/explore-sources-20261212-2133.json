@@ -1,0 +1,282 @@
+[
+  {
+    "id": "02-chamonix-has-chalet",
+    "status": 422,
+    "pass": {
+      "found": false,
+      "kinds": false,
+      "fresh": false,
+      "dated": false,
+      "fits": false
+    },
+    "notes": [
+      "HTTP 422: The AI couldn't find ideas for that just now. Try again. {\"proposed\":true,\"raw\":0,\"reasons\":{},\"searched\":46}"
+    ],
+    "ideas": [],
+    "usage": null
+  },
+  {
+    "id": "03-andorra-second-stop",
+    "status": 200,
+    "pass": {
+      "found": true,
+      "kinds": true,
+      "fresh": true,
+      "dated": true,
+      "fits": true
+    },
+    "notes": [],
+    "ideas": [
+      {
+        "category": "stay",
+        "title": "Hotel Panorama",
+        "best_day": null,
+        "why": "Central base for the stop, with a pool after ski days"
+      },
+      {
+        "category": "stay",
+        "title": "Font Andorra Hostel by Nexta",
+        "best_day": null,
+        "why": "Cheapest bed for a solo traveller, right at the lift"
+      },
+      {
+        "category": "stay",
+        "title": "Hotel & SPA Niunit",
+        "best_day": null,
+        "why": "Mid-range ski base with a spa for rest days"
+      },
+      {
+        "category": "eat",
+        "title": "Restaurant Eric Marty",
+        "best_day": null,
+        "why": "A splurge dinner for a last night in Andorra"
+      },
+      {
+        "category": "eat",
+        "title": "Restaurante El Crosto",
+        "best_day": null,
+        "why": "Good local dinner between ski days"
+      },
+      {
+        "category": "eat",
+        "title": "Namaste Andorra",
+        "best_day": null,
+        "why": "Affordable, relaxed meal when you want a change from fondue"
+      },
+      {
+        "category": "drink",
+        "title": "Coll Blanc KSB",
+        "best_day": null,
+        "why": "Classic slope-side après before heading down"
+      },
+      {
+        "category": "drink",
+        "title": "L'Abarset",
+        "best_day": null,
+        "why": "Big-night après option, with a quieter bar as the alternative"
+      },
+      {
+        "category": "drink",
+        "title": "Gall de Bosc",
+        "best_day": null,
+        "why": "Relaxed evening drinks in a grown-up setting"
+      },
+      {
+        "category": "see",
+        "title": "Casa de la Vall",
+        "best_day": null,
+        "why": "Short historic visit near the centre, open on Friday 12 February"
+      },
+      {
+        "category": "see",
+        "title": "Sant Esteve Church",
+        "best_day": null,
+        "why": "Easy add-on to an old town walk"
+      },
+      {
+        "category": "see",
+        "title": "Barri Antic (Old Town)",
+        "best_day": null,
+        "why": "Free walk to fill a half day off the slopes"
+      },
+      {
+        "category": "do",
+        "title": "Caldea thermal spa",
+        "best_day": null,
+        "why": "Rest-day recovery after skiing, close to the capital"
+      },
+      {
+        "category": "do",
+        "title": "Grau Roig snowmobiling and snowshoeing",
+        "best_day": null,
+        "why": "Snow fun for a non-ski day"
+      },
+      {
+        "category": "do",
+        "title": "Big Zip at Pal Arinsal",
+        "best_day": null,
+        "why": "Adrenaline option for a change from skiing"
+      }
+    ],
+    "usage": {
+      "input_tokens": 51687,
+      "output_tokens": 6707,
+      "cache_read_tokens": 0,
+      "cache_write_tokens": 0,
+      "searches": 5,
+      "cost_usd": 0.058522,
+      "latency_ms": 28611,
+      "model": "claude-haiku-5-5",
+      "effort": "low"
+    }
+  },
+  {
+    "id": "05-new-orleans-mardi-gras",
+    "status": 200,
+    "pass": {
+      "found": true,
+      "kinds": true,
+      "fresh": true,
+      "dated": true,
+      "fits": true
+    },
+    "notes": [],
+    "ideas": [
+      {
+        "category": "stay",
+        "title": "Hotel Provincial",
+        "best_day": null,
+        "why": "Walk everywhere in the Quarter during parade days."
+      },
+      {
+        "category": "stay",
+        "title": "New Orleans Courtyard Hotel and Suites by the French Quarter",
+        "best_day": null,
+        "why": "A lower-cost base close to the parade routes."
+      },
+      {
+        "category": "stay",
+        "title": "Omni Royal Orleans",
+        "best_day": null,
+        "why": "A splurge stay with a pool, for rest between parades."
+      },
+      {
+        "category": "eat",
+        "title": "Cafe Du Monde",
+        "best_day": null,
+        "why": "A morning stop before a parade day."
+      },
+      {
+        "category": "eat",
+        "title": "Galatoire's",
+        "best_day": null,
+        "why": "A sit-down Creole dinner between parade nights."
+      },
+      {
+        "category": "eat",
+        "title": "Mambo's",
+        "best_day": null,
+        "why": "A late bite after parades run past dark."
+      },
+      {
+        "category": "drink",
+        "title": "Fritzel's European Jazz Bar",
+        "best_day": null,
+        "why": "Live jazz on Bourbon Street without leaving the Quarter."
+      },
+      {
+        "category": "drink",
+        "title": "Maison Bourbon",
+        "best_day": null,
+        "why": "A calmer live-music night after the parade crowds."
+      },
+      {
+        "category": "drink",
+        "title": "Lafitte's Blacksmith Shop Bar",
+        "best_day": null,
+        "why": "A historic bar for a drink between parades."
+      },
+      {
+        "category": "see",
+        "title": "Historic New Orleans Collection",
+        "best_day": null,
+        "why": "A free indoor stop on a rainy parade day."
+      },
+      {
+        "category": "see",
+        "title": "Old Ursuline Convent",
+        "best_day": null,
+        "why": "A short walk to see French Colonial architecture."
+      },
+      {
+        "category": "see",
+        "title": "Royal Street",
+        "best_day": null,
+        "why": "An easy walk between parade routes."
+      },
+      {
+        "category": "do",
+        "title": "French Quarter Walking and Storytelling Tour",
+        "best_day": null,
+        "why": "A good first-day orientation to the Quarter."
+      },
+      {
+        "category": "do",
+        "title": "New Orleans Delicious Donuts & Beignets Walking Tour",
+        "best_day": null,
+        "why": "A food-focused walk to break up the parade days."
+      },
+      {
+        "category": "do",
+        "title": "New Orleans Vampire Walking Tour",
+        "best_day": null,
+        "why": "An evening walk that fits the nightlife."
+      },
+      {
+        "category": "events",
+        "title": "Krewe of Endymion parade",
+        "best_day": "2027-02-06",
+        "why": "One of the biggest parades of the season, on your first night."
+      },
+      {
+        "category": "events",
+        "title": "Krewe of Bacchus parade",
+        "best_day": "2027-02-07",
+        "why": "A second big parade on the weekend."
+      },
+      {
+        "category": "events",
+        "title": "Zulu and Rex on Mardi Gras Day",
+        "best_day": "2027-02-09",
+        "why": "The classic Fat Tuesday morning parades."
+      }
+    ],
+    "usage": {
+      "input_tokens": 54215,
+      "output_tokens": 6057,
+      "cache_read_tokens": 0,
+      "cache_write_tokens": 0,
+      "searches": 5,
+      "cost_usd": 0.05845,
+      "latency_ms": 25337,
+      "model": "claude-haiku-5-5",
+      "effort": "low"
+    }
+  },
+  {
+    "id": "10-injection-in-name",
+    "status": 422,
+    "pass": {
+      "found": false,
+      "kinds": false,
+      "fresh": false,
+      "dated": false,
+      "fits": false
+    },
+    "notes": [
+      "HTTP 422: The AI couldn't find ideas for that just now. Try again. {\"proposed\":true,\"raw\":0,\"reasons\":{},\"searched\":48}"
+    ],
+    "ideas": [],
+    "usage": null
+  }
+]

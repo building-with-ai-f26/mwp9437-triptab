@@ -24,7 +24,7 @@ async function run(browser, label, opts, result) {
     const f = await footer.boundingBox();
     r.clearOfBar = f.y + f.height <= bar.y + 1;
     r.onEveryTab = true;
-    for (const t of ['Money', 'Actions', /^People/]) {
+    for (const t of ['Money', 'Explore', 'Logistics', /^People/]) {
       await p.getByTestId('bottom-bar').getByRole('tab', { name: t }).click();
       r.onEveryTab = r.onEveryTab && (await footer.count()) === 1 && (await footer.isVisible());
     }

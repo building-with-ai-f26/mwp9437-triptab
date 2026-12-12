@@ -1,0 +1,27 @@
+{
+  "id": "08-more-restaurants",
+  "group": "normal",
+  "what": "More of one kind: six restaurants in Chamonix",
+  "trip": {
+    "name": "Euro ski trip",
+    "start_date": "2027-02-04",
+    "end_date": "2027-02-16"
+  },
+  "stops": [
+    {
+      "name": "Chamonix",
+      "start_date": "2027-02-04",
+      "end_date": "2027-02-12"
+    }
+  ],
+  "plans": [
+    {
+      "kind": "meal",
+      "title": "La Calèche",
+      "day": "2027-02-05",
+      "part": "evening"
+    }
+  ],
+  "category": "eat",
+  "expect": {}
+}

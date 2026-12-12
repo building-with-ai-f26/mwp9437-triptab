@@ -35,7 +35,7 @@ async function phone(browser, r) {
   r.moneyFromTop = await p.evaluate(() => window.scrollY);
   r.itineraryHidden = !(await p.getByRole('heading', { name: 'Your Itinerary' }).isVisible());
   await h.shot(p, 'bottom-bar-money-phone');
-  await bar.getByRole('tab', { name: 'Actions' }).click();
+  await h.openActions(p);
   await p.locator('section[aria-labelledby="actions-title"]').waitFor();
   await bar.getByRole('tab', { name: /^People \(1\)$/ }).click();
   await p.locator('section[aria-labelledby="people-title"]').waitFor();
@@ -81,7 +81,7 @@ async function desktop(browser, r) {
     await desktop(browser, result.desktop);
     const a = result.phone;
     const b = result.desktop;
-    const ok = a.tabs.join('|') === 'Itinerary|Logistics|Money|Actions|People' && a.tablists === 1 && a.minTap >= 44 && a.pinned && a.pinnedAfterScroll &&
+    const ok = a.tabs.join('|') === 'Itinerary|Explore|Logistics|Money|People' && a.tablists === 1 && a.minTap >= 44 && a.pinned && a.pinnedAfterScroll &&
       a.lastRowClear && a.moneyFromTop === 0 && a.itineraryHidden && /People/.test(a.selected) && a.keptPlace && a.backToTop && a.dialogOnTop && a.barUnderDialog &&
       a.overflow <= 0 && b.barHidden && b.sideBySide && b.overflow <= 0;
     if (!ok) result.failure = 'a check failed';

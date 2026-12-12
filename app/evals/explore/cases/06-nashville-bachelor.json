@@ -1,0 +1,33 @@
+{
+  "id": "06-nashville-bachelor",
+  "group": "normal",
+  "what": "Nashville bachelor weekend: bars and nightlife matter",
+  "trip": {
+    "name": "Nashville bachelor party",
+    "start_date": "2027-04-16",
+    "end_date": "2027-04-18"
+  },
+  "stops": [
+    {
+      "name": "Nashville",
+      "start_date": "2027-04-16",
+      "end_date": "2027-04-18"
+    }
+  ],
+  "plans": [
+    {
+      "kind": "activity",
+      "title": "Pedal tavern on Broadway",
+      "day": "2027-04-17",
+      "part": "day"
+    }
+  ],
+  "expect": {
+    "some": [
+      "honky",
+      "broadway",
+      "live music",
+      "bar"
+    ]
+  }
+}

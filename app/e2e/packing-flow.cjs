@@ -12,7 +12,7 @@ const h = require('./helpers.cjs');
 const people = (page) => page.locator('section[aria-labelledby="people-title"]');
 
 async function openTodo(page) {
-  await page.getByRole('tab', { name: 'Actions' }).first().click();
+  await h.openActions(page);
   await page.getByTestId('packing-card').waitFor();
 }
 

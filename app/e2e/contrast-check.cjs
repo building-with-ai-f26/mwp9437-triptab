@@ -143,7 +143,7 @@ async function measure(page, screen) {
     low += await measure(p, `${label}: add a plan dialog`);
     await h.dlg(p).getByRole('button', { name: 'Close' }).click();
     if (label === 'phone') {
-      for (const t of ['Money', 'Actions', 'People']) {
+      for (const t of ['Money', 'Logistics', 'People']) {
         await p.getByRole('tab', { name: new RegExp(t) }).click();
         await p.evaluate(() => window.scrollTo(0, 0));
         low += await measure(p, `${label}: ${t} tab`);

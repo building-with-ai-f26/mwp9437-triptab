@@ -115,7 +115,7 @@ async function run(browser, label, opts, result) {
   r.dinner = (await p.locator('#day-2027-02-11 .item-card').filter({ hasText: 'Dinner reservation' }).innerText()).replace(/\s+/g, ' ');
 
   // 4. The question left ticked is on the To do list, assigned to the person who described the trip.
-  if (label === 'phone') await p.getByRole('tab', { name: 'Actions' }).click();
+  if (label === 'phone') await h.openActions(p);
   const todo = p.locator('section[aria-labelledby="actions-title"]');
   await todo.getByText(QUESTIONS[0]).waitFor();
   r.todos = (await todo.locator('li').allInnerTexts()).map((t) => t.replace(/\s+/g, ' ').trim());
@@ -128,7 +128,7 @@ async function run(browser, label, opts, result) {
   // The hand-off is read once: a reload neither reopens the review nor adds the to-dos again.
   await p.reload();
   await p.getByRole('heading', { name: 'Your Itinerary' }).waitFor();
-  if (label === 'phone') await p.getByRole('tab', { name: 'Actions' }).click();
+  if (label === 'phone') await h.openActions(p);
   await todo.getByText(QUESTIONS[0]).waitFor();
   await p.waitForTimeout(1000);
   r.reviewAfterReload = await p.locator('dialog[open]').count();

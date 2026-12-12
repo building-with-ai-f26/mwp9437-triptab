@@ -32,7 +32,7 @@ async function run(browser, label, opts, result) {
   await d.getByRole('button', { name: 'Add to trip' }).click();
   await d.waitFor({ state: 'detached' });
 
-  if (label === 'phone') await p.getByRole('tab', { name: 'Actions' }).click();
+  if (label === 'phone') await h.openActions(p);
   const todo = p.locator('section[aria-labelledby="actions-title"]');
   await todo.getByText(/Check what your card was charged for Chalet/).waitFor();
   r.todo = (await todo.getByText(/Check what your card was charged for Chalet/).innerText()).trim();
