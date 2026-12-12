@@ -139,6 +139,8 @@ Deno.serve(async (req) => {
       usage.cache_write_tokens += response.usage.cache_creation_input_tokens ?? 0;
       usage.searches += response.usage.server_tool_use?.web_search_requests ?? 0;
       let callId: string | null = null;
+      // Every client tool call needs its own answer on a retry, even a second offer_ideas.
+      const callIds: string[] = [];
       for (const block of response.content) {
         if (block.type === "web_search_tool_result" && Array.isArray(block.content)) {
           for (const r of block.content) if (r.type === "web_search_result") searchUrls.push(r.url);
@@ -146,6 +148,7 @@ Deno.serve(async (req) => {
         if (block.type === "tool_use" && block.name === EXPLORE_TOOL.name) {
           proposed = block.input;
           callId = block.id;
+          callIds.push(block.id);
         }
       }
       if (response.stop_reason === "refusal") refused = true;
@@ -166,10 +169,10 @@ Deno.serve(async (req) => {
           messages.push({ role: "assistant", content: response.content });
           messages.push({
             role: "user",
-            content: [{
-              type: "tool_result", tool_use_id: callId, is_error: true,
-              content: `Only ${kept} of the ${wanted} ideas asked for could be kept${why ? ` (${why})` : ""}. Kinds still short: ${short || "none"}. Call offer_ideas again with the full set, using the places in your search results above, each with the exact source_url of the result that names it.`,
-            }],
+            content: callIds.map((id) => ({
+              type: "tool_result" as const, tool_use_id: id, is_error: true,
+              content: `Only ${kept} of the ${wanted} ideas asked for could be kept${why ? ` (${why})` : ""}. Kinds still short: ${short || "none"}. Call offer_ideas once more with the full set, using the places in your search results above, each with the exact source_url of the result that names it.`,
+            })),
           });
           continue;
         }
@@ -190,7 +193,7 @@ Deno.serve(async (req) => {
       return fail(429, "credit_used", "TripTab's AI credit for the month is used up. Add plans by hand; it comes back when the credit resets.");
     }
     if (error instanceof Anthropic.APIError) {
-      console.error("claude api error", error.status, error.type);
+      console.error("claude api error", error.status, error.type, retried ? "on the retry" : "first call", error.message.slice(0, 200));
       return fail(502, "error", "The AI couldn't find ideas just now. Try again.");
     }
     console.error("explore error", error instanceof Error ? error.name : "unknown");

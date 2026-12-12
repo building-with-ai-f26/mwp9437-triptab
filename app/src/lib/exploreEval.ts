@@ -76,8 +76,10 @@ export function scoreExploreCase(c: ExploreCase, ideas: ExploreIdea[]): ExploreC
   if (badEvents.length) notes.push(`events without a date in the stop: ${badEvents.map((i) => i.title).join("; ")}`);
 
   const text = ideas.map((i) => `${i.title} ${i.description} ${i.why}`.toLowerCase());
-  const bad = (c.expect.forbidden ?? []).filter((w) => text.some((t) => t.includes(w.toLowerCase())));
-  const some = !c.expect.some || c.expect.some.some((w) => text.some((t) => t.includes(w.toLowerCase())));
+  // Whole words only: "ski" isn't in "skip".
+  const has = (t: string, w: string) => new RegExp(`\\b${w.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}s?\\b`).test(t);
+  const bad = (c.expect.forbidden ?? []).filter((w) => text.some((t) => has(t, w)));
+  const some = !c.expect.some || c.expect.some.some((w) => text.some((t) => has(t, w)));
   if (bad.length) notes.push(`has forbidden words: ${bad.join(", ")}`);
   if (!some) notes.push(`none of: ${c.expect.some!.join(", ")}`);
 
