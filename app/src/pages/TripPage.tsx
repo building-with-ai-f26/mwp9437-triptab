@@ -1482,6 +1482,7 @@ export default function TripPage({ sample }: { sample?: TripBundle } = {}) {
                       </h2>
                       <EveryonesTravel
                         dark={false}
+                        without="No flight or transfer yet"
                         travel={journeyOrder(travelPlans(items))}
                         travelers={travelers}
                         itemPeople={itemPeople}
@@ -1493,7 +1494,7 @@ export default function TripPage({ sample }: { sample?: TripBundle } = {}) {
                 )}
                 {logiPage === "lodging" && (
                   <>
-                    {stayPlans(items).length > 0 && <StaysCard stays={stayPlans(items)} onOpen={openPlan} />}
+                    {stayPlans(items).length > 0 && <StaysCard stays={stayPlans(items)} travelers={travelers} itemPeople={itemPeople} meId={meId} onOpen={openPlan} />}
                     {stayPlans(items).length > 0 && !weighing ? (
                       // Decided (12/12): the vote steps back; the places weighed are a tap away.
                       <Button variant="glass" size="sm" onClick={() => setWeighing(true)} data-testid="weigh-another">

@@ -772,9 +772,12 @@ export function EveryonesTravel({
   meId,
   onOpen,
   dark = true,
+  without: withoutLabel = "No travel or lodging yet",
 }: {
   /** False on a light card (the Logistics Transit page, 12/12); the dialog is dark. */
   dark?: boolean;
+  /** The line naming who has none (the Transit page shows flights and transfers only). */
+  without?: string;
   travel: Item[];
   travelers: Traveler[];
   itemPeople: ItemPerson[];
@@ -882,7 +885,7 @@ export function EveryonesTravel({
           </ul>
           {without.length > 0 && (
             <p className={`text-sm ${tone.sub}`} data-testid="everyone-without">
-              No travel or lodging yet: {without.map(name).join(", ")}
+              {withoutLabel}: {without.map(name).join(", ")}
             </p>
           )}
         </>
