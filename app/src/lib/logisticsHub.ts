@@ -295,5 +295,6 @@ export function actionsSummary(actions: { assignee: string | null; done: boolean
   const mine = meId ? open.filter((a) => a.assignee === meId).length : 0;
   if (mine > 0) return { state: "you", line: `${mine} to-do${mine === 1 ? " is" : "s are"} yours`, detail: open.length > mine ? `${open.length} open in all · tips and packing` : "Tips and packing list too" };
   if (open.length > 0) return { state: "open", line: `${open.length} to-do${open.length === 1 ? "" : "s"} open`, detail: "Tips and packing list too" };
-  return { state: "set", line: actions.length ? "All to-dos done" : "No to-dos yet", detail: "Tips and packing list" };
+  if (actions.length === 0) return { state: "open", line: "No to-dos yet", detail: "Tips and packing list too" };
+  return { state: "set", line: "All to-dos done", detail: "Tips and packing list too" };
 }

@@ -11,7 +11,7 @@
 import Anthropic from "npm:@anthropic-ai/sdk@^1.9.0";
 import { createClient } from "npm:@supabase/supabase-js@2";
 import {
-  capDecision, checkIdeas, costUsd, EFFORT, EXPLORE_SYSTEM_PROMPT, EXPLORE_TOOL, explorePrompt, kindsFor, MAX_STOPS, MAX_TOKENS, MODEL,
+  capDecision, checkIdeas, costUsd, countFor, EFFORT, EXPLORE_SYSTEM_PROMPT, EXPLORE_TOOL, explorePrompt, kindsFor, MAX_STOPS, MAX_TOKENS, MODEL,
   nyDayStart, readCap, SEARCHES_ALL, SEARCHES_ONE, tastesLine, TIMEOUT_MS, WORST_CASE_CALL_USD, type TasteCounts, type Usage,
 } from "./rules.ts";
 
@@ -112,6 +112,10 @@ Deno.serve(async (req) => {
   let proposed: unknown = undefined;
   let refused = false;
   let retried = false;
+  const taken = [...plans.map((p) => p.title), ...shown];
+  const wanted = countFor(kinds) * kinds.length;
+  // The fullest answer so far, by how many ideas pass the checks.
+  let best: { raw: unknown; kept: number } | null = null;
 
   try {
     for (let turn = 0; turn < 4; turn++) {
@@ -145,18 +149,30 @@ Deno.serve(async (req) => {
         }
       }
       if (response.stop_reason === "refusal") refused = true;
-      // At low effort the model sometimes hands back an empty list after searching (the 12/12 eval:
-      // 4 of 10). Once, it's told so and asked again with what it found: no new searches, a few cents.
-      const empty = callId !== null && !(Array.isArray((proposed as { ideas?: unknown[] }).ideas) && (proposed as { ideas: unknown[] }).ideas.length > 0);
-      if (empty && !retried && searchUrls.length > 0) {
-        retried = true;
-        proposed = undefined;
-        messages.push({ role: "assistant", content: response.content });
-        messages.push({
-          role: "user",
-          content: [{ type: "tool_result", tool_use_id: callId!, is_error: true, content: "The ideas list was empty. Call offer_ideas again with the ideas you found in your searches above: the kinds and counts asked for, each with its source_url." }],
-        });
-        continue;
+      // At low effort the model sometimes hands back an empty or thin list after searching (the 12/12
+      // eval: 4 of 10 empty, then 1 of 10 with one idea). Once, it's told what was kept and why, and
+      // asked again with what it already found: no new searches needed, about half a cent.
+      if (callId !== null) {
+        const check = checkIdeas(proposed, searchUrls, taken, kinds, stop);
+        const kept = check?.ideas.length ?? 0;
+        if (!best || kept > best.kept) best = { raw: proposed, kept };
+        if (kept * 2 < wanted && !retried && searchUrls.length > 0) {
+          retried = true;
+          proposed = undefined;
+          const have = new Map<string, number>();
+          for (const i of check?.ideas ?? []) have.set(i.category, (have.get(i.category) ?? 0) + 1);
+          const short = kinds.filter((k) => (have.get(k) ?? 0) < countFor(kinds)).join(", ");
+          const why = Object.entries(check?.reasons ?? {}).map(([r, n]) => `${n} ${r === "source" ? "had a source_url that wasn't one of your search results" : r === "repeat" ? "repeated a plan or an idea already shown" : r === "event_date" ? "were events without a date inside the stop" : `failed (${r})`}`).join("; ");
+          messages.push({ role: "assistant", content: response.content });
+          messages.push({
+            role: "user",
+            content: [{
+              type: "tool_result", tool_use_id: callId, is_error: true,
+              content: `Only ${kept} of the ${wanted} ideas asked for could be kept${why ? ` (${why})` : ""}. Kinds still short: ${short || "none"}. Call offer_ideas again with the full set, using the places in your search results above, each with the exact source_url of the result that names it.`,
+            }],
+          });
+          continue;
+        }
       }
       if (response.stop_reason !== "pause_turn" || proposed !== undefined) break;
       messages.push({ role: "assistant", content: response.content });
@@ -186,7 +202,7 @@ Deno.serve(async (req) => {
     await log("refused", usage, ms, null);
     return fail(422, "refused", "The AI declined that. Add plans by hand.");
   }
-  const taken = [...plans.map((p) => p.title), ...shown];
+  if (best && (proposed === undefined || (checkIdeas(proposed, searchUrls, taken, kinds, stop)?.ideas.length ?? 0) < best.kept)) proposed = best.raw;
   const checked = proposed === undefined ? null : checkIdeas(proposed, searchUrls, taken, kinds, stop);
   if (!checked || checked.ideas.length === 0) {
     await log(proposed === undefined ? "no_plans" : checked ? "no_plans" : "invalid_output", usage, ms, 0);
