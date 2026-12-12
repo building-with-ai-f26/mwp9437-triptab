@@ -172,7 +172,9 @@ Deno.serve(async (req) => {
   const checked = proposed === undefined ? null : checkIdeas(proposed, searchUrls, taken, kinds, stop);
   if (!checked || checked.ideas.length === 0) {
     await log(proposed === undefined ? "no_plans" : checked ? "no_plans" : "invalid_output", usage, ms, 0);
-    return fail(422, "no_ideas", checked?.note ?? "The AI couldn't find ideas for that just now. Try again.");
+    // A test run says why, so the eval can tell a thin search from ideas that failed the checks.
+    const debug = testRun ? { proposed: proposed !== undefined, raw: Array.isArray((proposed as { ideas?: unknown[] } | undefined)?.ideas) ? (proposed as { ideas: unknown[] }).ideas.length : null, reasons: checked?.reasons ?? null, searched: searchUrls.length } : undefined;
+    return json({ code: "no_ideas", error: "The AI couldn't find ideas for that just now. Try again.", debug, cost_usd: costUsd(usage) }, 422);
   }
   const { data: saved, error: saveError } = await admin
     .from("trip_ideas")
@@ -189,6 +191,7 @@ Deno.serve(async (req) => {
     kinds,
     note: checked.note,
     dropped: checked.dropped,
+    reasons: checked.reasons,
     tastes_used: Boolean(tastes),
     call_id: row?.id ?? null,
     usage: { ...usage, cost_usd: costUsd(usage), latency_ms: ms, model: MODEL, effort: EFFORT },

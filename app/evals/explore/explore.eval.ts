@@ -65,10 +65,10 @@ it(`Explore eval: ${cases.length} cases`, async () => {
       }
       const r = await call({ trip_id: tripId, stop: c.stop ?? c.stops[0].name, category: c.category ?? null, test_run: true });
       const reply = r.status === 200 ? (r.body as unknown as Reply) : null;
-      cost += reply?.usage.cost_usd ?? 0;
+      cost += reply?.usage.cost_usd ?? Number(r.body.cost_usd ?? 0);
       const score = reply
         ? scoreExploreCase(c, reply.ideas)
-        : { id: c.id, pass: Object.fromEntries(EXPLORE_RULES.map((k) => [k, false])) as ExploreCaseScore["pass"], notes: [`HTTP ${r.status}: ${String(r.body.error ?? "")}`] };
+        : { id: c.id, pass: Object.fromEntries(EXPLORE_RULES.map((k) => [k, false])) as ExploreCaseScore["pass"], notes: [`HTTP ${r.status}: ${String(r.body.error ?? "")}${r.body.debug ? ` ${JSON.stringify(r.body.debug)}` : ""}`] };
       rows.push({ c, score, reply, status: r.status });
     } finally {
       await owner.from("trips").delete().eq("id", tripId);

@@ -120,6 +120,19 @@ Finish by calling offer_ideas exactly once.`;
 const text = (v: unknown, max: number): string | null => (typeof v === "string" && v.trim() ? v.trim().replace(/\s+/g, " ").slice(0, max) : null);
 export const normName = (s: string) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]+/g, " ").trim();
 
+/** A search result's address for matching: host and path, without "www.", a trailing slash, the query or the hash. */
+export function urlKey(u: string): string {
+  try {
+    const x = new URL(u.trim());
+    return `${x.hostname.replace(/^www\./, "").toLowerCase()}${x.pathname.replace(/\/+$/, "")}`;
+  } catch {
+    return u.trim();
+  }
+}
+
+/** Why ideas were dropped, counted, for the cost log's test runs. */
+export type DropReason = "kind" | "fields" | "source" | "repeat" | "full" | "event_date" | "too_many";
+
 /** The kinds to ask for: one when the app asks for more of it, else all six, less stay when the stop has one. */
 export function kindsFor(category: unknown, hasStay: boolean): Category[] {
   if (typeof category === "string" && (CATEGORIES as readonly string[]).includes(category)) return [category as Category];
@@ -140,9 +153,13 @@ export function checkIdeas(
   taken: string[],
   kinds: Category[],
   stop: { start_date: string; end_date: string },
-): { ideas: Idea[]; note: string | null; dropped: number } | null {
+): { ideas: Idea[]; note: string | null; dropped: number; reasons: Partial<Record<DropReason, number>> } | null {
   if (!raw || typeof raw !== "object" || !Array.isArray((raw as { ideas?: unknown }).ideas)) return null;
-  const urls = new Set(searchUrls);
+  const urls = new Map(searchUrls.map((u) => [urlKey(u), u]));
+  const reasons: Partial<Record<DropReason, number>> = {};
+  const drop = (r: DropReason) => {
+    reasons[r] = (reasons[r] ?? 0) + 1;
+  };
   const seen = taken.map(normName).filter((t) => t.length > 2);
   const per = countFor(kinds);
   const counts = new Map<Category, number>();
@@ -158,8 +175,12 @@ export function checkIdeas(
     const day = typeof o?.best_day === "string" && /^\d{4}-\d{2}-\d{2}$/.test(o.best_day) ? o.best_day : null;
     const dayOk = day !== null && day >= stop.start_date && day <= stop.end_date;
     const full = category ? (counts.get(category) ?? 0) >= per : true;
-    if (!category || !title || !part || !source || !urls.has(source) || repeat || full || (category === "events" && !dayOk) || out.length >= MAX_IDEAS_PER_CALL) {
+    const found = source ? urls.get(urlKey(source)) : undefined;
+    const why: DropReason | null = !category ? "kind" : !title || !part || !source ? "fields" : !found ? "source" : repeat ? "repeat" : full ? "full"
+      : category === "events" && !dayOk ? "event_date" : out.length >= MAX_IDEAS_PER_CALL ? "too_many" : null;
+    if (why || !category || !title || !part || !found) {
       dropped++;
+      drop(why ?? "fields");
       continue;
     }
     seen.push(name);
@@ -176,10 +197,10 @@ export function checkIdeas(
       best_time: time,
       needs_reservation: o.needs_reservation === true,
       location: text(o.location, 200),
-      source_url: source,
+      source_url: found,
     });
   }
-  return { ideas: out, note: text((raw as { note?: unknown }).note, 300), dropped };
+  return { ideas: out, note: text((raw as { note?: unknown }).note, 300), dropped, reasons };
 }
 
 /** The user message: the trip, the stop, what's on it, what's been shown, what to find. */
