@@ -129,7 +129,7 @@ export default function TripMap({ items, stops, options = [], people = 1, nights
       if (p.kind === "idea") {
         // Suggested, not planned: a white pin with a dotted ring in the kind's color (DESIGN.md's dotted Suggested).
         label = "";
-        el.style.cssText = `background:#fff;border:2.5px dotted ${IDEA_COLOR[p.idea?.category ?? ""] ?? "#1c1917"};border-radius:999px;width:22px;height:22px;box-shadow:0 2px 6px rgba(0,0,0,.3);cursor:pointer;display:grid;place-items:center`;
+        el.style.cssText = `background:#fff;border:2.5px dotted ${IDEA_COLOR[p.idea?.category ?? ""] ?? "#1c1917"};border-radius:999px;width:22px;height:22px;padding:0;box-sizing:border-box;box-shadow:0 2px 6px rgba(0,0,0,.3);cursor:pointer;display:grid;place-items:center`;
         const dot = document.createElement("span");
         dot.style.cssText = `width:9px;height:9px;border-radius:999px;background:${IDEA_COLOR[p.idea?.category ?? ""] ?? "#1c1917"}`;
         el.appendChild(dot);

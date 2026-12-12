@@ -30,7 +30,7 @@ const chaletState = async () => {
   const [item, people, bill, schedule, place] = await Promise.all([
     owner.from("items").select("id, title, day, end_day, status, pay_mode, created_by").eq("id", chalet).maybeSingle(),
     owner.from("item_people").select("traveler_id, going").eq("item_id", chalet).order("traveler_id"),
-    owner.from("expenses").select("id, total_cents, paid_by, expense_shares(traveler_id, amount_cents)").eq("item_id", chalet),
+    owner.from("expenses").select("id, total_cents, paid_by, expense_shares(traveler_id, amount_cents)").eq("item_id", chalet).order("traveler_id", { referencedTable: "expense_shares" }),
     owner.from("plan_payments").select("id, position, amount_cents, currency, foreign_cents, paid").eq("item_id", chalet).order("position"),
     owner.from("lodging_options").select("booked_item").eq("trip_id", tripId).maybeSingle(),
   ]);
