@@ -1,10 +1,14 @@
-import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
-import { BedDouble, CalendarRange, ImageUp, Map as MapIcon, Sparkles, Check, ExternalLink, MessageCircle, Pencil, Plus, ThumbsDown, ThumbsUp, Trash2, Undo2, X } from "lucide-react";
+import { useEffect, useMemo, useRef, useState, type FormEvent, type HTMLAttributes, type ReactNode } from "react";
+import { BedDouble, CalendarRange, ChevronLeft, ChevronRight, Plane, ImageUp, Map as MapIcon, Sparkles, Check, ExternalLink, MessageCircle, Pencil, Plus, ThumbsDown, ThumbsUp, Trash2, Undo2, X } from "lucide-react";
 import { Button, Segmented } from "../ui";
-import { addDays, dateRange, dollars, longDay, nightsBetween, type Stop, type Traveler, type Trip } from "../../lib/model";
+import { dateRange, dollars, longDay, nightsBetween, STATUS_LABEL, type Item, type Stop, type Traveler, type Trip } from "../../lib/model";
 import {
-  bestStretches, cleanLodging, dayCounts, fromShareText, perPersonCents, pollProblem, rankOptions, searchLinks, siteOf, tally, windowDays,
-  type DatePoll, type LodgingInput, type LodgingOption, type LogisticsBundle, type PriceBasis, type Stretch, type Vote,
+  MAX_MONTHS, type RowState, type RowSummary, daySpan, monthEnd, monthOf, monthsFrom, monthsOf, monthsProblem, pollOpen, shortDay, shortRange, stretchNights, stretchTiers, toRuns, windowForMonths,
+} from "../../lib/logisticsHub";
+import { specialDays } from "../../lib/specialDays";
+import {
+  cleanLodging, dayCounts, fromShareText, perPersonCents, pollProblem, rankOptions, searchLinks, siteOf, tally, windowDays,
+  type Availability, type DatePoll, type LodgingInput, type LodgingOption, type LogisticsBundle, type PriceBasis, type Vote,
   type ListingDetails, type ListingShot, shrinkShot,
 } from "../../lib/logistics";
 
@@ -46,13 +50,16 @@ function Alert({ children }: { children: string | null }) {
 // When can everyone go?
 
 /**
- * Availability (Mike's ask, 12/7). An Owner asks once: the window of days that could work and how
- * many nights. Each person taps the days they can go; the calendar shades each day by how many
- * people are free, and the best stretches of the trip's length sit on top, with who can't make them.
- * An Owner can move the trip to one (the plans already on it have to fit, as in Stops and dates).
+ * Dates (Mike's asks, 12/7 and 12/12). Once the trip's dates are settled, this shows them, not a
+ * poll. When an Owner isn't sure yet, they offer whole months; everyone taps or drags across every
+ * day they're free on a month calendar (as many days and blocks as they like, saved as they go), and
+ * the group's results list each stretch long enough by how many can go, with a heat calendar and
+ * each person's days. An Owner uses a stretch, or any first and last day they tap, and that locks in
+ * the dates: the trip moves there and the poll closes, its answers kept.
  */
 export function DatesCard({
   trip,
+  stops,
   bundle,
   travelers,
   meId,
@@ -61,8 +68,11 @@ export function DatesCard({
   onClear,
   onDays,
   onUse,
+  onReopen,
+  onStops,
 }: {
   trip: Trip;
+  stops: Stop[];
   bundle: LogisticsBundle;
   travelers: Traveler[];
   meId: string | null;
@@ -70,30 +80,34 @@ export function DatesCard({
   onAsk: (from: string, to: string, nights: number) => Promise<void>;
   onClear: () => Promise<void>;
   onDays: (days: string[]) => Promise<void>;
-  onUse: (s: Stretch) => Promise<void>;
+  /** Move the trip to these days and lock them in. */
+  onUse: (s: { start: string; end: string }) => Promise<void>;
+  onReopen: () => Promise<void>;
+  /** Owners: the trip's stops and dates by hand. */
+  onStops?: () => void;
 }) {
   const poll = bundle.poll;
   const [asking, setAsking] = useState(false);
+  const open = pollOpen(poll);
   return (
     <section className="glass-card-solid rounded-2xl p-4" aria-labelledby="dates-title" data-testid="dates-card">
       <h2 id="dates-title" className="flex items-center gap-2 font-display text-lg font-bold">
-        <CalendarRange className="size-4 text-primary" /> When can everyone go?
+        <CalendarRange className="size-4 text-primary" /> {open || asking ? "When can everyone go?" : "The trip's dates"}
       </h2>
-      {!poll || asking ? (
-        canEdit ? (
-          <AskForm trip={trip} poll={poll} onCancel={poll ? () => setAsking(false) : undefined} onAsk={async (f, t, n) => {
-            await onAsk(f, t, n);
-            setAsking(false);
-          }} />
-        ) : (
-          <p className="mt-1 text-sm text-muted-foreground">
-            Once an owner picks a few weeks that could work, you'll mark the days you can go here, and everyone sees which dates suit the most people.
-          </p>
-        )
-      ) : (
-        <PollView
+      {asking && canEdit ? (
+        <AskForm
           trip={trip}
           poll={poll}
+          onCancel={() => setAsking(false)}
+          onAsk={async (f, t, n) => {
+            await onAsk(f, t, n);
+            setAsking(false);
+          }}
+        />
+      ) : open ? (
+        <PollView
+          trip={trip}
+          poll={poll as DatePoll}
           bundle={bundle}
           travelers={travelers}
           meId={meId}
@@ -103,11 +117,112 @@ export function DatesCard({
           onChange={() => setAsking(true)}
           onClear={onClear}
         />
+      ) : (
+        <DecidedDates
+          trip={trip}
+          stops={stops}
+          poll={poll}
+          bundle={bundle}
+          travelers={travelers}
+          meId={meId}
+          canEdit={canEdit}
+          onAsk={() => setAsking(true)}
+          onReopen={onReopen}
+          onStops={onStops}
+        />
       )}
     </section>
   );
 }
 
+/** The settled dates: the range, the nights, the stops; how the group picked them, if it did. */
+function DecidedDates({
+  trip,
+  stops,
+  poll,
+  bundle,
+  travelers,
+  meId,
+  canEdit,
+  onAsk,
+  onReopen,
+  onStops,
+}: {
+  trip: Trip;
+  stops: Stop[];
+  poll: DatePoll | null;
+  bundle: LogisticsBundle;
+  travelers: Traveler[];
+  meId: string | null;
+  canEdit: boolean;
+  onAsk: () => void;
+  onReopen: () => Promise<void>;
+  onStops?: () => void;
+}) {
+  const nights = nightsBetween(trip.start_date, trip.end_date);
+  const [answersOpen, setAnswersOpen] = useState(false);
+  const { error, busy, run } = useRun();
+  const people = travelers.map((t) => t.id);
+  const answered = bundle.answers.filter((a) => people.includes(a.traveler_id));
+  const tripDays = windowDays({ from_day: trip.start_date, to_day: trip.end_date });
+  const can = answered.filter((a) => tripDays.every((d) => a.days.includes(d))).map((a) => a.traveler_id);
+  return (
+    <div className="mt-2" data-testid="dates-decided">
+      <p className="inline-flex items-center gap-1 rounded-full bg-green-100 px-2.5 py-0.5 text-xs font-semibold text-green-900">
+        <Check className="size-3.5" /> Set
+      </p>
+      <p className="mt-1 font-display text-2xl font-bold">{dateRange(trip.start_date, trip.end_date)}</p>
+      <p className="text-sm">
+        {longDay(trip.start_date)} to {longDay(trip.end_date)} · {nights} night{nights === 1 ? "" : "s"}
+      </p>
+      {stops.length > 1 && (
+        <ul className="mt-2 space-y-0.5 text-sm">
+          {stops.map((s) => (
+            <li key={s.id}>
+              <b>{s.name}</b> <span className="text-muted-foreground">· {shortRange(s.start_date, s.end_date)}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+      {poll && answered.length > 0 && (
+        <p className="mt-2 text-sm text-muted-foreground">
+          Picked with the group: {can.length} of {answered.length} who answered can make every day
+          {can.length < answered.length ? ` (not ${names(answered.map((a) => a.traveler_id).filter((id) => !can.includes(id)), travelers, meId)})` : ""}.
+        </p>
+      )}
+      {poll && answersOpen && (
+        <div className="mt-2">
+          <GroupResults poll={poll} answers={bundle.answers} travelers={travelers} meId={meId} trip={trip} canEdit={false} />
+        </div>
+      )}
+      <div className="mt-3 flex flex-wrap gap-2">
+        {poll && (
+          <Button size="sm" variant="glass" aria-expanded={answersOpen} onClick={() => setAnswersOpen((v) => !v)}>
+            {answersOpen ? "Hide everyone's days" : "See everyone's days"}
+          </Button>
+        )}
+        {canEdit && onStops && (
+          <Button size="sm" variant="glass" onClick={onStops}>
+            <Pencil /> Change the dates
+          </Button>
+        )}
+        {canEdit &&
+          (poll ? (
+            <Button size="sm" variant="ghost" disabled={busy} onClick={() => run(onReopen)}>
+              <Undo2 /> Ask the group again
+            </Button>
+          ) : (
+            <Button size="sm" variant="ghost" onClick={onAsk}>
+              <CalendarRange /> Not set yet? Ask the group
+            </Button>
+          ))}
+      </div>
+      <Alert>{error}</Alert>
+    </div>
+  );
+}
+
+/** An Owner offers the months that could work (whole months, next to each other) and the shortest trip. */
 function AskForm({
   trip,
   poll,
@@ -119,44 +234,61 @@ function AskForm({
   onAsk: (from: string, to: string, nights: number) => Promise<void>;
   onCancel?: () => void;
 }) {
-  const [from, setFrom] = useState(poll?.from_day ?? addDays(trip.start_date, -14));
-  const [to, setTo] = useState(poll?.to_day ?? addDays(trip.end_date, 14));
-  const [nights, setNights] = useState(String(poll?.nights ?? Math.max(1, nightsBetween(trip.start_date, trip.end_date))));
+  const thisMonth = monthOf(todayIso());
+  const choices = monthsFrom(thisMonth < monthOf(trip.start_date) ? thisMonth : monthOf(trip.start_date), 15);
+  const [months, setMonths] = useState<string[]>(() =>
+    poll ? monthsOf(poll).filter((m) => choices.includes(m)) : monthsOf({ from_day: trip.start_date, to_day: trip.end_date }),
+  );
+  const [nights, setNights] = useState(String(poll?.nights ?? Math.max(1, Math.min(30, nightsBetween(trip.start_date, trip.end_date)))));
   const { error, busy, run, setError } = useRun();
+  const toggle = (m: string) => {
+    setError(null);
+    if (months.includes(m)) {
+      // Taking one off the end keeps the rest together; from the middle, start again from it.
+      const sorted = [...months].sort();
+      setMonths(m === sorted[0] || m === sorted[sorted.length - 1] ? sorted.filter((x) => x !== m) : [m]);
+      return;
+    }
+    const next = [...months, m].sort();
+    // Fill the gap, so a tap on March after January offers February too.
+    const filled = next.length ? monthsFrom(next[0], choices.indexOf(next[next.length - 1]) - choices.indexOf(next[0]) + 1) : [m];
+    setMonths(filled.length > MAX_MONTHS ? [m] : filled);
+  };
   const submit = (e: FormEvent) => {
     e.preventDefault();
     const n = Number(nights);
-    const problem = pollProblem(from, to, n);
+    const problem = monthsProblem(months);
     if (problem) return setError(problem);
+    const { from, to } = windowForMonths(months);
+    const p = pollProblem(from, to, n);
+    if (p) return setError(p);
     run(() => onAsk(from, to, n));
   };
   return (
     <form onSubmit={submit} className="mt-1 space-y-3" data-testid="ask-dates">
       <p className="text-sm text-muted-foreground">
-        Pick the weeks that could work and how long the trip is. Everyone marks the days they can go, and the best dates rise to the top.
+        Pick the months that could work. Everyone taps every day they're free on a calendar of those months, and the stretches that suit the most people rise to the top.
       </p>
-      <div className="grid grid-cols-2 gap-2">
-        <label className="block text-xs font-semibold">
-          First day that could work
-          <input type="date" className="field mt-1 w-full" value={from} onChange={(e) => setFrom(e.target.value)} />
-        </label>
-        <label className="block text-xs font-semibold">
-          Last day
-          <input type="date" className="field mt-1 w-full" value={to} min={from} onChange={(e) => setTo(e.target.value)} />
-        </label>
-      </div>
-      <label className="flex items-center gap-2 text-xs font-semibold">
-        Nights
-        <input
-          type="number"
-          inputMode="numeric"
-          min={1}
-          max={30}
-          className="field !w-20"
-          value={nights}
-          onChange={(e) => setNights(e.target.value)}
-        />
-        <span className="font-normal text-muted-foreground">the trip's length</span>
+      <fieldset>
+        <legend className="text-xs font-semibold">Months that could work</legend>
+        <div className="mt-1 grid grid-cols-3 gap-1.5 sm:grid-cols-5">
+          {choices.map((m) => (
+            <button
+              key={m}
+              type="button"
+              aria-pressed={months.includes(m)}
+              onClick={() => toggle(m)}
+              className={`h-10 rounded-xl text-sm font-semibold transition-colors ${months.includes(m) ? "bg-primary text-primary-foreground" : "bg-white/60 hover:bg-white"}`}
+            >
+              {MONTHS[Number(m.slice(5)) - 1].slice(0, 3)} {m.slice(2, 4) !== thisMonth.slice(2, 4) ? `’${m.slice(2, 4)}` : ""}
+            </button>
+          ))}
+        </div>
+      </fieldset>
+      <label className="flex flex-wrap items-center gap-2 text-xs font-semibold">
+        Shortest trip
+        <input type="number" inputMode="numeric" min={1} max={30} className="field !w-20" value={nights} onChange={(e) => setNights(e.target.value)} />
+        <span className="font-normal text-muted-foreground">nights: stretches shorter than this aren't listed</span>
       </label>
       <div className="flex flex-wrap gap-2">
         <Button type="submit" disabled={busy}>
@@ -183,6 +315,42 @@ function heat(free: number, people: number): string {
   return "bg-[#d5e5dd] text-foreground";
 }
 
+const todayIso = () => new Date().toLocaleDateString("en-CA");
+
+/** One month as a calendar grid; each day is drawn by `cell`. */
+function MonthGrid({ month, cell, gridProps }: { month: string; cell: (day: string) => ReactNode; gridProps?: HTMLAttributes<HTMLDivElement> }) {
+  const days = windowDays({ from_day: `${month}-01`, to_day: monthEnd(month) });
+  const lead = new Date(`${days[0]}T00:00:00Z`).getUTCDay();
+  const label = `${MONTHS[Number(month.slice(5)) - 1]} ${month.slice(0, 4)}`;
+  return (
+    <div>
+      <h3 className="mb-1 text-sm font-bold">{label}</h3>
+      <div className="grid grid-cols-7 gap-1 text-center" role="group" aria-label={label} {...gridProps}>
+        {WEEKDAYS.map((w, i) => (
+          <span key={i} aria-hidden className="text-[11px] font-semibold text-muted-foreground">
+            {w}
+          </span>
+        ))}
+        {Array.from({ length: lead }, (_, i) => (
+          <span key={`b${i}`} aria-hidden />
+        ))}
+        {days.map((d) => cell(d))}
+      </div>
+    </div>
+  );
+}
+
+/** The special days in the window, under a calendar. */
+function SpecialDays({ poll }: { poll: Pick<DatePoll, "from_day" | "to_day"> }) {
+  const special = [...specialDays(poll.from_day, poll.to_day)];
+  if (!special.length) return null;
+  return (
+    <p className="mt-2 text-xs text-muted-foreground" data-testid="special-days">
+      <span className="mr-1 inline-block size-1.5 rounded-full bg-gold-dark align-middle" aria-hidden /> {special.map(([d, l]) => `${shortDay(d)} ${l.join(", ")}`).join(" · ")}
+    </p>
+  );
+}
+
 function PollView({
   trip,
   poll,
@@ -202,7 +370,7 @@ function PollView({
   meId: string | null;
   canEdit: boolean;
   onDays: (days: string[]) => Promise<void>;
-  onUse: (s: Stretch) => Promise<void>;
+  onUse: (s: { start: string; end: string }) => Promise<void>;
   onChange: () => void;
   onClear: () => Promise<void>;
 }) {
@@ -210,9 +378,8 @@ function PollView({
   const mine = bundle.answers.find((a) => a.traveler_id === meId);
   // Your taps show at once; they're saved a moment after the last one.
   const [draft, setDraft] = useState<Set<string> | null>(null);
-  const myDays = draft ?? new Set(mine?.days ?? []);
-  const [mode, setMode] = useState<"mark" | "see">(meId && !mine ? "mark" : "see");
-  const [picked, setPicked] = useState<string | null>(null);
+  const myDays = useMemo(() => draft ?? new Set(mine?.days ?? []), [draft, mine]);
+  const [view, setView] = useState<"mine" | "group">(meId && !mine ? "mine" : "group");
   const [saved, setSaved] = useState<"saving" | "saved" | null>(null);
   const { error, busy, run } = useRun();
   const timer = useRef<number | undefined>(undefined);
@@ -224,19 +391,12 @@ function PollView({
       ...bundle.answers.filter((a) => a.traveler_id !== meId),
       ...(meId && (draft || mine) ? [{ traveler_id: meId, trip_id: trip.id, days: [...myDays], updated_at: "" }] : []),
     ],
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [bundle.answers, meId, draft, mine, trip.id],
+    [bundle.answers, meId, draft, mine, trip.id, myDays],
   );
-  const counts = useMemo(() => dayCounts(poll, answers, people), [poll, answers, people]);
-  const best = useMemo(() => bestStretches(poll, answers, people), [poll, answers, people]);
   const answered = new Set(answers.filter((a) => people.includes(a.traveler_id)).map((a) => a.traveler_id));
   const waiting = travelers.filter((t) => !answered.has(t.id));
 
-  const toggle = (day: string) => {
-    if (mode === "see" || !meId) return setPicked(picked === day ? null : day);
-    const next = new Set(myDays);
-    if (next.has(day)) next.delete(day);
-    else next.add(day);
+  const save = (next: Set<string>) => {
     setDraft(next);
     setSaved("saving");
     window.clearTimeout(timer.current);
@@ -248,183 +408,362 @@ function PollView({
     }, 700);
   };
 
-  // The window, a month at a time, each starting on its first day's weekday.
-  const days = windowDays(poll);
-  const months: { key: string; label: string; days: string[] }[] = [];
-  for (const d of days) {
-    const key = d.slice(0, 7);
-    let m = months[months.length - 1];
-    if (!m || m.key !== key) {
-      m = { key, label: `${MONTHS[Number(d.slice(5, 7)) - 1]} ${d.slice(0, 4)}`, days: [] };
-      months.push(m);
-    }
-    m.days.push(d);
-  }
-  const isTrip = (s: Stretch) => s.start === trip.start_date && s.end === trip.end_date;
-
   return (
     <div className="mt-1">
       <p className="text-xs text-muted-foreground">
-        {dateRange(poll.from_day, poll.to_day)} · {poll.nights} night{poll.nights === 1 ? "" : "s"} · {answered.size} of {travelers.length} answered
+        {monthsOf(poll)
+          .map((m) => MONTHS[Number(m.slice(5)) - 1])
+          .join(", ")}{" "}
+        {poll.to_day.slice(0, 4)} · at least {poll.nights} night{poll.nights === 1 ? "" : "s"} · {answered.size} of {travelers.length} answered
         {waiting.length > 0 && waiting.length <= 6 ? `, waiting on ${names(waiting.map((t) => t.id), travelers, meId)}` : ""}
       </p>
 
-      {best.length > 0 ? (
-        <ol className="mt-3 space-y-2" data-testid="best-stretches">
-          {best.map((s, i) => (
-            <li key={s.start} className={`rounded-xl p-3 ${i === 0 ? "bg-gold-light" : "bg-white/50"}`}>
-              <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-3">
-                <div className="min-w-0 flex-1">
-                  <p className="text-xs font-semibold text-gold-dark">{i === 0 ? `Best ${poll.nights} nights` : "Also works"}</p>
-                  <p className="font-display text-base font-bold">
-                    {longDay(s.start)} to {longDay(s.end)}
-                  </p>
-                  <p className="text-xs">
-                    {s.cant.length === 0
-                      ? `All ${s.can.length} who answered can go`
-                      : `${s.can.length} of ${s.can.length + s.cant.length} can go · not ${names(s.cant, travelers, meId)}`}
-                  </p>
-                </div>
-                {isTrip(s) ? (
-                  <span className="inline-flex items-center gap-1 self-start rounded-full bg-white/70 px-2.5 py-1 text-xs font-semibold text-green-800 sm:self-auto">
-                    <Check className="size-3.5" /> The trip's dates
-                  </span>
-                ) : (
-                  canEdit && (
-                    <Button
-                      size="sm"
-                      variant={i === 0 ? "primary" : "glass"}
-                      disabled={busy}
-                      onClick={() => {
-                        if (window.confirm(`Move the trip to ${dateRange(s.start, s.end)}? Its stops shift with it.`)) run(() => onUse(s));
-                      }}
-                    >
-                      Use these dates
-                    </Button>
-                  )
-                )}
-              </div>
-            </li>
-          ))}
-        </ol>
-      ) : (
-        <p className="mt-3 rounded-xl bg-white/50 p-3 text-sm">
-          {answered.size === 0 ? "No answers yet. Tap the days you can go to be the first." : `No ${poll.nights}-night stretch works for anyone yet.`}
-        </p>
-      )}
-
-      <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
         {meId ? (
           <Segmented
             dark={false}
-            label="Calendar"
-            value={mode}
-            onChange={(v) => {
-              setMode(v);
-              setPicked(null);
-            }}
+            label="Dates"
+            value={view}
+            onChange={setView}
             options={[
-              { value: "mark", label: "Mark my days" },
-              { value: "see", label: "See who's free" },
+              { value: "mine", label: "My availability" },
+              { value: "group", label: "Group results" },
             ]}
           />
         ) : (
           <span />
         )}
-        {saved && (
+        {saved && view === "mine" && (
           <span className="text-xs text-muted-foreground" aria-live="polite">
             {saved === "saving" ? "Saving…" : "Saved"}
           </span>
         )}
       </div>
-      <p className="mt-2 text-xs text-muted-foreground">
-        {mode === "mark" && meId
-          ? "Tap every day you can go. Darker green means more people are free; your days have a dark ring."
-          : "Darker green means more people are free. Tap a day to see who."}
-      </p>
 
-      {months.map((m) => {
-        const lead = new Date(`${m.days[0]}T00:00:00Z`).getUTCDay();
-        return (
-          <div key={m.key} className="mt-3">
-            <h3 className="mb-1 text-sm font-bold">{m.label}</h3>
-            <div className="grid grid-cols-7 gap-1 text-center" role="group" aria-label={m.label}>
-              {WEEKDAYS.map((w, i) => (
-                <span key={i} aria-hidden className="text-[11px] font-semibold text-muted-foreground">
-                  {w}
-                </span>
-              ))}
-              {Array.from({ length: lead }, (_, i) => (
-                <span key={`b${i}`} aria-hidden />
-              ))}
-              {m.days.map((d) => {
-                const free = counts.get(d)?.length ?? 0;
-                const me = myDays.has(d);
-                return (
-                  <button
-                    key={d}
-                    type="button"
-                    onClick={() => toggle(d)}
-                    aria-pressed={mode === "mark" && meId ? me : picked === d}
-                    aria-label={`${longDay(d)}: ${free} of ${travelers.length} free${me ? ", you're free" : ""}`}
-                    data-day={d}
-                    className={`relative flex h-11 flex-col items-center justify-center rounded-lg text-sm font-semibold leading-none transition-colors ${heat(free, travelers.length)} ${
-                      me ? "ring-2 ring-inset ring-foreground" : ""
-                    } ${picked === d ? "outline-2 outline-offset-1 outline-primary" : ""}`}
-                  >
-                    {Number(d.slice(8))}
-                    <span className="mt-0.5 text-[11px] font-bold">{free || ""}</span>
-                  </button>
-                );
-              })}
-            </div>
+      {view === "mine" && meId ? (
+        <>
+          <p className="mt-2 text-xs text-muted-foreground">
+            Tap every day you're free, or drag across several days at once. Tap again, or drag back over, to unselect. It saves as you go.
+          </p>
+          <MarkCalendar poll={poll} myDays={myDays} onChange={save} />
+          <SpecialDays poll={poll} />
+          <div className="mt-3 flex flex-wrap items-center gap-2">
+            <span className="text-sm">
+              {myDays.size ? `${myDays.size} day${myDays.size === 1 ? "" : "s"} marked` : "No days marked yet"}
+            </span>
+            <Button size="sm" variant="glass" disabled={busy} onClick={() => save(new Set())}>
+              {myDays.size ? "Clear my days" : "I can't make any of these"}
+            </Button>
+            <Button size="sm" variant="ghost" onClick={() => setView("group")}>
+              See group results
+            </Button>
           </div>
-        );
-      })}
+        </>
+      ) : (
+        <GroupResults poll={poll} answers={answers} travelers={travelers} meId={meId} trip={trip} canEdit={canEdit} busy={busy} onUse={(s) => run(() => onUse(s))} />
+      )}
 
-      {picked && (
-        <p className="mt-2 rounded-xl bg-white/60 p-2.5 text-sm" data-testid="who-free">
-          <b>{longDay(picked)}:</b>{" "}
-          {counts.get(picked)?.length ? `${names(counts.get(picked) ?? [], travelers, meId)} can go.` : "nobody has said they can go."}
+      {canEdit && (
+        <div className="mt-4 flex flex-wrap gap-2 border-t border-foreground/10 pt-3">
+          <Button size="sm" variant="ghost" onClick={onChange}>
+            <Pencil /> Change the months
+          </Button>
+          <Button
+            size="sm"
+            variant="danger"
+            onClick={() => {
+              if (window.confirm("Stop asking? The trip keeps its dates, and everyone's answers are kept if you ask again.")) run(onClear);
+            }}
+          >
+            Stop asking
+          </Button>
+        </div>
+      )}
+      <Alert>{error}</Alert>
+    </div>
+  );
+}
+
+/**
+ * Your days, on every month of the window. Tap a day to switch it; press and drag across days to
+ * set them all the way the first one went (on a phone, a sideways drag selects and an up or down
+ * swipe scrolls). Keyboard: Enter or Space on a day.
+ */
+function MarkCalendar({ poll, myDays, onChange }: { poll: DatePoll; myDays: Set<string>; onChange: (next: Set<string>) => void }) {
+  const drag = useRef<{ from: string; on: boolean; base: Set<string>; moved: boolean } | null>(null);
+  const [preview, setPreview] = useState<Set<string> | null>(null);
+  const shown = preview ?? myDays;
+  const inWindow = (d: string) => d >= poll.from_day && d <= poll.to_day;
+  const special = useMemo(() => specialDays(poll.from_day, poll.to_day), [poll.from_day, poll.to_day]);
+
+  const dayAt = (x: number, y: number) => (document.elementFromPoint(x, y) as HTMLElement | null)?.closest<HTMLElement>("[data-mark-day]")?.dataset.markDay ?? null;
+  const spread = (to: string) => {
+    const g = drag.current;
+    if (!g) return;
+    const next = new Set(g.base);
+    for (const d of daySpan(g.from, to)) {
+      if (!inWindow(d)) continue;
+      if (g.on) next.add(d);
+      else next.delete(d);
+    }
+    setPreview(next);
+  };
+  const end = (commit: boolean) => {
+    const g = drag.current;
+    drag.current = null;
+    const next = preview;
+    setPreview(null);
+    if (commit && g && next) onChange(next);
+  };
+
+  return (
+    <div
+      className="mt-2 grid gap-4 select-none sm:grid-cols-2"
+      data-testid="mark-calendar"
+      onPointerMove={(e) => {
+        if (!drag.current) return;
+        const d = dayAt(e.clientX, e.clientY);
+        if (d && (d !== drag.current.from || drag.current.moved)) {
+          drag.current.moved = true;
+          spread(d);
+        }
+      }}
+      onPointerUp={() => end(true)}
+      onPointerLeave={() => end(true)}
+      onPointerCancel={() => end(false)}
+    >
+      {monthsOf(poll).map((m) => (
+        <MonthGrid
+          key={m}
+          month={m}
+          gridProps={{ style: { touchAction: "pan-y" } }}
+          cell={(d) => {
+            if (!inWindow(d)) return <span key={d} aria-hidden className="flex h-11 items-center justify-center text-sm text-foreground/25">{Number(d.slice(8))}</span>;
+            const on = shown.has(d);
+            const note = special.get(d);
+            return (
+              <button
+                key={d}
+                type="button"
+                data-day={d}
+                data-mark-day={d}
+                aria-pressed={on}
+                title={note?.join(", ")}
+                aria-label={`${longDay(d)}${note ? ` (${note.join(", ")})` : ""}: ${on ? "you're free" : "not marked"}`}
+                onPointerDown={(e) => {
+                  if (e.button !== 0) return;
+                  (e.currentTarget as HTMLElement).releasePointerCapture?.(e.pointerId);
+                  const base = new Set(myDays);
+                  drag.current = { from: d, on: !base.has(d), base, moved: false };
+                  spread(d);
+                }}
+                onClick={(e) => {
+                  // A keyboard press (a pointer's tap was handled on the way down and up).
+                  if (e.detail !== 0) return;
+                  const next = new Set(myDays);
+                  if (next.has(d)) next.delete(d);
+                  else next.add(d);
+                  onChange(next);
+                }}
+                className={`relative flex h-11 flex-col items-center justify-center rounded-lg text-sm font-semibold leading-none transition-colors ${
+                  on ? "bg-[#2f5a49] text-white" : "bg-white/60 text-foreground hover:bg-white"
+                }`}
+              >
+                {Number(d.slice(8))}
+                {note && <span aria-hidden className={`absolute bottom-1 size-1.5 rounded-full ${on ? "bg-white" : "bg-gold-dark"}`} />}
+              </button>
+            );
+          }}
+        />
+      ))}
+    </div>
+  );
+}
+
+/**
+ * What the group's answers add up to (the friend's app's three views): the best stretches by how many
+ * can go, the heat calendar (tap a first and last day to see who can make all of it), and each
+ * person's days.
+ */
+function GroupResults({
+  poll,
+  answers,
+  travelers,
+  meId,
+  trip,
+  canEdit,
+  busy,
+  onUse,
+}: {
+  poll: DatePoll;
+  answers: Availability[];
+  travelers: Traveler[];
+  meId: string | null;
+  trip: Trip;
+  canEdit: boolean;
+  busy?: boolean;
+  onUse?: (s: { start: string; end: string }) => void;
+}) {
+  const people = travelers.map((t) => t.id);
+  const counts = useMemo(() => dayCounts(poll, answers, people), [poll, answers, people]);
+  const tiers = useMemo(() => stretchTiers(poll, answers, people, poll.nights + 1), [poll, answers, people]);
+  const special = useMemo(() => specialDays(poll.from_day, poll.to_day), [poll.from_day, poll.to_day]);
+  const [range, setRange] = useState<[string, string | null] | null>(null);
+  const answered = answers.filter((a) => people.includes(a.traveler_id));
+  const isTrip = (s: { start: string; end: string }) => s.start === trip.start_date && s.end === trip.end_date;
+  const use = (s: { start: string; end: string }) => {
+    if (window.confirm(`Set the trip to ${dateRange(s.start, s.end)}? Its stops move with it, and the poll closes.`)) onUse?.(s);
+  };
+  const tap = (d: string) => setRange(!range || range[1] ? [d, null] : d === range[0] ? null : [range[0], d]);
+  const span = range ? daySpan(range[0], range[1] ?? range[0]) : [];
+  const spanStart = span[0];
+  const spanEnd = span[span.length - 1];
+  const canAll = range ? answered.filter((a) => span.every((d) => a.days.includes(d))).map((a) => a.traveler_id) : [];
+
+  const pickButton = (s: { start: string; end: string }, primary: boolean) =>
+    isTrip(s) ? (
+      <span className="inline-flex items-center gap-1 self-start rounded-full bg-white/70 px-2.5 py-1 text-xs font-semibold text-green-800 sm:self-auto">
+        <Check className="size-3.5" /> The trip's dates
+      </span>
+    ) : (
+      canEdit &&
+      onUse && (
+        <Button size="sm" variant={primary ? "primary" : "glass"} disabled={busy} onClick={() => use(s)}>
+          Use these dates
+        </Button>
+      )
+    );
+
+  return (
+    <div className="mt-3">
+      <h3 className="font-display text-base font-bold">Best stretches</h3>
+      <p className="text-xs text-muted-foreground">
+        Runs of {poll.nights + 1}+ days where most of the group is free, longest first.
+      </p>
+      {tiers.length ? (
+        <div className="mt-2 space-y-3" data-testid="best-stretches">
+          {tiers.map((t, ti) => (
+            <div key={t.count}>
+              <h4 className="text-xs font-bold uppercase tracking-wide text-gold-dark">
+                {t.count === t.of ? `All ${t.of} who answered are free` : `${t.count} of ${t.of} free`}
+              </h4>
+              <ul className="mt-1 space-y-1.5">
+                {t.stretches.map((s, si) => (
+                  <li key={`${s.start}-${s.end}`} className={`rounded-xl p-3 ${ti === 0 && si === 0 ? "bg-gold-light" : "bg-white/50"}`}>
+                    <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-3">
+                      <div className="min-w-0 flex-1">
+                        <p className="font-semibold">
+                          {shortRange(s.start, s.end)} · {s.days} days{" "}
+                          <span className="font-normal text-muted-foreground">
+                            ({longDay(s.start).slice(0, 3)} to {longDay(s.end).slice(0, 3)}, {stretchNights(s)} nights)
+                          </span>
+                        </p>
+                        <p className="text-xs">
+                          <Check className="inline size-3 text-green-800" aria-label="Free" /> {names(s.can, travelers, meId)}
+                          {s.cant.length > 0 && (
+                            <>
+                              {" "}
+                              · <X className="inline size-3 text-destructive" aria-label="Not free" /> {names(s.cant, travelers, meId)}
+                            </>
+                          )}
+                        </p>
+                      </div>
+                      {pickButton(s, ti === 0 && si === 0)}
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </div>
+      ) : (
+        <p className="mt-2 rounded-xl bg-white/50 p-3 text-sm">
+          {answered.length === 0
+            ? "No answers yet. Mark your days to be the first."
+            : `No run of ${poll.nights + 1}+ days yet where most of the ${answered.length} who answered are free.`}
         </p>
       )}
 
-      <div className="mt-3 flex flex-wrap gap-2">
-        {meId && mode === "mark" && (
-          <Button
-            size="sm"
-            variant="glass"
-            disabled={busy}
-            onClick={() => {
-              setDraft(new Set());
-              window.clearTimeout(timer.current);
-              run(async () => {
-                await onDays([]);
-                setSaved("saved");
-              });
+      <h3 className="mt-4 font-display text-base font-bold">By date</h3>
+      <p className="text-xs text-muted-foreground">
+        Darker means more people free; the number is how many; a green ring means everyone. Tap a day to see who, then another to see who can make all of them.
+      </p>
+      <div className="mt-2 grid gap-4 sm:grid-cols-2" data-testid="group-calendar">
+        {monthsOf(poll).map((m) => (
+          <MonthGrid
+            key={m}
+            month={m}
+            cell={(d) => {
+              if (d < poll.from_day || d > poll.to_day) return <span key={d} aria-hidden />;
+              const free = counts.get(d)?.length ?? 0;
+              const everyone = free > 0 && free === travelers.length;
+              const inRange = span.includes(d);
+              const note = special.get(d);
+              return (
+                <button
+                  key={d}
+                  type="button"
+                  onClick={() => tap(d)}
+                  aria-pressed={inRange}
+                  aria-label={`${longDay(d)}${note ? ` (${note.join(", ")})` : ""}: ${free} of ${travelers.length} free`}
+                  title={note?.join(", ")}
+                  data-group-day={d}
+                  className={`relative flex h-11 flex-col items-center justify-center rounded-lg text-sm font-semibold leading-none transition-colors ${heat(free, travelers.length)} ${
+                    everyone ? "ring-2 ring-inset ring-[#7fd1a4]" : ""
+                  } ${inRange ? "outline-2 outline-offset-1 outline-primary" : ""}`}
+                >
+                  {Number(d.slice(8))}
+                  <span className="mt-0.5 text-[11px] font-bold">{free || ""}</span>
+                  {note && <span aria-hidden className="absolute right-1 top-1 size-1.5 rounded-full bg-gold-dark" />}
+                </button>
+              );
             }}
-          >
-            {myDays.size ? "Clear my days" : "I can't make any of these"}
-          </Button>
-        )}
-        {canEdit && (
-          <>
-            <Button size="sm" variant="ghost" onClick={onChange}>
-              <Pencil /> Change the window
-            </Button>
-            <Button
-              size="sm"
-              variant="danger"
-              onClick={() => {
-                if (window.confirm("Stop asking? Everyone's answers are kept if you ask again.")) run(onClear);
-              }}
-            >
-              Stop asking
-            </Button>
-          </>
-        )}
+          />
+        ))}
       </div>
-      <Alert>{error}</Alert>
+      <SpecialDays poll={poll} />
+      {range && (
+        <div className="mt-2 rounded-xl bg-white/60 p-3 text-sm" data-testid="who-free">
+          {range[1] === null ? (
+            <p>
+              <b>{longDay(range[0])}:</b> {counts.get(range[0])?.length ? `${names(counts.get(range[0]) ?? [], travelers, meId)} can go.` : "nobody has said they can go."}{" "}
+              <span className="text-muted-foreground">Tap a last day to see a stretch.</span>
+            </p>
+          ) : (
+            <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+              <p className="min-w-0 flex-1">
+                <b>
+                  {shortRange(spanStart, spanEnd)} ({span.length - 1} night{span.length === 2 ? "" : "s"}):
+                </b>{" "}
+                {canAll.length ? `${names(canAll, travelers, meId)} can make all of it` : "nobody can make all of it"}
+                {canAll.length < answered.length ? ` · not ${names(answered.map((a) => a.traveler_id).filter((id) => !canAll.includes(id)), travelers, meId)}` : ""}.
+              </p>
+              {span.length > 1 && pickButton({ start: spanStart, end: spanEnd }, true)}
+            </div>
+          )}
+        </div>
+      )}
+
+      <h3 className="mt-4 font-display text-base font-bold">By person</h3>
+      <ul className="mt-1 space-y-1 text-sm" data-testid="by-person">
+        {travelers.map((t) => {
+          const a = answers.find((x) => x.traveler_id === t.id);
+          return (
+            <li key={t.id}>
+              <b>{t.id === meId ? "You" : t.name}:</b>{" "}
+              {!a ? (
+                <span className="text-muted-foreground">hasn't answered</span>
+              ) : a.days.length ? (
+                toRuns(a.days)
+                  .map(([x, y]) => shortRange(x, y))
+                  .join(", ")
+              ) : (
+                <span className="text-muted-foreground">can't make any of it</span>
+              )}
+            </li>
+          );
+        })}
+      </ul>
     </div>
   );
 }
@@ -482,7 +821,8 @@ export function LodgingCard({
   const ranked = rankOptions(bundle.options, bundle.votes, people);
   const [adding, setAdding] = useState(false);
   const [mapOpen, setMapOpen] = useState(false);
-  const nights = bundle.poll?.nights ?? Math.max(1, nightsBetween(trip.start_date, trip.end_date));
+  // While the group is still picking dates, the shortest trip asked; after that, the trip's own nights.
+  const nights = pollOpen(bundle.poll) ? bundle.poll.nights : Math.max(1, nightsBetween(trip.start_date, trip.end_date));
   const top = ranked.find((o) => !o.booked_item);
   const topYes = top ? tally(bundle.votes, top.id, people).yes.length : 0;
   return (
@@ -1007,5 +1347,157 @@ function OptionRow({
           <Alert>{error}</Alert>
       </div>
     </li>
+  );
+}
+
+// ---------------------------------------------------------------------------------------------
+// The tab itself (Mike's ask, 12/12): Dates, Transit and Lodging as three rows, each a summary of
+// what's settled or what's still open, opening a page with the full detail.
+
+export type LogisticsPage = "dates" | "transit" | "lodging";
+
+const ROW_ICON: Record<LogisticsPage, typeof BedDouble> = { dates: CalendarRange, transit: Plane, lodging: BedDouble };
+const ROW_LABEL: Record<LogisticsPage, string> = { dates: "Dates", transit: "Transit", lodging: "Lodging" };
+
+function StateChip({ state }: { state: RowState }) {
+  if (state === "set")
+    return (
+      <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-green-100 px-2 py-0.5 text-[11px] font-semibold text-green-900">
+        <Check className="size-3" /> Set
+      </span>
+    );
+  if (state === "you") return <span className="shrink-0 rounded-full bg-gold-light px-2 py-0.5 text-[11px] font-semibold text-gold-dark">Needs you</span>;
+  return <span className="shrink-0 rounded-full bg-white/70 px-2 py-0.5 text-[11px] font-semibold text-muted-foreground">Open</span>;
+}
+
+export function LogisticsRows({ rows, onOpen }: { rows: { page: LogisticsPage; summary: RowSummary }[]; onOpen: (p: LogisticsPage) => void }) {
+  return (
+    <nav aria-label="Logistics" className="glass-card-solid overflow-hidden rounded-2xl" data-testid="logistics-rows">
+      <ul className="divide-y divide-foreground/10">
+        {rows.map(({ page, summary }) => {
+          const Icon = ROW_ICON[page];
+          return (
+            <li key={page}>
+              <button
+                type="button"
+                onClick={() => onOpen(page)}
+                data-testid={`logistics-row-${page}`}
+                className="flex w-full items-center gap-3 px-4 py-3.5 text-left transition-colors hover:bg-white/40 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
+              >
+                <span className={`grid size-10 shrink-0 place-items-center rounded-xl ${summary.state === "you" ? "bg-gold-light text-gold-dark" : "bg-white/70 text-primary"}`}>
+                  <Icon className="size-5" />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="flex items-center gap-2">
+                    <span className="font-display text-base font-bold">{ROW_LABEL[page]}</span>
+                    <StateChip state={summary.state} />
+                  </span>
+                  <span className={`block truncate text-sm ${summary.state === "you" ? "font-semibold" : ""}`}>{summary.line}</span>
+                  {summary.detail && <span className="block truncate text-xs text-muted-foreground">{summary.detail}</span>}
+                </span>
+                <ChevronRight aria-hidden className="size-5 shrink-0 text-muted-foreground" />
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+    </nav>
+  );
+}
+
+/** A Logistics page's top: back to the three rows, and its name. */
+export function LogisticsBack({ page, onBack }: { page: LogisticsPage; onBack: () => void }) {
+  return (
+    <div className="flex items-center gap-2">
+      <Button size="sm" variant="glass" onClick={onBack} data-testid="logistics-back">
+        <ChevronLeft /> Logistics
+      </Button>
+      <h2 className="sr-only">{ROW_LABEL[page]}</h2>
+    </div>
+  );
+}
+
+/** Where the group is staying: the stays on the itinerary, booked or planned. Tap one to open it. */
+export function StaysCard({ stays, onOpen }: { stays: Item[]; onOpen: (i: Item) => void }) {
+  return (
+    <section className="glass-card-solid rounded-2xl p-4" aria-labelledby="stays-title" data-testid="stays-card">
+      <h2 id="stays-title" className="flex items-center gap-2 font-display text-lg font-bold">
+        <BedDouble className="size-4 text-primary" /> Where you're staying
+      </h2>
+      <ul className="mt-2 space-y-2">
+        {stays.map((s) => (
+          <li key={s.id}>
+            <button type="button" onClick={() => onOpen(s)} className="flex w-full items-start gap-3 rounded-xl bg-white/50 p-3 text-left hover:bg-white/70">
+              <span className="min-w-0 flex-1">
+                <span className="block font-semibold">{s.title}</span>
+                <span className="block text-sm">
+                  {dateRange(s.day, s.end_day ?? s.day)} · {nightsBetween(s.day, s.end_day ?? s.day)} night{nightsBetween(s.day, s.end_day ?? s.day) === 1 ? "" : "s"}
+                </span>
+                {s.location && <span className="block truncate text-xs text-muted-foreground">{s.location}</span>}
+              </span>
+              {s.status === "confirmed" ? (
+                <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-green-100 px-2 py-0.5 text-xs font-semibold text-green-900">
+                  <Check className="size-3" /> Booked
+                </span>
+              ) : (
+                <span className="shrink-0 rounded-full bg-white/80 px-2 py-0.5 text-xs font-semibold">{STATUS_LABEL[s.status]}</span>
+              )}
+            </button>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+/** "I'm done voting" (from the friend's app), and who has said so. */
+export function DoneVoting({ bundle, travelers, meId, onDone }: { bundle: LogisticsBundle; travelers: Traveler[]; meId: string | null; onDone: (done: boolean) => Promise<void> }) {
+  const { error, busy, run } = useRun();
+  const done = bundle.done.filter((d) => travelers.some((t) => t.id === d.traveler_id));
+  const mine = done.some((d) => d.traveler_id === meId);
+  const waiting = travelers.filter((t) => !done.some((d) => d.traveler_id === t.id));
+  return (
+    <section className="glass-card-solid rounded-2xl p-4" data-testid="done-voting">
+      {meId &&
+        (mine ? (
+          <p className="flex flex-wrap items-center gap-2 text-sm font-semibold">
+            <Check className="size-4 text-green-800" /> You're done voting. Thanks!
+            <Button size="sm" variant="ghost" disabled={busy} onClick={() => run(() => onDone(false))}>
+              Undo
+            </Button>
+          </p>
+        ) : (
+          <Button className="w-full" disabled={busy} onClick={() => run(() => onDone(true))}>
+            <Check /> I'm done voting
+          </Button>
+        ))}
+      <p className="mt-2 text-xs text-muted-foreground">
+        Done voting ({done.length} of {travelers.length}): {done.length ? names(done.map((d) => d.traveler_id), travelers, meId) : "no one yet"}
+        {waiting.length > 0 && waiting.length <= 8 ? ` · waiting on ${names(waiting.map((t) => t.id), travelers, meId)}` : ""}
+      </p>
+      <Alert>{error}</Alert>
+    </section>
+  );
+}
+
+/** Who hasn't put a flight or transfer on the trip yet, with a button to add yours. */
+export function TravelGaps({ missing, travelers, meId, onAdd }: { missing: string[]; travelers: Traveler[]; meId: string | null; onAdd?: () => void }) {
+  const meMissing = meId ? missing.includes(meId) : false;
+  return (
+    <section className="glass-card-solid rounded-2xl p-4" data-testid="travel-gaps">
+      <h2 className="flex items-center gap-2 font-display text-lg font-bold">
+        <Plane className="size-4 text-primary" /> Getting there
+      </h2>
+      <p className="mt-1 text-sm">
+        {missing.length === 0
+          ? `All ${travelers.length} have a flight or transfer on the trip.`
+          : `${travelers.length - missing.length} of ${travelers.length} have added how they're getting there. Not yet: ${names(missing, travelers, meId)}.`}
+      </p>
+      {onAdd && (
+        <Button size="sm" className="mt-3" variant={meMissing ? "primary" : "glass"} onClick={onAdd}>
+          <Plus /> {meMissing ? "Add your flight" : "Add a flight or transfer"}
+        </Button>
+      )}
+    </section>
   );
 }

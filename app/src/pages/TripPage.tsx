@@ -11,7 +11,9 @@ const TripMap = lazy(() => import("../components/trip/TripMap"));
 import { ActionsCard } from "../components/trip/Actions";
 import { PackingCards } from "../components/trip/Packing";
 import { addPackingItems, loadPacking, makeGuide, removePackingItem, setPacked, type PackingBundle } from "../lib/packing";
-import { DatesCard, LodgingCard } from "../components/trip/Logistics";
+import { DatesCard, DoneVoting, LodgingCard, LogisticsBack, LogisticsRows, StaysCard, TravelGaps, type LogisticsPage } from "../components/trip/Logistics";
+import { journeyOrder } from "../lib/journey";
+import { datesSummary, decideDates, lodgingSummary, reopenDates, setDoneVoting, stayPlans, transitSummary, travelPlans, whoHasTravel } from "../lib/logisticsHub";
 import {
   addLodging, bookLodging, clearDatePoll, daysBetween, loadLogistics, lookupListing, type ListingShot, removeLodging, setComment, setDatePoll, setMyDays, setVote as setLodgingVote, stopsForStretch, unbookLodging, updateLodging,
   type LogisticsBundle,
@@ -25,7 +27,7 @@ import { splitEqually } from "../lib/money";
 import { AddPersonDialog, PeopleCard } from "../components/trip/People";
 import { YourPlans } from "../components/trip/YourPlans";
 import { InviteCard, InviteDialog } from "../components/trip/Invite";
-import { ExpenseDialog, MoneyCard, TravelCard, type ExpenseTarget } from "../components/trip/Money";
+import { EveryonesTravel, ExpenseDialog, MoneyCard, TravelCard, type ExpenseTarget } from "../components/trip/Money";
 import { TrashDialog } from "../components/trip/Trash";
 import { MoneyList } from "../components/trip/MoneyList";
 import { moneyLines } from "../lib/moneyLines";
@@ -178,7 +180,14 @@ export default function TripPage({ sample }: { sample?: TripBundle } = {}) {
   // Where a pane was left is put back once that pane is on the page and laid out. (Doing it a
   // frame after the tap sometimes ran before the taller pane was there, and the place was lost.)
   const restore = useRef<Tab | null>(null);
+  // Logistics (12/12): the three rows, or one of their pages. Tapping the tab again goes back to the rows.
+  const [logiPage, setLogiPage] = useState<LogisticsPage | null>(null);
+  const [weighing, setWeighing] = useState(false);
   const pickTab = (next: Tab) => {
+    if (next === tab && next === "logistics" && logiPage) {
+      setWeighing(false);
+      return setLogiPage(null);
+    }
     if (next === tab) return window.scrollTo({ top: 0, behavior: "smooth" });
     scrollOf.current[tab] = window.scrollY;
     restore.current = next;
@@ -991,7 +1000,7 @@ export default function TripPage({ sample }: { sample?: TripBundle } = {}) {
             id: "logistics",
             tab: "logistics" as Tab,
             title: "Logistics",
-            body: "When and where, settled by the group: everyone marks the days they can go and sees which dates suit the most people, and votes on places to stay. Paste a listing's link and it fills itself in.",
+            body: "Dates, transit and lodging, each in a line: what's settled, or what's still waiting on you. Open one for the detail: mark the days you're free on a calendar, see everyone's flights, vote on places to stay.",
             target: () => document.querySelector(wide ? '[data-tour="tab-logistics"]' : '[data-testid="logistics-pane"]'),
           },
         ]
@@ -1395,15 +1404,41 @@ export default function TripPage({ sample }: { sample?: TripBundle } = {}) {
           >
             {logistics && (
               <div
-                className={`${!overview && tab === "logistics" ? "" : "hidden"} ${wide ? "grid grid-cols-2 items-start gap-6" : "space-y-4"}`}
+                className={`${!overview && tab === "logistics" ? "" : "hidden"} space-y-4 ${wide ? "mx-auto max-w-2xl" : ""}`}
                 data-testid="logistics-pane"
               >
+                {!logiPage && (
+                  <LogisticsRows
+                    onOpen={(p) => {
+                      setLogiPage(p);
+                      track("logistics opened", { page: p });
+                      window.scrollTo({ top: 0 });
+                    }}
+                    rows={[
+                      { page: "dates", summary: datesSummary(trip, stops, logistics, travelers, sample ? null : meId) },
+                      { page: "transit", summary: transitSummary(items, itemPeople, travelers, sample ? null : meId, new Date().toLocaleDateString("en-CA")) },
+                      { page: "lodging", summary: lodgingSummary(items, logistics, travelers, sample ? null : meId) },
+                    ]}
+                  />
+                )}
+                {logiPage && (
+                  <LogisticsBack
+                    page={logiPage}
+                    onBack={() => {
+                      setLogiPage(null);
+                      setWeighing(false);
+                    }}
+                  />
+                )}
+                {logiPage === "dates" && (
                 <DatesCard
                   trip={trip}
+                  stops={stops}
                   bundle={logistics}
                   travelers={travelers}
                   meId={sample ? null : meId}
                   canEdit={editable}
+                  onStops={editable ? () => setSettingsOpen(true) : undefined}
                   onAsk={async (from, to, nights) => {
                     await setDatePoll(trip.id, from, to, nights);
                     track("dates asked", { nights, window_days: daysBetween(from, to) + 1, again: Boolean(logistics.poll) });
@@ -1422,73 +1457,130 @@ export default function TripPage({ sample }: { sample?: TripBundle } = {}) {
                   }}
                   onUse={async (s) => {
                     await updateTrip(trip.id, trip.name, stopsForStretch(trip, stops, s));
-                    track("dates used", { from: "logistics" });
+                    await decideDates(trip.id);
+                    track("dates used", { from: "logistics", nights: daysBetween(s.start, s.end) });
+                    await reload();
+                  }}
+                  onReopen={async () => {
+                    await reopenDates(trip.id);
+                    track("dates poll reopened");
                     await reload();
                   }}
                 />
-                <div className="space-y-4">
-                <LodgingCard
-                  trip={trip}
-                  stops={stops}
-                  bundle={logistics}
-                  travelers={travelers}
-                  meId={sample ? null : meId}
-                  onLookup={sample ? undefined : (src: string | ListingShot) => lookupListing(trip.id, src, { check_in: trip.start_date, check_out: trip.end_date, adults: travelers.length })}
-                  renderMap={(nights: number) => (
-                    <Suspense fallback={<Spinner />}>
-                      <TripMap
-                        items={items.filter((i) => i.kind === "stay")}
-                        stops={stops}
-                        options={logistics.options}
-                        people={travelers.length}
-                        nights={nights}
-                        className="h-[320px] sm:h-[380px]"
-                        testId="lodging-map"
-                        onOpenOption={(o) => document.getElementById(`lodging-${o.id}`)?.scrollIntoView({ behavior: "smooth", block: "center" })}
+                )}
+                {logiPage === "transit" && (
+                  <>
+                    <TravelGaps
+                      missing={travelers.filter((t) => !whoHasTravel(items, itemPeople, travelers).has(t.id)).map((t) => t.id)}
+                      travelers={travelers}
+                      meId={sample ? null : meId}
+                      onAdd={sample || !meId ? undefined : () => setDialog({ item: null, day: trip.start_date, part: "morning", kind: "flight" })}
+                    />
+                    <section className="glass-card-solid rounded-2xl p-4" aria-labelledby="everyone-travel-title" data-testid="everyone-travel">
+                      <h2 id="everyone-travel-title" className="mb-3 font-display text-lg font-bold">
+                        Everyone's flights and transfers
+                      </h2>
+                      <EveryonesTravel
+                        dark={false}
+                        travel={journeyOrder(travelPlans(items))}
+                        travelers={travelers}
+                        itemPeople={itemPeople}
+                        meId={meId}
+                        onOpen={openPlan}
                       />
-                    </Suspense>
-                  )}
-                  canEdit={editable}
-                  onAdd={async (input) => {
-                    if (!meId) return;
-                    await addLodging(trip.id, meId, input);
-                    track("lodging added", { link: Boolean(input.url), photo: Boolean(input.photo_url), price: input.price_cents != null, basis: input.price_basis });
-                    await reload();
-                  }}
-                  onUpdate={async (o, input) => {
-                    await updateLodging(o.id, input);
-                    await reload();
-                  }}
-                  onRemove={async (o) => {
-                    await removeLodging(o.id);
-                    track("lodging removed");
-                    await reload();
-                  }}
-                  onVote={async (o, vote) => {
-                    if (!meId) return;
-                    await setLodgingVote(o.id, meId, vote);
-                    track("lodging voted", { vote: vote ?? "none" });
-                    await reload();
-                  }}
-                  onComment={async (o, body) => {
-                    if (!meId) return;
-                    await setComment(o.id, meId, body);
-                    track("lodging commented", { cleared: !body.trim() });
-                    await reload();
-                  }}
-                  onBook={async (o) => {
-                    await bookLodging(o, trip, travelers.length);
-                    track("lodging booked", { options: logistics.options.length });
-                    await reload();
-                  }}
-                  onUnbook={async (o) => {
-                    await unbookLodging(o.id);
-                    await reload();
-                  }}
-                />
-                {/* Under the lodging: the right-hand column on a laptop. */}
-                {travelCard}
-                </div>
+                    </section>
+                  </>
+                )}
+                {logiPage === "lodging" && (
+                  <>
+                    {stayPlans(items).length > 0 && <StaysCard stays={stayPlans(items)} onOpen={openPlan} />}
+                    {stayPlans(items).length > 0 && !weighing ? (
+                      // Decided (12/12): the vote steps back; the places weighed are a tap away.
+                      <Button variant="glass" size="sm" onClick={() => setWeighing(true)} data-testid="weigh-another">
+                        {logistics.options.length ? (
+                          <>See the {logistics.options.length} place{logistics.options.length === 1 ? "" : "s"} you weighed</>
+                        ) : (
+                          <>
+                            <Plus /> Weighing another place? Add it for a vote
+                          </>
+                        )}
+                      </Button>
+                    ) : (
+                      <LodgingCard
+                        trip={trip}
+                        stops={stops}
+                        bundle={logistics}
+                        travelers={travelers}
+                        meId={sample ? null : meId}
+                        onLookup={sample ? undefined : (src: string | ListingShot) => lookupListing(trip.id, src, { check_in: trip.start_date, check_out: trip.end_date, adults: travelers.length })}
+                        renderMap={(nights: number) => (
+                          <Suspense fallback={<Spinner />}>
+                            <TripMap
+                              items={items.filter((i) => i.kind === "stay")}
+                              stops={stops}
+                              options={logistics.options}
+                              people={travelers.length}
+                              nights={nights}
+                              className="h-[320px] sm:h-[380px]"
+                              testId="lodging-map"
+                              onOpenOption={(o) => document.getElementById(`lodging-${o.id}`)?.scrollIntoView({ behavior: "smooth", block: "center" })}
+                            />
+                          </Suspense>
+                        )}
+                        canEdit={editable}
+                        onAdd={async (input) => {
+                          if (!meId) return;
+                          await addLodging(trip.id, meId, input);
+                          track("lodging added", { link: Boolean(input.url), photo: Boolean(input.photo_url), price: input.price_cents != null, basis: input.price_basis });
+                          await reload();
+                        }}
+                        onUpdate={async (o, input) => {
+                          await updateLodging(o.id, input);
+                          await reload();
+                        }}
+                        onRemove={async (o) => {
+                          await removeLodging(o.id);
+                          track("lodging removed");
+                          await reload();
+                        }}
+                        onVote={async (o, vote) => {
+                          if (!meId) return;
+                          await setLodgingVote(o.id, meId, vote);
+                          track("lodging voted", { vote: vote ?? "none" });
+                          await reload();
+                        }}
+                        onComment={async (o, body) => {
+                          if (!meId) return;
+                          await setComment(o.id, meId, body);
+                          track("lodging commented", { cleared: !body.trim() });
+                          await reload();
+                        }}
+                        onBook={async (o) => {
+                          await bookLodging(o, trip, travelers.length);
+                          track("lodging booked", { options: logistics.options.length });
+                          await reload();
+                        }}
+                        onUnbook={async (o) => {
+                          await unbookLodging(o.id);
+                          await reload();
+                        }}
+                      />
+                    )}
+                    {logistics.options.some((o) => !o.booked_item) && stayPlans(items).length === 0 && (
+                      <DoneVoting
+                        bundle={logistics}
+                        travelers={travelers}
+                        meId={sample ? null : meId}
+                        onDone={async (done) => {
+                          if (!meId) return;
+                          await setDoneVoting(trip.id, meId, done);
+                          track("lodging done voting", { done });
+                          await reload();
+                        }}
+                      />
+                    )}
+                  </>
+                )}
               </div>
             )}
             <div className={overview || tab === "todo" ? "" : "hidden"}>

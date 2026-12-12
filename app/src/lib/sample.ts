@@ -151,7 +151,8 @@ export const SAMPLE_TRIP: TripBundle = {
   },
   // Logistics (12/7): how the group picked the weekend and the condo. Made up for the sample.
   logistics: {
-    poll: { trip_id: TRIP, from_day: "2027-01-08", to_day: "2027-01-24", nights: 2, updated_at: T },
+    // Decided (12/12): the sample shows the settled state, with the answers behind it a tap away.
+    poll: { trip_id: TRIP, from_day: "2027-01-01", to_day: "2027-01-31", nights: 2, updated_at: T, decided_at: T },
     answers: [
       { traveler_id: ALEX, trip_id: TRIP, days: [...days("2027-01-08", "2027-01-10"), ...days("2027-01-15", "2027-01-17"), ...days("2027-01-22", "2027-01-24")], updated_at: T },
       { traveler_id: SAM, trip_id: TRIP, days: days("2027-01-14", "2027-01-18"), updated_at: T },
@@ -174,6 +175,7 @@ export const SAMPLE_TRIP: TripBundle = {
       { option_id: "sample-stay-condo", traveler_id: RILEY, body: "Walking to the lift beats scraping the car every morning.", updated_at: T },
       { option_id: "sample-stay-cabin", traveler_id: JORDAN, body: "Love the stove, but the drive adds up.", updated_at: T },
     ],
+    done: [ALEX, SAM, RILEY].map((traveler_id) => ({ traveler_id, trip_id: TRIP, done_at: T })),
   },
 };
 
