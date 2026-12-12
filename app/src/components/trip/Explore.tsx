@@ -1,0 +1,370 @@
+import { useEffect, useMemo, useRef, useState } from "react";
+import {
+  BedDouble, Binoculars, CalendarCheck, Check, ExternalLink, Landmark, MapPin, Mountain, Plus, RefreshCw, Ticket, UtensilsCrossed, Vote, Wine, X,
+} from "lucide-react";
+import { Button, ErrorNote } from "../ui";
+import { dateRange, longDay, PART_LABEL, PARTS, type DayPart, type Item, type Stop, type Trip } from "../../lib/model";
+import { mapsLink } from "../../lib/maps";
+import {
+  CATEGORIES, CATEGORY_CHIP, CATEGORY_LABEL, CATEGORY_MORE, firstSlot, groupIdeas, kindCounts, onTrip, stopDays, takenSlots,
+  type Category, type ExploreResult, type TripIdea,
+} from "../../lib/explore";
+import { normName } from "../../../../supabase/functions/explore-ideas/rules.ts";
+
+const ICON: Record<Category, typeof BedDouble> = { stay: BedDouble, eat: UtensilsCrossed, drink: Wine, see: Landmark, do: Mountain, events: Ticket };
+
+const hostOf = (url: string) => {
+  try {
+    return new URL(url).hostname.replace(/^www\./, "");
+  } catch {
+    return "the web";
+  }
+};
+
+/**
+ * Explore (Mike's ask, 12/12): ideas for each stop, ready before anyone searches, in six kinds that
+ * don't overlap (places to stay, restaurants, bars and nightlife, sightseeing, activities, events and
+ * shows). Picked for the group's preferences, the place, the dates and what's on the itinerary. Filter
+ * by kind or see them all grouped. One tap adds an idea to the itinerary as Suggested, on the first open
+ * slot that suits it (an event on its date); a place to stay goes to the lodging vote. The first time
+ * an Owner opens a stop with no ideas, they're found then; anyone else sees what's been found.
+ */
+export function ExplorePane({
+  trip,
+  stops,
+  items,
+  ideas,
+  canEdit,
+  canVoteLodging,
+  lodgingTitles,
+  tastesShared,
+  onFind,
+  onAdd,
+  onAddStay,
+  onRemove,
+  onOpenPlan,
+}: {
+  trip: Trip;
+  stops: Stop[];
+  items: Item[];
+  /** Null while loading, or on a database without Explore. */
+  ideas: TripIdea[] | null;
+  /** An Owner: finds ideas, adds them to the itinerary, takes them off. */
+  canEdit: boolean;
+  /** Anyone on the trip can put a place to stay up for the vote (Logistics). */
+  canVoteLodging: boolean;
+  lodgingTitles: string[];
+  /** How many on the trip shared their preferences (3 or more and the AI uses them). */
+  tastesShared: number;
+  onFind: (stop: string, category?: Category) => Promise<ExploreResult>;
+  onAdd: (idea: TripIdea, day: string, part: DayPart) => Promise<void>;
+  onAddStay: (idea: TripIdea) => Promise<void>;
+  onRemove: (idea: TripIdea) => Promise<void>;
+  onOpenPlan: (item: Item) => void;
+}) {
+  const [stop, setStop] = useState(stops[0]?.name ?? "");
+  const [only, setOnly] = useState<Category | "all">("all");
+  const [finding, setFinding] = useState<{ stop: string; category: Category | null } | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [note, setNote] = useState<string | null>(null);
+  const tried = useRef(new Set<string>());
+  useEffect(() => {
+    if (!stops.some((s) => s.name === stop)) setStop(stops[0]?.name ?? "");
+  }, [stops, stop]);
+
+  const find = async (where: string, category?: Category) => {
+    setError(null);
+    setNote(null);
+    setFinding({ stop: where, category: category ?? null });
+    try {
+      const r = await onFind(where, category);
+      if (r.note) setNote(r.note);
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setFinding(null);
+    }
+  };
+
+  // The first time an Owner opens a stop with no ideas, find them (once per stop per visit).
+  const mine = useMemo(() => (ideas ?? []).filter((i) => i.stop === stop), [ideas, stop]);
+  useEffect(() => {
+    if (!canEdit || ideas === null || !stop || mine.length > 0 || finding || tried.current.has(stop)) return;
+    tried.current.add(stop);
+    void find(stop);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [canEdit, ideas, stop, mine.length, finding]);
+
+  const s = stops.find((x) => x.name === stop);
+  const days = stopDays(stop, stops, trip);
+  const taken = useMemo(() => takenSlots(items), [items]);
+  const counts = kindCounts(ideas ?? [], stop);
+  const groups = groupIdeas(ideas ?? [], stop, only);
+  const hasStay = items.some((i) => i.kind === "stay" && s && i.day >= s.start_date && i.day <= s.end_date);
+  const lodging = new Set(lodgingTitles.map(normName));
+  const busyHere = finding?.stop === stop;
+
+  return (
+    <section aria-labelledby="explore-title" className="space-y-4" data-testid="explore">
+      <header className="space-y-1">
+        <h2 id="explore-title" className="flex items-center gap-2 font-display text-2xl font-bold">
+          <Binoculars className="size-5 text-primary" /> Explore {stop}
+        </h2>
+        <p className="text-sm">
+          Ideas picked for {s ? dateRange(s.start_date, s.end_date) : "your dates"}, what's already on your itinerary
+          {tastesShared >= 3 ? ", and the group's preferences" : ""}. Add the ones you like; they go on as Suggested so everyone can weigh in.
+        </p>
+        {tastesShared < 3 && (
+          <p className="text-xs text-muted-foreground">Once 3 or more people share their preferences (People, then your profile), ideas lean toward what the group likes.</p>
+        )}
+      </header>
+
+      {stops.length > 1 && (
+        <div role="tablist" aria-label="Stops" className="flex flex-wrap gap-2">
+          {stops.map((x) => (
+            <button
+              key={x.id}
+              role="tab"
+              aria-selected={x.name === stop}
+              onClick={() => {
+                setStop(x.name);
+                setNote(null);
+              }}
+              className={`rounded-full px-3.5 py-1.5 text-sm font-semibold transition-colors ${x.name === stop ? "bg-primary text-primary-foreground shadow-md" : "bg-white/70 hover:bg-white"}`}
+            >
+              {x.name} <span className="font-normal opacity-80">· {dateRange(x.start_date, x.end_date)}</span>
+            </button>
+          ))}
+        </div>
+      )}
+
+      <div role="group" aria-label="Kinds of ideas" className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:px-0" data-testid="explore-kinds">
+        {(["all", ...CATEGORIES] as const).map((c) => {
+          const Icon = c === "all" ? null : ICON[c];
+          const n = c === "all" ? mine.length : counts[c];
+          return (
+            <button
+              key={c}
+              type="button"
+              aria-pressed={only === c}
+              onClick={() => setOnly(c)}
+              className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm font-semibold transition-colors ${
+                only === c ? "border-foreground bg-foreground text-white" : "border-foreground/15 bg-white/70 hover:bg-white"
+              }`}
+            >
+              {Icon && <Icon className="size-3.5" />}
+              {c === "all" ? "All" : CATEGORY_CHIP[c]}
+              {n > 0 && <span className={`text-xs ${only === c ? "text-white/80" : "text-muted-foreground"}`}>{n}</span>}
+            </button>
+          );
+        })}
+      </div>
+
+      {error && <ErrorNote>{error}</ErrorNote>}
+      {note && <p className="rounded-xl bg-white/60 px-3 py-2 text-sm">{note}</p>}
+
+      {busyHere && finding?.category === null && (
+        <div className="glass-card-solid space-y-3 rounded-2xl p-4" role="status" data-testid="explore-finding">
+          <p className="flex items-center gap-2 font-semibold">
+            <RefreshCw className="size-4 animate-spin text-primary" /> Finding ideas for {stop}…
+          </p>
+          <p className="text-sm text-muted-foreground">Looking up restaurants, bars, sights, things to do and events on your dates. This takes about a minute.</p>
+          <div className="grid gap-3 sm:grid-cols-2" aria-hidden>
+            {[0, 1, 2, 3].map((k) => (
+              <div key={k} className="h-28 animate-pulse rounded-xl bg-white/60" />
+            ))}
+          </div>
+        </div>
+      )}
+
+      {ideas !== null && mine.length === 0 && !busyHere && (
+        <div className="glass-card-solid rounded-2xl p-4 text-sm">
+          {canEdit ? (
+            <>
+              <p>No ideas for {stop} yet.</p>
+              <Button size="sm" className="mt-2" onClick={() => void find(stop)}>
+                <Binoculars /> Find ideas
+              </Button>
+            </>
+          ) : (
+            <p>No ideas for {stop} yet. They show up here once one of the trip's owners opens Explore.</p>
+          )}
+        </div>
+      )}
+
+      {groups.map(({ category, ideas: list }) => {
+        const Icon = ICON[category];
+        const moreBusy = busyHere && finding?.category === category;
+        return (
+          <section key={category} aria-labelledby={`explore-${category}`} data-testid={`explore-group-${category}`} className="space-y-2">
+            <h3 id={`explore-${category}`} className="flex items-center gap-2 font-display text-lg font-bold">
+              <Icon className="size-4 text-primary" /> {CATEGORY_LABEL[category]}
+            </h3>
+            {category === "stay" && hasStay && list.length === 0 && (
+              <p className="text-sm">You already have a place to stay in {stop}, so Explore skipped these.</p>
+            )}
+            {category !== "stay" && list.length === 0 && !moreBusy && <p className="text-sm">None yet.</p>}
+            {list.length > 0 && (
+              <ul className="grid gap-3 sm:grid-cols-2">
+                {list.map((idea) => (
+                  <IdeaCard
+                    key={idea.id}
+                    idea={idea}
+                    days={days}
+                    taken={taken}
+                    canEdit={canEdit}
+                    canVoteLodging={canVoteLodging}
+                    already={onTrip(idea, items) as Item | null}
+                    inVote={lodging.has(normName(idea.title))}
+                    onAdd={onAdd}
+                    onAddStay={onAddStay}
+                    onRemove={onRemove}
+                    onOpenPlan={onOpenPlan}
+                  />
+                ))}
+              </ul>
+            )}
+            {canEdit && (
+              <Button size="sm" variant="glass" className="!bg-white/60 font-semibold" disabled={Boolean(finding)} onClick={() => void find(stop, category)} data-testid={`explore-more-${category}`}>
+                {moreBusy ? <RefreshCw className="animate-spin" /> : <Plus />} {moreBusy ? "Finding…" : category === "stay" && list.length === 0 ? "Find places to stay" : CATEGORY_MORE[category]}
+              </Button>
+            )}
+          </section>
+        );
+      })}
+    </section>
+  );
+}
+
+function IdeaCard({
+  idea,
+  days,
+  taken,
+  canEdit,
+  canVoteLodging,
+  already,
+  inVote,
+  onAdd,
+  onAddStay,
+  onRemove,
+  onOpenPlan,
+}: {
+  idea: TripIdea;
+  days: string[];
+  taken: Set<string>;
+  canEdit: boolean;
+  canVoteLodging: boolean;
+  already: Item | null;
+  inVote: boolean;
+  onAdd: (idea: TripIdea, day: string, part: DayPart) => Promise<void>;
+  onAddStay: (idea: TripIdea) => Promise<void>;
+  onRemove: (idea: TripIdea) => Promise<void>;
+  onOpenPlan: (item: Item) => void;
+}) {
+  const first = firstSlot(idea, days, taken);
+  const [day, setDay] = useState(first.day);
+  const [part, setPart] = useState<DayPart>(first.part);
+  const [changing, setChanging] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const run = async (fn: () => Promise<void>) => {
+    setBusy(true);
+    setError(null);
+    try {
+      await fn();
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+  const when = idea.best_day ? `${longDay(idea.best_day)}${idea.best_time ? `, ${idea.best_time}` : ""}` : `Best ${PART_LABEL[idea.best_part].toLowerCase()}${idea.best_time ? `, ${idea.best_time}` : ""}`;
+
+  return (
+    <li className="glass-card-solid relative flex flex-col rounded-2xl p-3.5" data-testid="idea-card">
+      {canEdit && !already && (
+        <button
+          type="button"
+          aria-label={`Not for us: take ${idea.title} off`}
+          title="Not for us"
+          disabled={busy}
+          onClick={() => void run(() => onRemove(idea))}
+          className="absolute right-1.5 top-1.5 grid size-9 place-items-center rounded-full text-muted-foreground hover:bg-white/70 hover:text-foreground"
+        >
+          <X className="size-4" />
+        </button>
+      )}
+      <p className="flex flex-wrap items-baseline gap-x-2 pr-8">
+        <span className="font-display text-base font-bold leading-snug">{idea.title}</span>
+        {idea.price_level && (
+          <span className="text-sm font-semibold text-gold-dark" aria-label={`Price ${idea.price_level}`}>
+            {idea.price_level}
+          </span>
+        )}
+      </p>
+      {idea.description && <p className="mt-0.5 text-sm">{idea.description}</p>}
+      {idea.why && <p className="mt-1 text-xs text-muted-foreground">{idea.why}</p>}
+      <p className="mt-1 text-xs font-semibold">
+        {when}
+        {idea.needs_reservation ? " · book ahead" : ""}
+      </p>
+      <div className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-xs">
+        <a href={mapsLink(idea.title, idea.location)} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 font-semibold underline underline-offset-2">
+          <MapPin className="size-3" /> Map
+        </a>
+        <a href={idea.source_url} target="_blank" rel="noreferrer" className="inline-flex min-w-0 items-center gap-1 text-muted-foreground underline underline-offset-2">
+          <ExternalLink className="size-3 shrink-0" /> <span className="truncate">Found on {hostOf(idea.source_url)}</span>
+        </a>
+      </div>
+      <div className="mt-auto pt-2.5">
+        {already ? (
+          <button type="button" onClick={() => onOpenPlan(already)} className="inline-flex items-center gap-1 rounded-full bg-green-100 px-2.5 py-1 text-xs font-semibold text-green-900 hover:bg-green-200">
+            <CalendarCheck className="size-3.5" /> On the itinerary · {longDay(already.day)}
+          </button>
+        ) : idea.category === "stay" ? (
+          inVote ? (
+            <p className="inline-flex items-center gap-1 rounded-full bg-green-100 px-2.5 py-1 text-xs font-semibold text-green-900">
+              <Check className="size-3.5" /> In the lodging vote
+            </p>
+          ) : canVoteLodging ? (
+            <Button size="sm" disabled={busy} onClick={() => void run(() => onAddStay(idea))}>
+              <Vote /> Add to the lodging vote
+            </Button>
+          ) : null
+        ) : canEdit ? (
+          <div className="space-y-2">
+            {changing && (
+              <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-2">
+                <select className="field !h-9 !py-0 text-sm" value={day} onChange={(e) => setDay(e.target.value)} aria-label={`Day for ${idea.title}`}>
+                  {days.map((d) => (
+                    <option key={d} value={d}>
+                      {longDay(d)}
+                    </option>
+                  ))}
+                </select>
+                <select className="field !h-9 !w-28 !py-0 text-sm" value={part} onChange={(e) => setPart(e.target.value as DayPart)} aria-label={`Part of the day for ${idea.title}`}>
+                  {PARTS.map((p) => (
+                    <option key={p} value={p}>
+                      {PART_LABEL[p]}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+              <Button size="sm" disabled={busy} onClick={() => void run(() => onAdd(idea, day, part))} data-testid="idea-add">
+                <Plus /> Add · {longDay(day).replace(/^(\w+), /, "$1 ")} {PART_LABEL[part].toLowerCase()}
+              </Button>
+              {!changing && (
+                <button type="button" className="min-h-9 px-1 text-xs font-semibold underline underline-offset-2" onClick={() => setChanging(true)}>
+                  Change day
+                </button>
+              )}
+            </div>
+          </div>
+        ) : null}
+        {error && <p className="mt-1 text-xs font-semibold text-red-800">{error}</p>}
+      </div>
+    </li>
+  );
+}

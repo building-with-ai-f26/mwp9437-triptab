@@ -1,6 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
-import { CalendarDays, CalendarPlus, Check, Compass, FileText, FileUp, LayoutDashboard, ListChecks, Pencil, Plus, Settings, Sparkles, Trash2, UserPlus, Users, Wallet } from "lucide-react";
+import { Binoculars, CalendarDays, CalendarPlus, Check, Compass, FileText, FileUp, LayoutDashboard, ListChecks, Pencil, Plus, Settings, Sparkles, Trash2, UserPlus, Users, Wallet } from "lucide-react";
 import { PlanWithAiDialog } from "../components/trip/PlanWithAi";
 import { TopBar } from "../components/TopBar";
 import { ConfirmBanner } from "../components/ConfirmBanner";
@@ -12,8 +12,10 @@ import { ActionsCard } from "../components/trip/Actions";
 import { PackingCards } from "../components/trip/Packing";
 import { addPackingItems, loadPacking, makeGuide, removePackingItem, setPacked, type PackingBundle } from "../lib/packing";
 import { DatesCard, DoneVoting, LodgingCard, LogisticsBack, LogisticsRows, StaysCard, TravelGaps, type LogisticsPage } from "../components/trip/Logistics";
+import { ExplorePane } from "../components/trip/Explore";
+import { exploreIdeas, ideaNotes, itemKindFor, loadIdeas, removeIdea, type TripIdea } from "../lib/explore";
 import { journeyOrder } from "../lib/journey";
-import { datesSummary, decideDates, lodgingSummary, reopenDates, setDoneVoting, stayPlans, transitSummary, travelPlans, whoHasTravel } from "../lib/logisticsHub";
+import { actionsSummary, datesSummary, decideDates, lodgingSummary, reopenDates, setDoneVoting, stayPlans, transitSummary, travelPlans, whoHasTravel } from "../lib/logisticsHub";
 import {
   addLodging, bookLodging, clearDatePoll, daysBetween, loadLogistics, lookupListing, type ListingShot, removeLodging, setComment, setDatePoll, setMyDays, setVote as setLodgingVote, stopsForStretch, unbookLodging, updateLodging,
   type LogisticsBundle,
@@ -140,7 +142,7 @@ import { photoFor } from "../lib/photos";
 import { track } from "../lib/analytics";
 
 /** Desktop adds Overview: the itinerary with every card beside it. A phone shows it as Itinerary. */
-type Tab = "overview" | "itinerary" | "logistics" | "money" | "todo" | "people";
+type Tab = "overview" | "itinerary" | "explore" | "logistics" | "money" | "todo" | "people";
 
 /**
  * One trip. With `sample` (C73, 12/5), the made-up sample trip from the landing page: shown from
@@ -182,8 +184,15 @@ export default function TripPage({ sample }: { sample?: TripBundle } = {}) {
   const restore = useRef<Tab | null>(null);
   // Logistics (12/12): the three rows, or one of their pages. Tapping the tab again goes back to the rows.
   const [logiPage, setLogiPage] = useState<LogisticsPage | null>(null);
+  const hasLogistics = useRef(false);
   const [weighing, setWeighing] = useState(false);
   const pickTab = (next: Tab) => {
+    // Actions sits under Logistics (Mike's call, 12/12): a link to Actions opens that page.
+    if (next === "todo" && hasLogistics.current) {
+      setLogiPage("actions");
+      next = "logistics";
+      if (tab === "logistics") return window.scrollTo({ top: 0 });
+    }
     if (next === tab && next === "logistics" && logiPage) {
       setWeighing(false);
       return setLogiPage(null);
@@ -265,6 +274,10 @@ export default function TripPage({ sample }: { sample?: TripBundle } = {}) {
   const [packing, setPacking] = useState<PackingBundle | null>(null);
   // Logistics (12/7): when everyone can go and where the group stays, asked apart the same way.
   const [logistics, setLogistics] = useState<LogisticsBundle | null>(null);
+  hasLogistics.current = Boolean(logistics);
+  // Explore (Mike's ask, 12/12): the trip's ideas, read when the tab is first opened.
+  const [ideas, setIdeas] = useState<TripIdea[] | null>(null);
+  const [ideasAsked, setIdeasAsked] = useState(false);
   const reload = useCallback(
     () =>
       Promise.all([
@@ -295,6 +308,14 @@ export default function TripPage({ sample }: { sample?: TripBundle } = {}) {
     document.addEventListener("visibilitychange", onFocus);
     return () => document.removeEventListener("visibilitychange", onFocus);
   }, [reload, id]);
+
+  // Explore's ideas: read the first time the tab opens, then kept fresh with each reload.
+  useEffect(() => {
+    if (sample || tab !== "explore" || ideasAsked) return;
+    setIdeasAsked(true);
+    loadIdeas(id).then((r) => setIdeas(r ?? []));
+  }, [tab, ideasAsked, id, sample]);
+  const reloadIdeas = useCallback(() => loadIdeas(id).then((r) => r && setIdeas(r)), [id]);
 
   // Recently deleted follows every reload, so a delete or a restore shows there at once.
   useEffect(() => {
@@ -1000,7 +1021,7 @@ export default function TripPage({ sample }: { sample?: TripBundle } = {}) {
             id: "logistics",
             tab: "logistics" as Tab,
             title: "Logistics",
-            body: "Dates, transit and lodging, each in a line: what's settled, or what's still waiting on you. Open one for the detail: mark the days you're free on a calendar, see everyone's flights, vote on places to stay.",
+            body: "Dates, transit, lodging and actions, each in a line: what's settled, or what's still waiting on you. Open one for the detail: mark the days you're free on a calendar, see everyone's flights, vote on places to stay, and the to-dos, local tips and packing list.",
             target: () => document.querySelector(wide ? '[data-tour="tab-logistics"]' : '[data-testid="logistics-pane"]'),
           },
         ]
@@ -1053,9 +1074,12 @@ export default function TripPage({ sample }: { sample?: TripBundle } = {}) {
     [
       ["itinerary", "Itinerary", CalendarDays],
       // Logistics (12/7): only where the database has it, so the bar never shows an empty tab.
+      // Explore (Mike's ask, 12/12): ideas to build the itinerary from. Not on the sample trip.
+      ...(!sample ? ([["explore", "Explore", Binoculars]] as const) : []),
       ...(logistics ? ([["logistics", "Logistics", Compass]] as const) : []),
       ["money", "Money", Wallet],
-      ["todo", "Actions", ListChecks],
+      // Actions is a row under Logistics now (Mike's call, 12/12), so the bottom bar has room for Explore.
+      ...(logistics ? [] : ([["todo", "Actions", ListChecks]] as const)),
       ["people", "People", Users],
     ] as const
   );
@@ -1399,9 +1423,71 @@ export default function TripPage({ sample }: { sample?: TripBundle } = {}) {
                   ? "grid grid-cols-[380px_minmax(0,1fr)] items-start gap-8"
                   : wide && tab === "logistics"
                     ? ""
+                  : wide && tab === "explore"
+                    ? "mx-auto max-w-4xl"
                   : `space-y-4 ${wide ? "mx-auto max-w-2xl" : ""}`
             } ${tab === "itinerary" ? "hidden" : ""}`}
           >
+            {!sample && !overview && tab === "explore" && (
+              <ExplorePane
+                trip={trip}
+                stops={stops}
+                items={items}
+                ideas={ideas}
+                canEdit={editable}
+                canVoteLodging={Boolean(logistics && meId)}
+                lodgingTitles={(logistics?.options ?? []).map((o) => o.title)}
+                tastesShared={tastes.length}
+                onFind={async (where, category) => {
+                  const r = await exploreIdeas(trip.id, where, category);
+                  track("explore ideas found", { category: category ?? "all", ideas: r.ideas.length, tastes: r.tastes_used, cost_usd: r.usage?.cost_usd ?? null });
+                  await reloadIdeas();
+                  return r;
+                }}
+                onAdd={async (idea, day, part) => {
+                  await createPlan(
+                    {
+                      kind: itemKindFor(idea.category),
+                      title: idea.title,
+                      day,
+                      part,
+                      end_day: null,
+                      location: idea.location,
+                      link: mapsLink(idea.title, idea.location),
+                      notes: ideaNotes(idea),
+                      status: "suggested",
+                      est_cents: null,
+                      cost_type: "total",
+                      ...(idea.best_time && /^([01]?\d|2[0-3]):[0-5]\d$/.test(idea.best_time) ? { start_time: idea.best_time } : {}),
+                    },
+                    undefined,
+                    "ai plan",
+                  );
+                  track("explore idea added", { category: idea.category, price_level: idea.price_level, event: Boolean(idea.best_day) });
+                  await reload();
+                }}
+                onAddStay={async (idea) => {
+                  if (!meId) return;
+                  await addLodging(trip.id, meId, {
+                    title: idea.title,
+                    url: idea.source_url,
+                    photo_url: null,
+                    price_cents: null,
+                    price_basis: "total",
+                    notes: [idea.description, idea.why].filter(Boolean).join(" ").slice(0, 500) || null,
+                    place: idea.location,
+                  });
+                  track("explore idea added", { category: "stay", price_level: idea.price_level, event: false });
+                  await reload();
+                }}
+                onRemove={async (idea) => {
+                  await removeIdea(idea.id);
+                  track("explore idea removed", { category: idea.category });
+                  await reloadIdeas();
+                }}
+                onOpenPlan={openPlan}
+              />
+            )}
             {logistics && (
               <div
                 className={`${!overview && tab === "logistics" ? "" : "hidden"} space-y-4 ${wide ? "mx-auto max-w-2xl" : ""}`}
@@ -1418,6 +1504,7 @@ export default function TripPage({ sample }: { sample?: TripBundle } = {}) {
                       { page: "dates", summary: datesSummary(trip, stops, logistics, travelers, sample ? null : meId) },
                       { page: "transit", summary: transitSummary(items, itemPeople, travelers, sample ? null : meId, new Date().toLocaleDateString("en-CA")) },
                       { page: "lodging", summary: lodgingSummary(items, logistics, travelers, sample ? null : meId) },
+                      { page: "actions", summary: actionsSummary(todos, sample ? null : meId) },
                     ]}
                   />
                 )}
@@ -1584,7 +1671,8 @@ export default function TripPage({ sample }: { sample?: TripBundle } = {}) {
                 )}
               </div>
             )}
-            <div className={overview || tab === "todo" ? "" : "hidden"}>
+            {/* Actions: a card on Overview, and the Actions page under Logistics (Mike's call, 12/12). */}
+            <div className={overview || tab === "todo" || (tab === "logistics" && logiPage === "actions") ? (!overview && wide && tab === "logistics" ? "mx-auto max-w-2xl" : "") : "hidden"}>
               <ActionsCard
                 trip={trip}
                 actions={todos}
@@ -1802,13 +1890,14 @@ export default function TripPage({ sample }: { sample?: TripBundle } = {}) {
 
       {touring && (
         <Tour
-          steps={tourSteps}
+          // With Actions under Logistics (12/12), the Logistics step covers it.
+          steps={logistics ? tourSteps.filter((t) => t.id !== "todo") : tourSteps}
           onTab={(t) => setTab(wide ? "overview" : t)}
           onClose={(finished, step) => {
             setTouring(false);
             markTourSeen();
             setTab("overview");
-            track(finished ? "tour finished" : "tour skipped", { step: step + 1, steps: tourSteps.length });
+            track(finished ? "tour finished" : "tour skipped", { step: step + 1, steps: tourSteps.length - (logistics ? 1 : 0) });
           }}
         />
       )}
