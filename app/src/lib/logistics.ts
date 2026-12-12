@@ -13,6 +13,8 @@ export interface DatePoll {
   to_day: string;
   nights: number;
   updated_at: string;
+  /** An Owner locked in the trip's dates from the answers (12/12); missing on a database without it yet. */
+  decided_at?: string | null;
 }
 
 /** One person's answer: the days in the window they can go. An empty list means none of them. */
@@ -62,16 +64,26 @@ export interface LogisticsBundle {
   options: LodgingOption[];
   votes: LodgingVote[];
   comments: LodgingComment[];
+  /** Who said they're done voting on places (12/12). */
+  done: VotingDone[];
+}
+
+export interface VotingDone {
+  traveler_id: string;
+  trip_id: string;
+  done_at: string;
 }
 
 /** Everything on the Logistics tab. Null when this database doesn't have it yet: the app hides the tab. */
 export async function loadLogistics(tripId: string): Promise<LogisticsBundle | null> {
-  const [poll, answers, options, votes, comments] = await Promise.all([
+  const [poll, answers, options, votes, comments, done] = await Promise.all([
     supabase.from("date_polls").select("*").eq("trip_id", tripId).maybeSingle(),
     supabase.from("availability").select("*").eq("trip_id", tripId),
     supabase.from("lodging_options").select("*").eq("trip_id", tripId).order("created_at"),
     supabase.from("lodging_votes").select("option_id, traveler_id, vote, lodging_options!inner(trip_id)").eq("lodging_options.trip_id", tripId),
     supabase.from("lodging_comments").select("option_id, traveler_id, body, updated_at, lodging_options!inner(trip_id)").eq("lodging_options.trip_id", tripId).order("updated_at"),
+    // 12/12: a database without the table yet still shows the tab, just without "done voting".
+    supabase.from("lodging_done").select("*").eq("trip_id", tripId),
   ]);
   if (poll.error || answers.error || options.error || votes.error || comments.error) return null;
   return {
@@ -85,6 +97,7 @@ export async function loadLogistics(tripId: string): Promise<LogisticsBundle | n
       body,
       updated_at,
     })),
+    done: done.error ? [] : (done.data as VotingDone[]),
   };
 }
 
@@ -107,7 +120,7 @@ export async function setDatePoll(tripId: string, from: string, to: string, nigh
   if (problem) throw new Error(problem);
   const { error } = await supabase
     .from("date_polls")
-    .upsert({ trip_id: tripId, from_day: from, to_day: to, nights, updated_at: new Date().toISOString() });
+    .upsert({ trip_id: tripId, from_day: from, to_day: to, nights, updated_at: new Date().toISOString(), decided_at: null });
   if (error) throw new Error(friendly(error));
 }
 
