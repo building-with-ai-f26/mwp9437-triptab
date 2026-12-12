@@ -101,7 +101,7 @@ describe("explore in the app", () => {
   it("puts an idea on its stop's first open slot in its best part, or an event on its date", () => {
     const days = stopDays("Chamonix", stops, trip);
     expect(days[0]).toBe("2027-02-04");
-    expect(days.at(-1)).toBe("2027-02-12");
+    expect(days[days.length - 1]).toBe("2027-02-12");
     const taken = takenSlots([
       { day: "2027-02-04", part: "evening", end_day: null, end_part: null, kind: "meal" },
       { day: "2027-02-05", part: "morning", end_day: "2027-02-05", end_part: "evening", kind: "activity" },

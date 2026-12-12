@@ -172,7 +172,7 @@ export function checkIdeas(
       why: text(o.why, 240) ?? "",
       price_level: PRICE_LEVELS.find((p) => p === o.price_level) ?? null,
       best_part: part,
-      best_day: dayOk ? day : null,
+      best_day: category === "events" && dayOk ? day : null,
       best_time: time,
       needs_reservation: o.needs_reservation === true,
       location: text(o.location, 200),
