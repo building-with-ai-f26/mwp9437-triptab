@@ -208,15 +208,34 @@ describe("one card per span (T5, C58)", () => {
     const shred = item({ title: "Shred", day: "2027-02-05", end_day: "2027-02-11", end_part: "day", start_time: "10:00", end_time: "15:00" });
     const fri = layoutOn("2027-02-05", [f, shred]);
     expect(fri.segments).toHaveLength(1);
-    expect(fri.segments[0].lanes.map((lane) => lane.map((r) => r.item.title))).toEqual([["Shred"]]);
-    expect(fri.segments[0].before.map(show)).toEqual(["UA 956:0-0:line:Lands 7:25 AM"]);
-    expect(fri.segments[0].singles).toEqual({});
+    expect(fri.segments[0].stack?.map(show)).toEqual(["UA 956:0-0:line:Lands 7:25 AM", "Shred:0-1:card:Day 1 of 7 · 10:00 AM to 3:00 PM"]);
+  });
+
+  it("skiing 9 to 3, then an idea 3 to 6 from Day to Evening: one column, not two lanes (12/12)", () => {
+    const shred = item({ title: "Shred", day: "2027-02-05", end_day: "2027-02-11", end_part: "day", start_time: "09:00", end_time: "15:00" });
+    const idea = item({ title: "La Folie Douce", status: "suggested", day: "2027-02-06", part: "day", end_part: "evening", start_time: "15:00", end_time: "18:00" });
+    const sat = layoutOn("2027-02-06", [shred, idea]);
+    expect(sat.segments).toHaveLength(1);
+    expect(sat.segments[0].stack?.map((r) => r.item.title)).toEqual(["Shred", "La Folie Douce"]);
+    // Day 2 is its own card, not a "continues" line.
+    expect(sat.segments[0].stack?.[0].daily).toBe(true);
+    expect(sat.segments[0].stack?.[0].first).toBe(false);
+  });
+
+  it("overlapping times keep two lanes", () => {
+    const sat = layoutOn("2027-02-06", [
+      item({ title: "Ski", end_part: "day", start_time: "09:00", end_time: "15:00" }),
+      item({ title: "Lesson", part: "day", end_part: "evening", start_time: "14:00", end_time: "17:00" }),
+    ]);
+    expect(sat.segments[0].stack).toBeNull();
+    expect(sat.segments[0].lanes).toHaveLength(2);
   });
 
   it("a flight that lands after the span starts still sits beside it", () => {
     const f = item({ kind: "flight", title: "UA 956", day: "2027-02-04", part: "evening", end_day: "2027-02-05", end_part: "morning", start_time: "17:35", end_time: "10:30" });
     const shred = item({ title: "Shred", day: "2027-02-05", end_part: "day", start_time: "10:00", end_time: "15:00" });
     const fri = layoutOn("2027-02-05", [f, shred]);
+    expect(fri.segments[0].stack).toBeNull();
     expect(fri.segments[0].before).toEqual([]);
     expect(fri.segments[0].singles.morning?.map((r) => r.item.title)).toEqual(["UA 956"]);
   });

@@ -118,10 +118,15 @@ export function WeekView({ days, actions }: { days: TimelineDay[]; actions: Time
                     key={d.date + part}
                     data-segment={`${d.date}|${PARTS[seg.from]}-${PARTS[seg.to]}`}
                     // Week columns are narrow: one span stacks the day's other plans under it; two overlapping spans sit side by side.
-                    className={`flex min-w-0 gap-1 border-b border-l border-white/30 p-1 ${seg.lanes.length === 1 ? "flex-col" : ""}`}
+                    className={`flex min-w-0 gap-1 border-b border-l border-white/30 p-1 ${seg.lanes.length === 1 || seg.stack ? "flex-col" : ""}`}
                     style={{ gridColumn: col, gridRow: `${seg.from + 2} / ${seg.to + 3}` }}
                   >
-                    {seg.lanes.map((lane, li) => (
+                    {seg.stack && seg.stack.map((r) => (
+                      <div key={r.item.id} className="min-w-0" style={{ flexGrow: r.to - r.from + 1, flexBasis: 0 }}>
+                        {run(r, true)}
+                      </div>
+                    ))}
+                    {!seg.stack && seg.lanes.map((lane, li) => (
                       <div key={li} className="flex min-w-0 flex-1 flex-col gap-1">
                         {li === 0 && seg.before.map((r) => run(r))}
                         {lane.map((r) => (
@@ -132,7 +137,7 @@ export function WeekView({ days, actions }: { days: TimelineDay[]; actions: Time
                         {li === 0 && seg.after.map((r) => run(r))}
                       </div>
                     ))}
-                    {singles.length > 0 && (
+                    {!seg.stack && singles.length > 0 && (
                       <div className="flex min-w-0 flex-1 flex-col gap-1">{singles.flatMap((p) => (seg.singles[p] ?? []).map((r) => run(r)))}</div>
                     )}
                   </div>
