@@ -938,12 +938,6 @@ export default function TripPage({ sample }: { sample?: TripBundle } = {}) {
       canEdit={editable}
       onOpenPlan={openPlan}
       onOpenExpense={(e) => setExpenseTarget({ kind: "general", expense: e })}
-      onRemovePayment={async (p) => {
-        const trashId = await deletePayment(p.id);
-        track("payment removed", { method: p.method });
-        await reload();
-        deletedNote(`the ${dollars(p.amount_cents)} payment`, trashId);
-      }}
       onEditPayment={(p) => {
         setEditingPaymentId(p.id);
         setPaymentTarget({ from: p.from_traveler, to: p.to_traveler, cents: p.amount_cents, paidOn: p.paid_on, method: p.method, note: p.note ?? "" });
@@ -2326,6 +2320,20 @@ export default function TripPage({ sample }: { sample?: TripBundle } = {}) {
           setPaymentTarget(null);
           setEditingPaymentId(null);
         }}
+        onDelete={
+          editingPaymentId
+            ? async () => {
+                const pid = editingPaymentId;
+                const p = payments?.find((x) => x.id === pid);
+                const trashId = await deletePayment(pid);
+                track("payment removed", { method: p?.method ?? paymentTarget?.method });
+                setPaymentTarget(null);
+                setEditingPaymentId(null);
+                await reload();
+                deletedNote(`the ${dollars(p?.amount_cents ?? paymentTarget?.cents ?? 0)} payment`, trashId);
+              }
+            : undefined
+        }
         onSave={async (draft) => {
           if (editingPaymentId) {
             await updatePayment(editingPaymentId, draft);

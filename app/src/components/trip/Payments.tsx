@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from "react";
-import { ArrowRight, Banknote } from "lucide-react";
+import { ArrowRight, Banknote, Trash2 } from "lucide-react";
 import { Button, DarkField, Dialog, Segmented } from "../ui";
 import type { PaymentDraft, PaymentMethod } from "../../lib/api";
 import { zelleLabel } from "../../lib/pay";
@@ -359,6 +359,7 @@ export function RecordPaymentDialog({
   editing = false,
   onClose,
   onSave,
+  onDelete,
 }: {
   prefill: Partial<PaymentDraft> | null;
   /** Changing a recorded payment rather than recording a new one. */
@@ -368,10 +369,15 @@ export function RecordPaymentDialog({
   canEdit: boolean;
   onClose: () => void;
   onSave: (draft: PaymentDraft) => Promise<void>;
+  /**
+   * Deleting lives here, inside Edit payment, not as an X on the list's row: the X was too easy to
+   * tap by accident (Mike's 12/12 review). It goes to Recently deleted, with Undo.
+   */
+  onDelete?: () => Promise<void>;
 }) {
   return (
     <Dialog open={prefill !== null} onClose={onClose} title={editing ? "Edit payment" : "Record a payment"}>
-      {prefill && <PaymentForm key={JSON.stringify(prefill)} {...{ prefill, travelers, meId, canEdit, editing, onClose, onSave }} />}
+      {prefill && <PaymentForm key={JSON.stringify(prefill)} {...{ prefill, travelers, meId, canEdit, editing, onClose, onSave, onDelete }} />}
     </Dialog>
   );
 }
@@ -384,6 +390,7 @@ function PaymentForm({
   editing,
   onClose,
   onSave,
+  onDelete,
 }: {
   prefill: Partial<PaymentDraft>;
   travelers: Traveler[];
@@ -392,6 +399,7 @@ function PaymentForm({
   editing: boolean;
   onClose: () => void;
   onSave: (draft: PaymentDraft) => Promise<void>;
+  onDelete?: () => Promise<void>;
 }) {
   const others = travelers.filter((t) => t.id !== meId);
   const [from, setFrom] = useState(prefill.from ?? meId ?? travelers[0]?.id ?? "");
@@ -421,6 +429,20 @@ function PaymentForm({
     setError(null);
     try {
       await onSave({ from, to, cents: toCents(typed), paidOn, method, note });
+    } catch (err) {
+      setError((err as Error).message);
+      setBusy(false);
+    }
+  };
+
+  const remove = async () => {
+    if (!onDelete) return;
+    const cents = prefill.cents ?? 0;
+    if (!window.confirm(`Delete this ${dollars(cents)} payment? Balances go back to before it. It waits in Recently deleted for 30 days.`)) return;
+    setBusy(true);
+    setError(null);
+    try {
+      await onDelete();
     } catch (err) {
       setError((err as Error).message);
       setBusy(false);
@@ -472,13 +494,22 @@ function PaymentForm({
         </p>
       )}
       <p className="mb-3 text-xs text-white/70">TripTab only records it; the money moves in Venmo, cash or your bank's app.</p>
-      <div className="flex justify-end gap-2">
-        <Button type="button" variant="light" onClick={onClose}>
-          Cancel
-        </Button>
-        <Button type="submit" disabled={busy}>
-          {busy ? "Saving..." : editing ? "Save changes" : "Record payment"}
-        </Button>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        {editing && onDelete ? (
+          <Button type="button" variant="light" size="sm" className="text-red-200" disabled={busy} onClick={remove}>
+            <Trash2 /> Delete payment
+          </Button>
+        ) : (
+          <span />
+        )}
+        <div className="ml-auto flex gap-2">
+          <Button type="button" variant="light" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button type="submit" disabled={busy}>
+            {busy ? "Saving..." : editing ? "Save changes" : "Record payment"}
+          </Button>
+        </div>
       </div>
     </form>
   );
