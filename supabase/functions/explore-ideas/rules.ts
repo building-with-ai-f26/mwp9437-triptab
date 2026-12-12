@@ -115,7 +115,7 @@ Rules:
 - Mix price levels within a kind unless the preferences say otherwise. price_level is a range from the source or the kind of place, never a price. Never invent a price, an opening time or an address.
 - why says in a few words why it fits this trip ("Walk from your chalet", "A rest-day spa after 3 ski days").
 
-Finish by calling offer_ideas exactly once.`;
+Finish by calling offer_ideas exactly once, with every idea in it. Never call it with an empty or placeholder list while you have ideas.`;
 
 const text = (v: unknown, max: number): string | null => (typeof v === "string" && v.trim() ? v.trim().replace(/\s+/g, " ").slice(0, max) : null);
 export const normName = (s: string) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]+/g, " ").trim();

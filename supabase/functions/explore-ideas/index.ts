@@ -111,9 +111,10 @@ Deno.serve(async (req) => {
   const started = Date.now();
   let proposed: unknown = undefined;
   let refused = false;
+  let retried = false;
 
   try {
-    for (let turn = 0; turn < 3; turn++) {
+    for (let turn = 0; turn < 4; turn++) {
       const response = await client.messages.create(
         {
           model: MODEL,
@@ -133,13 +134,30 @@ Deno.serve(async (req) => {
       usage.cache_read_tokens += response.usage.cache_read_input_tokens ?? 0;
       usage.cache_write_tokens += response.usage.cache_creation_input_tokens ?? 0;
       usage.searches += response.usage.server_tool_use?.web_search_requests ?? 0;
+      let callId: string | null = null;
       for (const block of response.content) {
         if (block.type === "web_search_tool_result" && Array.isArray(block.content)) {
           for (const r of block.content) if (r.type === "web_search_result") searchUrls.push(r.url);
         }
-        if (block.type === "tool_use" && block.name === EXPLORE_TOOL.name) proposed = block.input;
+        if (block.type === "tool_use" && block.name === EXPLORE_TOOL.name) {
+          proposed = block.input;
+          callId = block.id;
+        }
       }
       if (response.stop_reason === "refusal") refused = true;
+      // At low effort the model sometimes hands back an empty list after searching (the 12/12 eval:
+      // 4 of 10). Once, it's told so and asked again with what it found: no new searches, a few cents.
+      const empty = callId !== null && !(Array.isArray((proposed as { ideas?: unknown[] }).ideas) && (proposed as { ideas: unknown[] }).ideas.length > 0);
+      if (empty && !retried && searchUrls.length > 0) {
+        retried = true;
+        proposed = undefined;
+        messages.push({ role: "assistant", content: response.content });
+        messages.push({
+          role: "user",
+          content: [{ type: "tool_result", tool_use_id: callId!, is_error: true, content: "The ideas list was empty. Call offer_ideas again with the ideas you found in your searches above: the kinds and counts asked for, each with its source_url." }],
+        });
+        continue;
+      }
       if (response.stop_reason !== "pause_turn" || proposed !== undefined) break;
       messages.push({ role: "assistant", content: response.content });
     }
