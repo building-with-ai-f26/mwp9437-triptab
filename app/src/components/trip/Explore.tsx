@@ -1,14 +1,18 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import {
-  BedDouble, Binoculars, CalendarCheck, Check, ExternalLink, Landmark, MapPin, Mountain, Plus, RefreshCw, Ticket, UtensilsCrossed, Vote, Wine, X,
+  BedDouble, Binoculars, CalendarCheck, Check, ExternalLink, Landmark, List, Map as MapIcon, MapPin, Mountain, Plus, RefreshCw, Star, Ticket, UtensilsCrossed, Vote, Wine, X,
 } from "lucide-react";
 import { Button, ErrorNote } from "../ui";
 import { dateRange, longDay, PART_LABEL, PARTS, type DayPart, type Item, type Stop, type Trip } from "../../lib/model";
 import { mapsLink } from "../../lib/maps";
 import {
   CATEGORIES, CATEGORY_CHIP, CATEGORY_LABEL, CATEGORY_MORE, firstSlot, groupIdeas, kindCounts, onTrip, stopDays, takenSlots,
-  type Category, type ExploreResult, type TripIdea,
+  ideaPlace, knownIdeaPlace, type Category, type ExploreResult, type IdeaPlace, type TripIdea,
 } from "../../lib/explore";
+import { CardPhoto } from "./FindPlace";
+import type { PinSource } from "../../lib/mapPins";
+
+const TripMap = lazy(() => import("./TripMap"));
 import { normName } from "../../../../supabase/functions/explore-ideas/rules.ts";
 
 const ICON: Record<Category, typeof BedDouble> = { stay: BedDouble, eat: UtensilsCrossed, drink: Wine, see: Landmark, do: Mountain, events: Ticket };
@@ -70,6 +74,9 @@ export function ExplorePane({
   const [finding, setFinding] = useState<{ stop: string; category: Category | null } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
+  // List or map (Mike's 12/12 ask). The map is the trip map, with the ideas as dotted Suggested pins.
+  const [view, setView] = useState<"list" | "map">("list");
+  const [jumpTo, setJumpTo] = useState<string | null>(null);
   const tried = useRef(new Set<string>());
   useEffect(() => {
     if (!stops.some((s) => s.name === stop)) setStop(stops[0]?.name ?? "");
@@ -120,12 +127,57 @@ export function ExplorePane({
   const lodging = new Set(lodgingTitles.map(normName));
   const busyHere = finding?.stop === stop;
 
+  // The map's pins: this stop's ideas in the chosen kind, where Google placed them (a card already
+  // seen) or else their address looked up for free. Its plans to sleep show as where you're staying.
+  const shown = useMemo(() => groups.flatMap((g) => g.ideas), [groups]);
+  const [pins, setPins] = useState<PinSource[] | null>(null);
+  const pinKey = view === "map" ? shown.map((i) => i.id).join(",") : "";
+  useEffect(() => {
+    if (view !== "map") return;
+    let live = true;
+    Promise.all(
+      shown.map(async (i): Promise<PinSource> => {
+        const known = await (knownIdeaPlace(i.id) ?? Promise.resolve(null));
+        const at = known && known !== "cap" && known.lat != null && known.lon != null ? { lat: known.lat, lon: known.lon } : undefined;
+        return { id: i.id, kind: "idea", title: i.title, where: i.location?.trim() || i.title, near: stop, day: null, idea: { category: i.category, label: CATEGORY_CHIP[i.category] }, at };
+      }),
+    ).then((p) => live && setPins(p));
+    return () => {
+      live = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pinKey, stop]);
+  const stays = useMemo(() => items.filter((i) => i.kind === "stay" && s && i.day >= s.start_date && i.day <= s.end_date), [items, s]);
+  useEffect(() => {
+    if (view !== "list" || !jumpTo) return;
+    document.getElementById(`idea-${jumpTo}`)?.scrollIntoView({ behavior: "smooth", block: "start" });
+    setJumpTo(null);
+  }, [view, jumpTo]);
+
   return (
     <section aria-labelledby="explore-title" className="space-y-4" data-testid="explore">
       <header className="space-y-1">
-        <h2 id="explore-title" className="flex items-center gap-2 font-display text-2xl font-bold">
-          <Binoculars className="size-5 text-primary" /> Explore {stop}
-        </h2>
+        <div className="flex items-center justify-between gap-3">
+          <h2 id="explore-title" className="flex min-w-0 items-center gap-2 font-display text-2xl font-bold">
+            <Binoculars className="size-5 shrink-0 text-primary" /> <span className="truncate">Explore {stop}</span>
+          </h2>
+          <div role="group" aria-label="Show as" className="flex shrink-0 rounded-full bg-white/70 p-0.5 text-sm font-semibold shadow-sm" data-testid="explore-view">
+            {(["list", "map"] as const).map((v) => {
+              const Icon = v === "list" ? List : MapIcon;
+              return (
+                <button
+                  key={v}
+                  type="button"
+                  aria-pressed={view === v}
+                  onClick={() => setView(v)}
+                  className={`inline-flex min-h-9 items-center gap-1.5 rounded-full px-3 transition-colors ${view === v ? "bg-foreground text-white" : "hover:bg-white"}`}
+                >
+                  <Icon className="size-4" /> {v === "list" ? "List" : "Map"}
+                </button>
+              );
+            })}
+          </div>
+        </div>
         <p className="text-sm">
           Picked for your dates{s ? ` (${shortRange(s.start_date, s.end_date)})` : ""}, what's on your itinerary{tastesShared >= 3 ? " and the group's tastes" : ""}. Add one and it goes on as Suggested for everyone to weigh in.
         </p>
@@ -205,7 +257,31 @@ export function ExplorePane({
         </div>
       )}
 
-      {groups.map(({ category, ideas: list }) => {
+      {view === "map" && mine.length > 0 && (
+        <div data-testid="explore-map">
+          {pins ? (
+            <Suspense fallback={<div className="h-[420px] animate-pulse rounded-2xl bg-white/50" />}>
+              <TripMap
+                items={stays}
+                stops={stops}
+                extra={pins}
+                onOpenItem={onOpenPlan}
+                onOpenExtra={(id) => {
+                  setJumpTo(id);
+                  setView("list");
+                }}
+                className="h-[460px] sm:h-[580px]"
+                testId="explore-trip-map"
+              />
+            </Suspense>
+          ) : (
+            <div className="h-[420px] animate-pulse rounded-2xl bg-white/50" />
+          )}
+          <p className="mt-2 text-xs text-muted-foreground">Dotted pins are ideas; tap one to see it. {stays.length ? "The numbered pin is where you're staying." : ""}</p>
+        </div>
+      )}
+
+      {view === "list" && groups.map(({ category, ideas: list }) => {
         const Icon = ICON[category];
         const moreBusy = busyHere && finding?.category === category;
         return (
@@ -222,6 +298,7 @@ export function ExplorePane({
                 {list.map((idea) => (
                   <IdeaCard
                     key={idea.id}
+                    tripId={trip.id}
                     idea={idea}
                     days={days}
                     first={slots.get(idea.id) ?? firstSlot(idea, days, taken)}
@@ -250,6 +327,7 @@ export function ExplorePane({
 }
 
 function IdeaCard({
+  tripId,
   idea,
   days,
   first,
@@ -262,6 +340,7 @@ function IdeaCard({
   onRemove,
   onOpenPlan,
 }: {
+  tripId: string;
   idea: TripIdea;
   days: string[];
   first: { day: string; part: DayPart };
@@ -279,6 +358,29 @@ function IdeaCard({
   const [changing, setChanging] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Google's photo, stars and page for this idea, asked for once the card is in view.
+  const card = useRef<HTMLLIElement>(null);
+  const [place, setPlace] = useState<IdeaPlace | undefined>(undefined);
+  useEffect(() => {
+    const el = card.current;
+    if (!el || typeof IntersectionObserver === "undefined") return;
+    let live = true;
+    const seen = new IntersectionObserver(
+      (entries) => {
+        if (!entries.some((e) => e.isIntersecting)) return;
+        seen.disconnect();
+        ideaPlace(tripId, idea.id).then((p) => live && setPlace(p));
+      },
+      { threshold: 0.3 },
+    );
+    seen.observe(el);
+    return () => {
+      live = false;
+      seen.disconnect();
+    };
+  }, [tripId, idea.id]);
+  const g = place && place !== "cap" ? place : null;
+  const price = g?.price ?? idea.price_level;
   const run = async (fn: () => Promise<void>) => {
     setBusy(true);
     setError(null);
@@ -293,7 +395,9 @@ function IdeaCard({
   const when = idea.best_day ? `${longDay(idea.best_day)}${idea.best_time ? `, ${idea.best_time}` : ""}` : `Best ${PART_LABEL[idea.best_part].toLowerCase()}${idea.best_time ? `, ${idea.best_time}` : ""}`;
 
   return (
-    <li className="glass-card-solid relative flex flex-col rounded-2xl p-3.5" data-testid="idea-card">
+    <li ref={card} id={`idea-${idea.id}`} className="glass-card-solid relative flex scroll-mt-24 flex-col overflow-hidden rounded-2xl p-3.5" data-testid="idea-card">
+      {place === undefined && <div className="-mx-3.5 -mt-3.5 mb-2.5 aspect-[16/9] animate-pulse bg-sand/70" aria-hidden />}
+      {g?.photo && <CardPhoto tripId={tripId} photo={g.photo} className="-mx-3.5 -mt-3.5 mb-2.5 !w-[calc(100%+1.75rem)]" />}
       {canEdit && !already && (
         <button
           type="button"
@@ -301,19 +405,34 @@ function IdeaCard({
           title="Not for us"
           disabled={busy}
           onClick={() => void run(() => onRemove(idea))}
-          className="absolute right-1.5 top-1.5 grid size-9 place-items-center rounded-full text-muted-foreground hover:bg-white/70 hover:text-foreground"
+          className="absolute right-1.5 top-1.5 z-10 grid size-9 place-items-center rounded-full bg-white/80 text-muted-foreground shadow-sm hover:bg-white hover:text-foreground"
         >
           <X className="size-4" />
         </button>
       )}
       <p className="flex flex-wrap items-baseline gap-x-2 pr-8">
         <span className="font-display text-base font-bold leading-snug">{idea.title}</span>
-        {idea.price_level && (
-          <span className="text-sm font-semibold text-gold-dark" aria-label={`Price ${idea.price_level}`}>
-            {idea.price_level}
+        {price && (
+          <span className="text-sm font-semibold text-gold-dark" aria-label={`Price ${price}`}>
+            {price}
           </span>
         )}
       </p>
+      {g?.rating != null && (
+        <a
+          href={g.maps_uri ?? mapsLink(idea.title, idea.location)}
+          target="_blank"
+          rel="noreferrer"
+          className="mt-0.5 inline-flex w-fit items-center gap-1 text-xs"
+          data-testid="idea-rating"
+          aria-label={`Rated ${g.rating} out of 5 on Google${g.rating_count != null ? ` by ${g.rating_count.toLocaleString("en-US")} people` : ""}. Read the reviews`}
+        >
+          <Star className="size-3.5 fill-amber-400 text-amber-400" />
+          <span className="font-semibold">{g.rating.toFixed(1)}</span>
+          {g.rating_count != null && <span className="text-muted-foreground">({g.rating_count.toLocaleString("en-US")})</span>}
+          <span className="text-muted-foreground">on Google</span>
+        </a>
+      )}
       {idea.description && <p className="mt-0.5 text-sm">{idea.description}</p>}
       {idea.why && <p className="mt-1 text-xs text-muted-foreground">{idea.why}</p>}
       {idea.category !== "stay" && (
@@ -323,8 +442,8 @@ function IdeaCard({
       </p>
       )}
       <div className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-xs">
-        <a href={mapsLink(idea.title, idea.location)} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 font-semibold underline underline-offset-2">
-          <MapPin className="size-3" /> Map
+        <a href={g?.maps_uri ?? mapsLink(idea.title, idea.location)} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 font-semibold underline underline-offset-2" data-testid="idea-reviews">
+          <MapPin className="size-3" /> {g?.maps_uri ? "Reviews and map" : "Map"}
         </a>
         <a href={idea.source_url} target="_blank" rel="noreferrer" className="inline-flex min-w-0 items-center gap-1 text-muted-foreground underline underline-offset-2">
           <ExternalLink className="size-3 shrink-0" /> <span className="truncate">Found on {hostOf(idea.source_url)}</span>

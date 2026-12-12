@@ -8,7 +8,7 @@ import type { Item, ItemKind, Stop } from "./model";
 import type { LodgingOption } from "./logistics";
 import { kmBetween, stopCenter } from "./places";
 
-export type PinKind = ItemKind | "lodging";
+export type PinKind = ItemKind | "lodging" | "idea";
 
 export interface PinSource {
   /** The plan's or the option's id. */
@@ -23,6 +23,10 @@ export interface PinSource {
   day: string | null;
   item?: Item;
   option?: LodgingOption;
+  /** An Explore idea (12/12): its kind's label, for the pin's color and card. */
+  idea?: { category: string; label: string };
+  /** Already known (Google's answer for an Explore card): no lookup needed. */
+  at?: { lat: number; lon: number };
 }
 
 export interface Pin extends PinSource {
@@ -141,7 +145,7 @@ export async function locateAll(sources: PinSource[], find = locate, atOnce = 3)
   const worker = async () => {
     while (next < sources.length) {
       const s = sources[next++];
-      found.set(s.id, await find(s.where, s.near));
+      found.set(s.id, s.at ?? (await find(s.where, s.near)));
     }
   };
   await Promise.all(Array.from({ length: Math.min(atOnce, sources.length) }, worker));

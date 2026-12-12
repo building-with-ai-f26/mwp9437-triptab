@@ -25,6 +25,15 @@ const COLOR: Record<string, string> = {
   flight: "hsl(225 30% 45%)",
 };
 const BOOKED = "#2f5a49";
+/** Explore's six kinds on the map. */
+const IDEA_COLOR: Record<string, string> = {
+  stay: "hsl(30 15% 38%)",
+  eat: "hsl(30 45% 42%)",
+  drink: "hsl(280 30% 45%)",
+  see: "hsl(200 45% 38%)",
+  do: "hsl(350 50% 52%)",
+  events: "hsl(150 35% 32%)",
+};
 
 export interface TripMapProps {
   items: Item[];
@@ -37,12 +46,15 @@ export interface TripMapProps {
   day?: string | null;
   onOpenItem?: (item: Item) => void;
   onOpenOption?: (option: LodgingOption) => void;
+  /** Explore's ideas (12/12), drawn as dotted Suggested pins, and what "See the idea" does. */
+  extra?: PinSource[];
+  onOpenExtra?: (id: string) => void;
   /** Tailwind height classes. */
   className?: string;
   testId?: string;
 }
 
-export default function TripMap({ items, stops, options = [], people = 1, nights = 1, day = null, onOpenItem, onOpenOption, className = "h-[420px] sm:h-[560px]", testId = "trip-map" }: TripMapProps) {
+export default function TripMap({ items, stops, options = [], people = 1, nights = 1, day = null, onOpenItem, onOpenOption, extra, onOpenExtra, className = "h-[420px] sm:h-[560px]", testId = "trip-map" }: TripMapProps) {
   const box = useRef<HTMLDivElement>(null);
   const map = useRef<maplibregl.Map | null>(null);
   const markers = useRef<maplibregl.Marker[]>([]);
@@ -50,13 +62,13 @@ export default function TripMap({ items, stops, options = [], people = 1, nights
   const [failed, setFailed] = useState(false);
   const [found, setFound] = useState<{ pins: Pin[]; missing: PinSource[] } | null>(null);
 
-  const sources = useMemo(() => pinSources(items, stops, options), [items, stops, options]);
+  const sources = useMemo(() => [...pinSources(items, stops, options), ...(extra ?? [])], [items, stops, options, extra]);
   // Look up only when the Wheres change, not on every vote.
-  const lookupKey = sources.map((s) => `${s.id}:${s.near}:${s.where}`).join("|");
+  const lookupKey = sources.map((s) => `${s.id}:${s.near}:${s.where}:${s.at ? "at" : ""}`).join("|");
 
   // Callbacks live in a ref so a new function each render doesn't redraw the pins.
-  const open = useRef({ onOpenItem, onOpenOption });
-  open.current = { onOpenItem, onOpenOption };
+  const open = useRef({ onOpenItem, onOpenOption, onOpenExtra });
+  open.current = { onOpenItem, onOpenOption, onOpenExtra };
 
   useEffect(() => {
     if (!box.current) return;
@@ -93,7 +105,7 @@ export default function TripMap({ items, stops, options = [], people = 1, nights
     const byId = new Map(sources.map((s) => [s.id, s]));
     // Fresh plan and option data (titles, booked) over the looked-up spots.
     const pins = found.pins.filter((p) => byId.has(p.id)).map((p) => ({ ...p, ...byId.get(p.id)! }));
-    const onDay = (p: PinSource) => !day || p.kind === "lodging" || (p.item && p.item.day <= day && day <= (p.item.end_day ?? p.item.day));
+    const onDay = (p: PinSource) => !day || p.kind === "lodging" || p.kind === "idea" || (p.item && p.item.day <= day && day <= (p.item.end_day ?? p.item.day));
     return { pins: pins.filter(onDay), missing: found.missing.filter((s) => byId.has(s.id) && onDay(s)) };
   }, [found, sources, day]);
 
@@ -114,7 +126,14 @@ export default function TripMap({ items, stops, options = [], people = 1, nights
       el.setAttribute("data-testid", "map-pin");
       el.setAttribute("data-kind", p.kind);
       let label: string;
-      if (p.kind === "lodging") {
+      if (p.kind === "idea") {
+        // Suggested, not planned: a white pin with a dotted ring in the kind's color (DESIGN.md's dotted Suggested).
+        label = "";
+        el.style.cssText = `background:#fff;border:2.5px dotted ${IDEA_COLOR[p.idea?.category ?? ""] ?? "#1c1917"};border-radius:999px;width:22px;height:22px;box-shadow:0 2px 6px rgba(0,0,0,.3);cursor:pointer;display:grid;place-items:center`;
+        const dot = document.createElement("span");
+        dot.style.cssText = `width:9px;height:9px;border-radius:999px;background:${IDEA_COLOR[p.idea?.category ?? ""] ?? "#1c1917"}`;
+        el.appendChild(dot);
+      } else if (p.kind === "lodging") {
         const o = p.option!;
         const each = perPersonCents(o, nights, people);
         label = each != null ? `${dollars(Math.round(each / 100) * 100)}` : "Stay";
@@ -171,7 +190,7 @@ export default function TripMap({ items, stops, options = [], people = 1, nights
 }
 
 /** The card a pin opens: what, when, where, and a button to the plan or the place. */
-function card(p: Pin, people: number, nights: number, open: { current: { onOpenItem?: (i: Item) => void; onOpenOption?: (o: LodgingOption) => void } }): HTMLElement {
+function card(p: Pin, people: number, nights: number, open: { current: { onOpenItem?: (i: Item) => void; onOpenOption?: (o: LodgingOption) => void; onOpenExtra?: (id: string) => void } }): HTMLElement {
   const root = document.createElement("div");
   root.style.cssText = "font:14px/1.35 system-ui,sans-serif;color:#1c1917";
   const h = document.createElement("p");
@@ -180,6 +199,20 @@ function card(p: Pin, people: number, nights: number, open: { current: { onOpenI
   root.appendChild(h);
   const sub = document.createElement("p");
   sub.style.cssText = "margin:0;font-size:12px;color:#57534e";
+  if (p.idea) {
+    sub.textContent = ["Suggested", p.idea.label, p.where !== p.title ? p.where : null].filter(Boolean).join(" · ");
+    root.appendChild(sub);
+    if (open.current.onOpenExtra) {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.textContent = "See the idea";
+      b.setAttribute("data-testid", "map-see-idea");
+      b.style.cssText = "margin-top:8px;border-radius:999px;background:#1c1917;color:#fff;font:600 12px/1 system-ui,sans-serif;padding:8px 12px;cursor:pointer";
+      b.onclick = () => open.current.onOpenExtra?.(p.id);
+      root.appendChild(b);
+    }
+    return root;
+  }
   if (p.option) {
     const each = perPersonCents(p.option, nights, people);
     sub.textContent = [p.option.booked_item ? "Booked" : "Place to stay", each != null ? `~${dollars(each)} a person` : null, p.where].filter(Boolean).join(" · ");

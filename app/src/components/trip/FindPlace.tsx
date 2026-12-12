@@ -201,7 +201,7 @@ export function FindPlace({
  * A card's photo, asked for only once the card is mostly in view (each costs a Google photo call,
  * 32 a day). The photographer's credit sits on it, as Google's terms ask. No photo: a quiet blank.
  */
-function CardPhoto({ tripId, photo, root }: { tripId: string; photo: NonNullable<FoundPlace["photo"]>; root: React.RefObject<HTMLUListElement | null> }) {
+export function CardPhoto({ tripId, photo, root, className = "" }: { tripId: string; photo: NonNullable<FoundPlace["photo"]>; root?: React.RefObject<HTMLUListElement | null>; className?: string }) {
   const box = useRef<HTMLDivElement>(null);
   const [uri, setUri] = useState<string | null | undefined>(undefined);
   const [failed, setFailed] = useState(false);
@@ -214,14 +214,14 @@ function CardPhoto({ tripId, photo, root }: { tripId: string; photo: NonNullable
         seen.disconnect();
         placePhoto(tripId, photo.name).then(setUri);
       },
-      { root: root.current, threshold: 0.6 },
+      { root: root?.current ?? null, threshold: 0.6 },
     );
     seen.observe(el);
     return () => seen.disconnect();
   }, [tripId, photo.name, root]);
   const none = uri === null || failed;
   return (
-    <div ref={box} className="relative aspect-[16/9] w-full overflow-hidden bg-sand" data-testid="place-photo">
+    <div ref={box} className={`relative aspect-[16/9] w-full overflow-hidden bg-sand ${className}`} data-testid="place-photo">
       {uri && !failed && <img src={uri} alt="" className="absolute inset-0 size-full object-cover" onError={() => setFailed(true)} referrerPolicy="no-referrer" />}
       {none && (
         <span className="flex size-full items-center justify-center text-muted-foreground">

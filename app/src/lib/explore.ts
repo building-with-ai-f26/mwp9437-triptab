@@ -3,7 +3,7 @@
 // (tested in explore.test.ts). The ideas are found by the explore-ideas Edge Function and saved in
 // trip_ideas (supabase/migrations/20261212230000_explore_ideas.sql).
 import { supabase } from "./supabase";
-import { friendly } from "./api";
+import { friendly, type FoundPlace } from "./api";
 import { PARTS, tripDays, type DayPart, type Item, type ItemKind, type Stop } from "./model";
 import { CATEGORIES, CATEGORY_LABEL, normName, type Category } from "../../../supabase/functions/explore-ideas/rules.ts";
 
@@ -174,4 +174,46 @@ export function ideaNotes(i: Pick<TripIdea, "description" | "why" | "price_level
   ]
     .filter(Boolean)
     .join("\n");
+}
+
+/**
+ * One idea's Google place (Mike's 12/12 ask: photos and reviews like search), asked for only when its
+ * card comes into view, one at a time, and once a page visit. "cap": today's free lookups are used;
+ * null: Google has no place by that name. Nothing is kept past the visit (Google's terms).
+ */
+export type IdeaPlace = FoundPlace | null | "cap";
+const placeAsked = new Map<string, Promise<IdeaPlace>>();
+let placeLine: Promise<unknown> = Promise.resolve();
+let placeCapped = false;
+export function ideaPlace(tripId: string, ideaId: string): Promise<IdeaPlace> {
+  if (!placeAsked.has(ideaId)) {
+    const run = placeLine.then(async (): Promise<IdeaPlace> => {
+      if (placeCapped) return "cap";
+      let testRun = false;
+      try {
+        testRun = localStorage.getItem("triptab.test_run") === "1";
+      } catch {
+        // storage can be unavailable
+      }
+      const { data, error } = await supabase.functions.invoke("find-place", { body: { trip_id: tripId, action: "idea", idea_id: ideaId, test_run: testRun } });
+      if (error) {
+        const res = (error as { context?: unknown }).context;
+        if (res instanceof Response && res.status === 429) {
+          placeCapped = true;
+          return "cap";
+        }
+        placeAsked.delete(ideaId); // a hiccup: ask again next time the card shows
+        return null;
+      }
+      return ((data as { place?: FoundPlace | null } | null)?.place ?? null) as IdeaPlace;
+    });
+    placeLine = run.catch(() => null);
+    placeAsked.set(ideaId, run.catch(() => null));
+  }
+  return placeAsked.get(ideaId)!;
+}
+
+/** What's already known about an idea's place, without asking: for the map's pins. */
+export function knownIdeaPlace(ideaId: string): Promise<IdeaPlace> | null {
+  return placeAsked.get(ideaId) ?? null;
 }
