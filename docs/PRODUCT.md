@@ -42,7 +42,7 @@ Plans, bookings and money live together: every plan says who pays (one bill spli
 
 ## Brand Commitments
 
-- The name TripTab. The spring app's look, ported value by value (docs/DESIGN.md): Playfair Display headings (italic for mood), DM Sans body, the brown primary, sage, rose and indigo kind colors, glass over a destination photo.
+- The name TripTab. The spring app's look, ported value by value (docs/DESIGN.md): Schibsted Grotesk for headings and body (italic for mood; Mike's call 12/12), the brown primary, sage, rose and indigo kind colors, glass over a destination photo.
 - Text is always dark and easy to read (Mike's call, 11/16).
 - Plain, friendly, short copy in full sentences; no em dashes anywhere.
 

@@ -33,8 +33,7 @@ Spring also defined a `.dark` palette; it was never switched on in the app, so t
 
 From [spring `index.css`](https://github.com/mwp9437/triptab-RETIRED/blob/main/src/index.css) (the Google Fonts `@import`, the `body` and `h1`..`h6` rules, `.font-display`, `.tracking-luxury`) and `tailwind.config.ts` (`fontFamily`).
 
-- **Playfair Display** (serif, 400 to 900, with italics) for every heading. Headings that set the mood are italic: "Plan it. Split it. Live it." on the landing page (`LandingHub.tsx`), "Your Itinerary" and "My Trips" (`Dashboard.tsx`, `MyTrips.tsx`).
-- **DM Sans** for body text, inputs and buttons.
+- **Schibsted Grotesk** (Google Fonts, 400 to 900, with true italics) for everything: headings, body, inputs and buttons (Mike's call, 12/12, replacing spring's Playfair Display and DM Sans, which read as generic). Headings (`h1` to `h4` and `.font-display`) use it bold with `letter-spacing: -0.01em`. Headings that set the mood are italic: "Plan it. Split it. Live it." on the landing page, "Your Itinerary" and "My Trips".
 - **Small uppercase labels:** `text-[10px] uppercase tracking-luxury` where `tracking-luxury` is `letter-spacing: 0.15em`. Used for the date under each day title and the section labels in the sidebar (`Dashboard.tsx`).
 - Sizes: landing headline `text-3xl sm:text-4xl md:text-5xl font-bold italic`; page title `font-display font-bold text-lg`; item titles `font-body text-sm` (medium weight when solid, italic when suggested); meta lines `text-xs text-muted-foreground`.
 
@@ -66,12 +65,12 @@ All four transition `all 0.3s cubic-bezier(0.4, 0, 0.2, 1)`.
 
 ## 5. Components: buttons
 
-- **Primary** ([spring `ExistingTripSetup.tsx`](https://github.com/mwp9437/triptab-RETIRED), the submit button): `bg-primary text-primary-foreground h-11 px-6 shadow-lg shadow-primary/20 font-display font-semibold`, brown with white text, Playfair on the label.
+- **Primary** ([spring `ExistingTripSetup.tsx`](https://github.com/mwp9437/triptab-RETIRED), the submit button): `bg-primary text-primary-foreground h-11 px-6 shadow-lg shadow-primary/20 font-display font-semibold`, brown with white text, the display weight on the label.
 - **Header pills** (`LandingHub.tsx`, `WizardContainer.tsx`): `rounded-full bg-foreground text-background`, charcoal pills.
 - **Glass buttons** (`Dashboard.tsx` header, `InviteModal.tsx`): `rounded-xl border-white/20 glass hover:bg-white/30`.
 - **Small action buttons on items** (`Dashboard.tsx`): `px-2.5 py-1.5 min-h-[36px] min-w-[44px] rounded-lg border border-white/20 text-xs`, turning `bg-primary/15 text-primary` on hover. The 44px minimum is a phone tap target.
 
-**Rebuild:** the vision calls for brown pill buttons, so the primary button keeps spring's brown, shadow and Playfair label and takes the header pills' `rounded-full` shape. Header actions stay glass.
+**Rebuild:** the vision calls for brown pill buttons, so the primary button keeps spring's brown, shadow and bold label and takes the header pills' `rounded-full` shape. Header actions stay glass.
 
 ## 6. The itinerary timeline
 
@@ -79,8 +78,8 @@ From `Dashboard.tsx` (the "Left: Itinerary" column).
 
 - **Layout:** two columns at `lg` (1024px) and up: the itinerary on the left (`flex-1`) and a 380px glass sidebar on the right with actions and money. On phones, a three-way tab toggle (Schedule, Details, Expenses) sits under the header: `flex-1 py-2 rounded-xl text-sm font-display font-semibold`, the active tab as `glass-card shadow-md`.
 - **Sticky header:** `glass-card`, `border-b border-white/15`, trip name in `font-display font-bold`.
-- **Day chips:** a sticky, horizontally scrolling row (`sticky top-0 z-30 glass-card overflow-x-auto`). Each chip is `glass rounded-2xl min-w-[36px] sm:min-w-[40px]` with the weekday letter in Playfair bold over the date number in DM Sans; tapping scrolls to that day. **Rebuild:** the chip shows the actual day, "Thu" over "2/5", per the vision (spring showed only "T" over "5").
-- **Day header:** a 40px `glass rounded-2xl` tile with the day number in brown Playfair, then the day title in Playfair semibold and the date as a small uppercase `tracking-luxury` label, then a round glass `+` button.
+- **Day chips:** a sticky, horizontally scrolling row (`sticky top-0 z-30 glass-card overflow-x-auto`). Each chip is `glass rounded-2xl min-w-[36px] sm:min-w-[40px]` with the weekday in bold over the date number; tapping scrolls to that day. **Rebuild:** the chip shows the actual day, "Thu" over "2/5", per the vision (spring showed only "T" over "5").
+- **Day header:** a 40px `glass rounded-2xl` tile with the day number in brown bold, then the day title in semibold and the date as a small uppercase `tracking-luxury` label, then a round glass `+` button.
 - **Items:** indented 52px from the day header, over a vertical hairline (`absolute left-4 w-px bg-border/40`). Each item is a `glass-card-solid rounded-2xl p-3.5` card with a 4px left stripe colored by kind (indigo transport, rose activity, gold meal, sage free time). Height scales with duration (56 to 140px). A meta line under the title shows a clock with the times and a pin with the place.
 - **Stays:** after the day's items, separated by `border-t border-border/30`: a `glass rounded-2xl p-3` row with a 32px `bg-primary/10` bed tile, "Check in: Name @ 3 PM" on the first night, "Check out: Name @ 11 AM" on the last, the place, and the price "/night". A day with no stay shows a dashed "Add lodging" placeholder with a sparkle.
 - **Empty slots:** spring guessed missing slots from clock times (Morning Activity 9 to 12, Evening Plans 18 to 21) and drew a dashed placeholder for each: `rounded-2xl border-2 border-dashed border-white/20 bg-white/5`, italic muted title, two buttons ("Add to itinerary" in `bg-primary/15 text-primary`, "See alternatives" ghost).

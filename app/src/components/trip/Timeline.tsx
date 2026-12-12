@@ -677,7 +677,7 @@ export function DayBlock({
   if (folded) return <FoldedDay day={day} actions={actions} onOpen={() => setOpen(true)} />;
   return (
     <section id={`day-${day.date}`} data-date={day.date} className="scroll-mt-32 py-4 sm:scroll-mt-36 lg:scroll-mt-48" aria-label={longDay(day.date)}>
-      {/* The day opens like a page in a travel journal: the date as a large italic Playfair numeral
+      {/* The day opens like a page in a travel journal: the date as a large italic display numeral
           (the same voice as "Your Itinerary"), sitting on the timeline rail that runs down the day. */}
       <header className="mb-2 grid grid-cols-[76px_minmax(0,1fr)_auto] items-end gap-x-3">
         <span

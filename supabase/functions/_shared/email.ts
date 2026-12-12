@@ -1,10 +1,10 @@
 // The look of every TripTab email (Mike's note, 11/18: the first one "does not match the TripTab
 // design look"). The landing photo with the TripTab mark on top, as on the app's first screen; then
-// a white card with the small uppercase brown label, a Playfair italic heading, DM Sans text and the
-// brown pill button with a Playfair label (docs/DESIGN.md, sections 1, 2 and 5).
+// a white card with the small uppercase brown label, a Schibsted Grotesk italic heading and text, and the
+// brown pill button (docs/DESIGN.md, sections 1, 2 and 5).
 //
-// Email apps drop most CSS, so it's tables and inline styles. Playfair and DM Sans load where the
-// app allows web fonts (Apple Mail, iOS Mail) and fall back to Georgia and Helvetica (Gmail).
+// Email apps drop most CSS, so it's tables and inline styles. Schibsted Grotesk loads where the
+// app allows web fonts (Apple Mail, iOS Mail) and falls back to Helvetica (Gmail).
 // No imports, so the app's unit tests run this same file.
 
 /** Drawn from the app's look and served by triptab.org (app/public/email/header.jpg). */
@@ -16,8 +16,8 @@ const BROWN = "#8c7054";
 const BROWN_DARK = "#6a5239";
 const IVORY = "#f9f8f5";
 const BORDER = "#e5e1dc";
-const DISPLAY = `'Playfair Display',Georgia,'Times New Roman',serif`;
-const BODY = `'DM Sans',-apple-system,'Segoe UI',Helvetica,Arial,sans-serif`;
+const DISPLAY = `'Schibsted Grotesk',-apple-system,'Segoe UI',Helvetica,Arial,sans-serif`;
+const BODY = `'Schibsted Grotesk',-apple-system,'Segoe UI',Helvetica,Arial,sans-serif`;
 
 export const escapeHtml = (s: string) =>
   s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
@@ -50,7 +50,7 @@ export function emailHtml(p: EmailParts): string {
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="light"><meta name="supported-color-schemes" content="light">
 <title>${e(p.title)}</title>
-<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;600&family=Playfair+Display:ital,wght@0,600;1,700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:ital,wght@0,400;0,600;0,700;1,700&display=swap" rel="stylesheet">
 </head>
 <body style="margin:0;padding:0;background:${IVORY};-webkit-text-size-adjust:100%">
 <div style="display:none;max-height:0;overflow:hidden;opacity:0">${e(p.preview)}</div>

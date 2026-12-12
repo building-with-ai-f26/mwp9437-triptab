@@ -48,7 +48,9 @@ const money = (page) => page.locator('section[aria-labelledby="money-title"]');
     await money(p).getByRole('button', { name: 'Settle up' }).click();
     await h.dlg(p).getByText('The fewest payments').waitFor();
     await p.waitForTimeout(400);
-    await p.screenshot({ path: `${OUT}/settle.jpg`, type: 'jpeg', quality: 72, clip: { x: 0, y: 144, width: 390, height: 700 } });
+    // From the sheet's top edge, so its title shows whatever the sheet's height.
+    const top = Math.max(0, Math.min(144, Math.floor((await h.dlg(p).boundingBox()).y)));
+    await p.screenshot({ path: `${OUT}/settle.jpg`, type: 'jpeg', quality: 72, clip: { x: 0, y: top, width: 390, height: 700 } });
 
     const f = h.watch(await (await h.context(browser, h.PHONE)).newPage(), 'friend');
     await f.goto(link);
