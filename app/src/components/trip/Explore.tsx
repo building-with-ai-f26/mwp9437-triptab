@@ -13,6 +13,9 @@ import { normName } from "../../../../supabase/functions/explore-ideas/rules.ts"
 
 const ICON: Record<Category, typeof BedDouble> = { stay: BedDouble, eat: UtensilsCrossed, drink: Wine, see: Landmark, do: Mountain, events: Ticket };
 
+/** "Feb 5 to 12": the stop's dates without the year, to fit a chip. */
+const shortRange = (a: string, b: string) => dateRange(a, b).replace(/, \d{4}$/, "");
+
 const hostOf = (url: string) => {
   try {
     return new URL(url).hostname.replace(/^www\./, "");
@@ -98,6 +101,19 @@ export function ExplorePane({
   const s = stops.find((x) => x.name === stop);
   const days = stopDays(stop, stops, trip);
   const taken = useMemo(() => takenSlots(items), [items]);
+  // Each idea's first slot, in order, so two ideas don't both start on the same open evening.
+  const slots = useMemo(() => {
+    const used = new Set(taken);
+    const out = new Map<string, { day: string; part: DayPart }>();
+    for (const i of mine) {
+      if (i.category === "stay") continue;
+      const f = firstSlot(i, days, used);
+      out.set(i.id, f);
+      used.add(`${f.day} ${f.part}`);
+    }
+    return out;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mine, taken, stop]);
   const counts = kindCounts(ideas ?? [], stop);
   const groups = groupIdeas(ideas ?? [], stop, only);
   const hasStay = items.some((i) => i.kind === "stay" && s && i.day >= s.start_date && i.day <= s.end_date);
@@ -111,16 +127,13 @@ export function ExplorePane({
           <Binoculars className="size-5 text-primary" /> Explore {stop}
         </h2>
         <p className="text-sm">
-          Ideas picked for {s ? dateRange(s.start_date, s.end_date) : "your dates"}, what's already on your itinerary
-          {tastesShared >= 3 ? ", and the group's preferences" : ""}. Add the ones you like; they go on as Suggested so everyone can weigh in.
+          Picked for your dates{s ? ` (${shortRange(s.start_date, s.end_date)})` : ""}, what's on your itinerary{tastesShared >= 3 ? " and the group's tastes" : ""}. Add one and it goes on as Suggested for everyone to weigh in.
         </p>
-        {tastesShared < 3 && (
-          <p className="text-xs text-muted-foreground">Once 3 or more people share their preferences (People, then your profile), ideas lean toward what the group likes.</p>
-        )}
+        {tastesShared < 3 && <p className="text-xs text-muted-foreground">Ideas lean toward the group's tastes once 3 people share them in their profile.</p>}
       </header>
 
       {stops.length > 1 && (
-        <div role="tablist" aria-label="Stops" className="flex flex-wrap gap-2">
+        <div role="tablist" aria-label="Stops" className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:px-0">
           {stops.map((x) => (
             <button
               key={x.id}
@@ -130,9 +143,9 @@ export function ExplorePane({
                 setStop(x.name);
                 setNote(null);
               }}
-              className={`rounded-full px-3.5 py-1.5 text-sm font-semibold transition-colors ${x.name === stop ? "bg-primary text-primary-foreground shadow-md" : "bg-white/70 hover:bg-white"}`}
+              className={`shrink-0 rounded-full px-3.5 py-1.5 text-sm font-semibold transition-colors ${x.name === stop ? "bg-primary text-primary-foreground shadow-md" : "bg-white/70 hover:bg-white"}`}
             >
-              {x.name} <span className="font-normal opacity-80">· {dateRange(x.start_date, x.end_date)}</span>
+              {x.name} <span className="font-normal opacity-80">· {shortRange(x.start_date, x.end_date)}</span>
             </button>
           ))}
         </div>
@@ -211,7 +224,7 @@ export function ExplorePane({
                     key={idea.id}
                     idea={idea}
                     days={days}
-                    taken={taken}
+                    first={slots.get(idea.id) ?? firstSlot(idea, days, taken)}
                     canEdit={canEdit}
                     canVoteLodging={canVoteLodging}
                     already={onTrip(idea, items) as Item | null}
@@ -239,7 +252,7 @@ export function ExplorePane({
 function IdeaCard({
   idea,
   days,
-  taken,
+  first,
   canEdit,
   canVoteLodging,
   already,
@@ -251,7 +264,7 @@ function IdeaCard({
 }: {
   idea: TripIdea;
   days: string[];
-  taken: Set<string>;
+  first: { day: string; part: DayPart };
   canEdit: boolean;
   canVoteLodging: boolean;
   already: Item | null;
@@ -261,7 +274,6 @@ function IdeaCard({
   onRemove: (idea: TripIdea) => Promise<void>;
   onOpenPlan: (item: Item) => void;
 }) {
-  const first = firstSlot(idea, days, taken);
   const [day, setDay] = useState(first.day);
   const [part, setPart] = useState<DayPart>(first.part);
   const [changing, setChanging] = useState(false);
@@ -304,10 +316,12 @@ function IdeaCard({
       </p>
       {idea.description && <p className="mt-0.5 text-sm">{idea.description}</p>}
       {idea.why && <p className="mt-1 text-xs text-muted-foreground">{idea.why}</p>}
+      {idea.category !== "stay" && (
       <p className="mt-1 text-xs font-semibold">
         {when}
         {idea.needs_reservation ? " · book ahead" : ""}
       </p>
+      )}
       <div className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-xs">
         <a href={mapsLink(idea.title, idea.location)} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 font-semibold underline underline-offset-2">
           <MapPin className="size-3" /> Map
