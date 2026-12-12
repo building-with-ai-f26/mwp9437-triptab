@@ -10,10 +10,13 @@
 // Rich results (Mike's call 12/7): the first 16 searches a day also carry rating, price and a photo
 // reference (Enterprise SKU, shared with T13's stars); after that a search is the plain Pro one. A
 // card's photo comes from {action: "photo"}, 32 a day. Which SKU a row was is its list_cost_usd.
+//
+// Explore cards (12/12): {action: "idea"} looks up one saved idea, for anyone on the trip, from the
+// same 16 rich searches a day (Mike's "Share today's free pool"); past them it sends nothing.
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { nyDayStart } from "../plan-with-ai/rules.ts";
 import {
-  findPlaces, PHOTO_DAILY_CAP, PHOTO_LIST_COST_USD, photoName, photoUri, RICH_DAILY_CAP, RICH_LIST_COST_USD, SEARCH_LIST_COST_USD, searchAllowed,
+  findPlaces, ideaPlace, PHOTO_DAILY_CAP, placeQuery, PHOTO_LIST_COST_USD, photoName, photoUri, RICH_DAILY_CAP, RICH_LIST_COST_USD, SEARCH_LIST_COST_USD, searchAllowed,
   searchNear, searchText,
 } from "../_shared/places.ts";
 
@@ -52,7 +55,9 @@ Deno.serve(async (req) => {
   const tripId = String(body.trip_id ?? "");
   if (!UUID.test(tripId)) return fail(400, "bad_request", "Which trip?");
   const { data: me } = await asCaller.from("travelers").select("role").eq("trip_id", tripId).eq("user_id", user.id).maybeSingle();
-  if (me?.role !== "owner") return fail(403, "not_owner", "Only the trip's owners can add plans.");
+  // Explore cards and their photos are for everyone on the trip; searching to add a plan is for owners.
+  const forAll = body.action === "photo" || body.action === "idea";
+  if (!me || (!forAll && me.role !== "owner")) return fail(403, "not_owner", "Only the trip's owners can add plans.");
 
   const key = Deno.env.get("GOOGLE_PLACES_KEY") ?? "";
   const admin = createClient(url, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false, autoRefreshToken: false } });
@@ -73,6 +78,27 @@ Deno.serve(async (req) => {
       trip_id: tripId, user_id: user.id, feature: "search", result: got.result, list_cost_usd: PHOTO_LIST_COST_USD, test_run: body.test_run === true,
     });
     return got.uri ? json({ uri: got.uri }) : fail(502, "error", "No photo.");
+  }
+
+  // One Explore card's place (12/12): photo, stars, price and its Google Maps page, from the rich pool.
+  if (body.action === "idea") {
+    const ideaId = String(body.idea_id ?? "");
+    if (!UUID.test(ideaId)) return fail(400, "bad_request", "Which idea?");
+    const { data: idea } = await admin.from("trip_ideas").select("title, location, stop").eq("id", ideaId).eq("trip_id", tripId).maybeSingle();
+    if (!idea) return fail(404, "bad_request", "That idea is gone.");
+    if (!key) return fail(503, "not_set_up", "Google isn't set up.");
+    const rich = await today(RICH_LIST_COST_USD);
+    if (rich.error) return fail(500, "error", "Couldn't check today's lookups.");
+    if ((rich.count ?? 0) >= RICH_DAILY_CAP) return fail(429, "rich_cap", "Google lookups are resting until tomorrow.");
+    const where = idea.location?.toLowerCase().includes(String(idea.stop).toLowerCase()) ? idea.location : [idea.location, idea.stop].filter(Boolean).join(", ");
+    const q = searchText(placeQuery(idea.title, where).slice(0, 120)) ?? searchText(`${idea.title} ${idea.stop}`.slice(0, 120));
+    if (!q) return json({ place: null });
+    const found = await findPlaces(q, null, key, fetch, true);
+    await admin.from("places_calls").insert({
+      trip_id: tripId, user_id: user.id, feature: "search", result: found.result, list_cost_usd: RICH_LIST_COST_USD, test_run: body.test_run === true,
+    });
+    if (found.result === "error" || found.result === "quota") return fail(502, "error", "Google didn't answer.");
+    return json({ place: ideaPlace(idea.title, found.places) });
   }
 
   const q = searchText(body.query);

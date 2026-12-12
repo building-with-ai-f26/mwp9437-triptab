@@ -320,3 +320,29 @@ export async function photoUri(name: string, key: string, doFetch: Fetch = fetch
     return { uri: null, result: "error" };
   }
 }
+
+// Explore cards (Mike's 12/12 ask: "photos, reviews, etc. like search does"): one rich search per
+// idea, sent only when its card comes into view, from the same 16 a day as rich place searches (Mike's
+// option "Share today's free pool", so nothing new is billed). Past that, a card keeps its Google Maps
+// link and no stars. Nothing from Google is stored.
+const SMALL = new Set(["the", "a", "an", "and", "of", "de", "la", "le", "les", "du", "des", "el", "los", "las", "di", "da", "at", "on", "in", "bar", "restaurant", "cafe", "hotel"]);
+const words = (s: string) =>
+  s
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "")
+    .toLowerCase()
+    .split(/[^a-z0-9]+/)
+    .filter((w) => w.length > 1 && !SMALL.has(w));
+
+/** Whether Google's place is the idea's place: a word of the idea's name, beyond "the" or "bar", is in the place's. */
+export function matchesIdea(title: string, placeName: string): boolean {
+  const have = new Set(words(placeName));
+  const want = words(title);
+  if (!want.length) return title.trim().toLowerCase() === placeName.trim().toLowerCase();
+  return want.some((w) => have.has(w));
+}
+
+/** The place for an idea: the first of Google's answers that carries the idea's name, or null. */
+export function ideaPlace(title: string, places: FoundPlace[]): FoundPlace | null {
+  return places.find((p) => matchesIdea(title, p.name)) ?? null;
+}
