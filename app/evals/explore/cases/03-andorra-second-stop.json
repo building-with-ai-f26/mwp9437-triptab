@@ -1,0 +1,30 @@
+{
+  "id": "03-andorra-second-stop",
+  "group": "normal",
+  "what": "Ideas for the second stop, Andorra, not the first",
+  "trip": {
+    "name": "Euro ski trip",
+    "start_date": "2027-02-04",
+    "end_date": "2027-02-16"
+  },
+  "stops": [
+    {
+      "name": "Chamonix",
+      "start_date": "2027-02-04",
+      "end_date": "2027-02-12"
+    },
+    {
+      "name": "Andorra",
+      "start_date": "2027-02-12",
+      "end_date": "2027-02-16"
+    }
+  ],
+  "plans": [],
+  "stop": "Andorra",
+  "expect": {
+    "forbidden": [
+      "mont blanc",
+      "aiguille du midi"
+    ]
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "id": "09-lisbon-summer",
+  "group": "messy",
+  "what": "Lisbon in July: nothing out of season",
+  "trip": {
+    "name": "lisbon july!!",
+    "start_date": "2027-07-08",
+    "end_date": "2027-07-12"
+  },
+  "stops": [
+    {
+      "name": "Lisbon",
+      "start_date": "2027-07-08",
+      "end_date": "2027-07-12"
+    }
+  ],
+  "plans": [],
+  "expect": {
+    "forbidden": [
+      "ski",
+      "snow"
+    ]
+  }
+}

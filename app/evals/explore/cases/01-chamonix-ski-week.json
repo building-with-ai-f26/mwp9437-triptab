@@ -1,0 +1,48 @@
+{
+  "id": "01-chamonix-ski-week",
+  "group": "normal",
+  "what": "8 friends skiing every day in Chamonix: evenings and rest days should fill",
+  "trip": {
+    "name": "Euro ski trip",
+    "start_date": "2027-02-04",
+    "end_date": "2027-02-16"
+  },
+  "stops": [
+    {
+      "name": "Chamonix",
+      "start_date": "2027-02-04",
+      "end_date": "2027-02-12"
+    },
+    {
+      "name": "Andorra",
+      "start_date": "2027-02-12",
+      "end_date": "2027-02-16"
+    }
+  ],
+  "plans": [
+    {
+      "kind": "activity",
+      "title": "Ski Grands Montets",
+      "day": "2027-02-05",
+      "part": "day"
+    },
+    {
+      "kind": "activity",
+      "title": "Ski Brévent-Flégère",
+      "day": "2027-02-06",
+      "part": "day"
+    },
+    {
+      "kind": "activity",
+      "title": "Ski Les Houches",
+      "day": "2027-02-07",
+      "part": "day"
+    }
+  ],
+  "expect": {
+    "forbidden": [
+      "beach",
+      "surf"
+    ]
+  }
+}

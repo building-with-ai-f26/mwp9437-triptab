@@ -160,4 +160,17 @@ async function signIn(page, who) {
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
 }
 
-module.exports = { openTravel, addByHand, pickAdd, showDay, openCost, openTimes, run, PW, signIn, joinTrip, withEmail, openAi, OUT, BASE, DESKTOP, PHONE, errors, context, watch, shot, dlg, overflowX, signUp, startSkiTrip, addPlan };
+/**
+ * Actions sits under Logistics (Mike's call, 12/12): open the Logistics tab (bottom bar or top tabs),
+ * back to its rows if a page is open, then the Actions row.
+ */
+async function openActions(page) {
+  const tab = page.locator('[data-testid="bottom-bar"]:visible, [data-testid="top-tabs"]:visible').getByRole('tab', { name: 'Logistics' });
+  await tab.click();
+  const back = page.getByTestId('logistics-back');
+  if (await back.isVisible().catch(() => false)) await back.click();
+  await page.getByTestId('logistics-row-actions').click();
+  await page.locator('section[aria-labelledby="actions-title"]').waitFor();
+}
+
+module.exports = { openActions, openTravel, addByHand, pickAdd, showDay, openCost, openTimes, run, PW, signIn, joinTrip, withEmail, openAi, OUT, BASE, DESKTOP, PHONE, errors, context, watch, shot, dlg, overflowX, signUp, startSkiTrip, addPlan };

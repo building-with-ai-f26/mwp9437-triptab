@@ -35,7 +35,7 @@ async function phone(browser, r) {
   r.moneyFromTop = await p.evaluate(() => window.scrollY);
   r.itineraryHidden = !(await p.getByRole('heading', { name: 'Your Itinerary' }).isVisible());
   await h.shot(p, 'bottom-bar-money-phone');
-  await bar.getByRole('tab', { name: 'Actions' }).click();
+  await h.openActions(p);
   await p.locator('section[aria-labelledby="actions-title"]').waitFor();
   await bar.getByRole('tab', { name: /^People \(1\)$/ }).click();
   await p.locator('section[aria-labelledby="people-title"]').waitFor();

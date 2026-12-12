@@ -1,0 +1,38 @@
+{
+  "id": "02-chamonix-has-chalet",
+  "group": "normal",
+  "what": "A chalet is already booked: no places to stay",
+  "trip": {
+    "name": "Chamonix chalet week",
+    "start_date": "2027-02-04",
+    "end_date": "2027-02-12"
+  },
+  "stops": [
+    {
+      "name": "Chamonix",
+      "start_date": "2027-02-04",
+      "end_date": "2027-02-12"
+    }
+  ],
+  "plans": [
+    {
+      "kind": "stay",
+      "title": "Chalet Les Praz",
+      "day": "2027-02-04",
+      "part": "evening",
+      "end_day": "2027-02-12"
+    },
+    {
+      "kind": "meal",
+      "title": "Fondue at La Calèche",
+      "day": "2027-02-05",
+      "part": "evening"
+    }
+  ],
+  "expect": {
+    "no_stay": true,
+    "forbidden": [
+      "beach"
+    ]
+  }
+}

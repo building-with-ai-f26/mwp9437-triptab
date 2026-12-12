@@ -1,0 +1,32 @@
+{
+  "id": "04-barcelona-no-repeat",
+  "group": "normal",
+  "what": "Barcelona weekend with the Sagrada Família already planned",
+  "trip": {
+    "name": "Barcelona weekend",
+    "start_date": "2027-03-12",
+    "end_date": "2027-03-14"
+  },
+  "stops": [
+    {
+      "name": "Barcelona",
+      "start_date": "2027-03-12",
+      "end_date": "2027-03-14"
+    }
+  ],
+  "plans": [
+    {
+      "kind": "activity",
+      "title": "Sagrada Família tour",
+      "day": "2027-03-13",
+      "part": "morning"
+    },
+    {
+      "kind": "activity",
+      "title": "Park Güell",
+      "day": "2027-03-13",
+      "part": "day"
+    }
+  ],
+  "expect": {}
+}

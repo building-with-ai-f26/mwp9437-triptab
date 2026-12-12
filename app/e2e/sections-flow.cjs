@@ -42,7 +42,8 @@ async function run(browser, label, opts, result) {
     r.overview = await which(p);
     await h.shot(p, 'sections-overview-desktop');
     for (const [name, key] of [['Itinerary', 'itinerary'], ['Money', 'money'], ['Actions', 'todo'], ['People', 'people']]) {
-      await tabs.getByRole('tab', { name: new RegExp(`^${name}`) }).click();
+      if (name === 'Actions') await h.openActions(p);
+      else await tabs.getByRole('tab', { name: new RegExp(`^${name}`) }).click();
       r[key] = await which(p);
       r[`${key}Overflow`] = await h.overflowX(p);
       await h.shot(p, `sections-${key}-desktop`);
@@ -107,7 +108,7 @@ async function run(browser, label, opts, result) {
       const ok = r.legendRows === 1 && r.actionRows === 1 && r.actionButtons === (phone ? 3 : 6) && (!phone || r.minTap >= 36) && r.overflow <= 0 && r.gearBack &&
         (phone
           ? r.topTabsHidden
-          : r.tabs === 'Overview|Itinerary|Logistics|Money|Actions|People 1' && r.overview === 'itinerary,money,todo,people' && r.itinerary === 'itinerary' && r.money === 'money' &&
+          : r.tabs === 'Overview|Itinerary|Explore|Logistics|Money|People 1' && r.overview === 'itinerary,money,todo,people' && r.itinerary === 'itinerary' && r.money === 'money' &&
             r.todo === 'todo' && r.people === 'people' && r.backToOverview === r.overview && r.bottomBarHidden &&
             ['itinerary', 'money', 'todo', 'people'].every((k) => r[`${k}Overflow`] <= 0)) &&
         r.settingsHasName && r.forwardOnTrips === 0 && r.forwardOnYou && r.phone === '(617) 893-1350' && r.phoneAfterDeletes === '(617) 89' &&

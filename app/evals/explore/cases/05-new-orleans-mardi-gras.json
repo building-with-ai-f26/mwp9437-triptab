@@ -1,0 +1,25 @@
+{
+  "id": "05-new-orleans-mardi-gras",
+  "group": "normal",
+  "what": "New Orleans over Mardi Gras: events on the dates",
+  "trip": {
+    "name": "Mardi Gras crew",
+    "start_date": "2027-02-06",
+    "end_date": "2027-02-10"
+  },
+  "stops": [
+    {
+      "name": "New Orleans",
+      "start_date": "2027-02-06",
+      "end_date": "2027-02-10"
+    }
+  ],
+  "plans": [],
+  "expect": {
+    "some": [
+      "parade",
+      "krewe",
+      "mardi gras"
+    ]
+  }
+}

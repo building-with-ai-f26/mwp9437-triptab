@@ -1,0 +1,19 @@
+{
+  "id": "07-mexico-city",
+  "group": "normal",
+  "what": "MBA trip to Mexico City",
+  "trip": {
+    "name": "Stern trek CDMX",
+    "start_date": "2027-03-18",
+    "end_date": "2027-03-22"
+  },
+  "stops": [
+    {
+      "name": "Mexico City",
+      "start_date": "2027-03-18",
+      "end_date": "2027-03-22"
+    }
+  ],
+  "plans": [],
+  "expect": {}
+}
