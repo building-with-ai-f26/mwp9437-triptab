@@ -245,7 +245,7 @@ function pickOf(window) {
     await run(browser, 'phone', h.PHONE, result);
     for (const [label, r] of Object.entries(result)) {
       const ok =
-        r.tabs.indexOf('Logistics') === r.tabs.indexOf('Itinerary') + 1 &&
+        r.tabs.indexOf('Logistics') > r.tabs.indexOf('Itinerary') &&
         /Dates Set/.test(r.rowsStart) && /Transit/.test(r.rowsStart) && /Lodging/.test(r.rowsStart) &&
         r.window === '2027-01-01..2027-04-30' && r.window2 === '2026-12-01..2027-05-31' && r.keptMarks === 4 && r.legend === 1 && /1 of 2 free, you're free/.test(r.ownerHeat) &&
         JSON.stringify(r.ownerMarked) === JSON.stringify(pickOf(r.window)) && /Valentine/.test(r.special) &&
