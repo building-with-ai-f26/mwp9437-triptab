@@ -76,7 +76,7 @@ describe("the invite email", () => {
     expect(email.html).toContain("You&#39;re invited");
     expect(email.html).toContain(">Euro ski trip</h1>");
     expect(email.html).toContain("Feb 5 to 16, 2027 · Chamonix, Andorra");
-    expect(email.html).toContain("Playfair Display");
+    expect(email.html).toContain("Schibsted Grotesk");
   });
 
   it("escapes names, so a name can't add HTML or a link of its own", () => {

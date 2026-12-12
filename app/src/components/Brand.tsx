@@ -2,7 +2,7 @@ import { Link } from "react-router";
 import { Plane } from "lucide-react";
 
 /**
- * Logo lockup from spring LandingHub.tsx: glass tile, Playfair name, uppercase label.
+ * Logo lockup from spring LandingHub.tsx: glass tile, display-type name, uppercase label.
  * `home={false}`: the mark alone, not a link home (the invite, where a visitor left mid-join
  * through it in Build 4's sessions).
  */

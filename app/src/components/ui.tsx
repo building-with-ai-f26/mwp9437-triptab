@@ -4,7 +4,7 @@ import { X } from "lucide-react";
 type Variant = "primary" | "glass" | "dark" | "ghost" | "light" | "danger";
 
 const VARIANTS: Record<Variant, string> = {
-  // Brown pill: spring's primary button (brown, shadow, Playfair label) in the header pills' shape.
+  // Brown pill: spring's primary button (brown, shadow, display-type label) in the header pills' shape.
   primary:
     "bg-primary text-primary-foreground hover:bg-gold-dark shadow-lg shadow-primary/20 font-display font-semibold",
   glass: "glass border-white/20 text-foreground hover:bg-white/30",

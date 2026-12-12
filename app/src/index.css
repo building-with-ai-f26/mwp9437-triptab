@@ -3,8 +3,10 @@
 @import "tailwindcss";
 
 @theme {
-  --font-sans: "DM Sans", ui-sans-serif, system-ui, sans-serif;
-  --font-display: "Playfair Display", ui-serif, Georgia, serif;
+  /* Schibsted Grotesk for everything (Mike's call, 12/12): Playfair and DM Sans read as generic.
+     Headings get the same face, heavier and a touch tighter. */
+  --font-sans: "Schibsted Grotesk", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Schibsted Grotesk", ui-sans-serif, system-ui, sans-serif;
 
   --color-background: hsl(45 25% 97%);
   --color-foreground: hsl(240 20% 12%);
@@ -51,6 +53,10 @@
   h3,
   h4 {
     font-family: var(--font-display);
+    letter-spacing: -0.01em;
+  }
+  .font-display {
+    letter-spacing: -0.01em;
   }
   button {
     cursor: pointer;
