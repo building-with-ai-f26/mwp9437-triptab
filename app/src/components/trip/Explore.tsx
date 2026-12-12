@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import {
-  BedDouble, Binoculars, CalendarCheck, Check, ExternalLink, Landmark, List, Map as MapIcon, MapPin, Mountain, Plus, RefreshCw, Star, Ticket, UtensilsCrossed, Vote, Wine, X,
+  BedDouble, Binoculars, CalendarCheck, Check, ExternalLink, Landmark, List, Map as MapIcon, MapPin, Mountain, Plus, RefreshCw, Sparkles, Star, Ticket, UtensilsCrossed, Vote, Wine, X,
 } from "lucide-react";
 import { Button, ErrorNote } from "../ui";
 import { dateRange, longDay, PART_LABEL, PARTS, type DayPart, type Item, type Stop, type Trip } from "../../lib/model";
@@ -10,6 +10,7 @@ import {
   ideaPlace, knownIdeaPlace, type Category, type ExploreResult, type IdeaPlace, type TripIdea,
 } from "../../lib/explore";
 import { CardPhoto } from "./FindPlace";
+import { useWide } from "../../lib/useWide";
 import type { PinSource } from "../../lib/mapPins";
 
 const TripMap = lazy(() => import("./TripMap"));
@@ -63,7 +64,7 @@ export function ExplorePane({
   lodgingTitles: string[];
   /** How many on the trip shared their preferences (3 or more and the AI uses them). */
   tastesShared: number;
-  onFind: (stop: string, category?: Category) => Promise<ExploreResult>;
+  onFind: (stop: string, category?: Category, ask?: string) => Promise<ExploreResult>;
   onAdd: (idea: TripIdea, day: string, part: DayPart) => Promise<void>;
   onAddStay: (idea: TripIdea) => Promise<void>;
   onRemove: (idea: TripIdea) => Promise<void>;
@@ -71,24 +72,33 @@ export function ExplorePane({
 }) {
   const [stop, setStop] = useState(stops[0]?.name ?? "");
   const [only, setOnly] = useState<Category | "all">("all");
-  const [finding, setFinding] = useState<{ stop: string; category: Category | null } | null>(null);
+  const [finding, setFinding] = useState<{ stop: string; category: Category | null; ask?: boolean } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
   // List or map (Mike's 12/12 ask). The map is the trip map, with the ideas as dotted Suggested pins.
   const [view, setView] = useState<"list" | "map">("list");
+  // Desktop (Mike's 12/12 call, like Booking.com): the list with the map beside it; a phone toggles.
+  const wide = useWide();
+  // Ask TripTab AI (Mike's 12/12 ask): the group's own words, six ideas that answer them.
+  const [ask, setAsk] = useState("");
+  const [asked, setAsked] = useState<{ stop: string; q: string; ids: string[] } | null>(null);
   const [jumpTo, setJumpTo] = useState<string | null>(null);
   const tried = useRef(new Set<string>());
   useEffect(() => {
     if (!stops.some((s) => s.name === stop)) setStop(stops[0]?.name ?? "");
   }, [stops, stop]);
 
-  const find = async (where: string, category?: Category) => {
+  const find = async (where: string, category?: Category, q?: string) => {
     setError(null);
     setNote(null);
-    setFinding({ stop: where, category: category ?? null });
+    setFinding({ stop: where, category: category ?? null, ask: Boolean(q) });
     try {
-      const r = await onFind(where, category);
+      const r = await onFind(where, category, q);
       if (r.note) setNote(r.note);
+      if (q) {
+        setAsked({ stop: where, q, ids: r.ideas.map((i) => i.id) });
+        setAsk("");
+      }
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -126,14 +136,34 @@ export function ExplorePane({
   const hasStay = items.some((i) => i.kind === "stay" && s && i.day >= s.start_date && i.day <= s.end_date);
   const lodging = new Set(lodgingTitles.map(normName));
   const busyHere = finding?.stop === stop;
+  const split = wide && mine.length > 0;
+  const card = (idea: TripIdea) => (
+    <IdeaCard
+      key={idea.id}
+      tripId={trip.id}
+      idea={idea}
+      days={days}
+      first={slots.get(idea.id) ?? firstSlot(idea, days, taken)}
+      canEdit={canEdit}
+      canVoteLodging={canVoteLodging}
+      already={onTrip(idea, items) as Item | null}
+      inVote={lodging.has(normName(idea.title))}
+      onAdd={onAdd}
+      onAddStay={onAddStay}
+      onRemove={onRemove}
+      onOpenPlan={onOpenPlan}
+    />
+  );
+  const showList = wide || view === "list";
+  const showMap = wide || view === "map";
 
   // The map's pins: this stop's ideas in the chosen kind, where Google placed them (a card already
   // seen) or else their address looked up for free. Its plans to sleep show as where you're staying.
   const shown = useMemo(() => groups.flatMap((g) => g.ideas), [groups]);
   const [pins, setPins] = useState<PinSource[] | null>(null);
-  const pinKey = view === "map" ? shown.map((i) => i.id).join(",") : "";
+  const pinKey = showMap ? shown.map((i) => i.id).join(",") : "";
   useEffect(() => {
-    if (view !== "map") return;
+    if (!showMap) return;
     let live = true;
     Promise.all(
       shown.map(async (i): Promise<PinSource> => {
@@ -149,10 +179,10 @@ export function ExplorePane({
   }, [pinKey, stop]);
   const stays = useMemo(() => items.filter((i) => i.kind === "stay" && s && i.day >= s.start_date && i.day <= s.end_date), [items, s]);
   useEffect(() => {
-    if (view !== "list" || !jumpTo) return;
+    if (!showList || !jumpTo) return;
     document.getElementById(`idea-${jumpTo}`)?.scrollIntoView({ behavior: "smooth", block: "start" });
     setJumpTo(null);
-  }, [view, jumpTo]);
+  }, [showList, jumpTo]);
 
   return (
     <section aria-labelledby="explore-title" className="space-y-4" data-testid="explore">
@@ -161,7 +191,7 @@ export function ExplorePane({
           <h2 id="explore-title" className="flex min-w-0 items-center gap-2 font-display text-2xl font-bold">
             <Binoculars className="size-5 shrink-0 text-primary" /> <span className="truncate">Explore {stop}</span>
           </h2>
-          <div role="group" aria-label="Show as" className="flex shrink-0 rounded-full bg-white/70 p-0.5 text-sm font-semibold shadow-sm" data-testid="explore-view">
+          <div role="group" aria-label="Show as" className="flex shrink-0 lg:hidden rounded-full bg-white/70 p-0.5 text-sm font-semibold shadow-sm" data-testid="explore-view">
             {(["list", "map"] as const).map((v) => {
               const Icon = v === "list" ? List : MapIcon;
               return (
@@ -228,7 +258,33 @@ export function ExplorePane({
       {error && <ErrorNote>{error}</ErrorNote>}
       {note && <p className="rounded-xl bg-white/60 px-3 py-2 text-sm">{note}</p>}
 
-      {busyHere && finding?.category === null && (
+      {canEdit && (
+        <form
+          className="flex gap-2"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (ask.trim().length >= 3 && !finding) void find(stop, undefined, ask.trim());
+          }}
+          data-testid="explore-ask"
+        >
+          <label className="relative min-w-0 flex-1">
+            <span className="sr-only">Ask TripTab AI for ideas in {stop}</span>
+            <Sparkles className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-primary" />
+            <input
+              className="field !pl-9"
+              value={ask}
+              maxLength={200}
+              onChange={(e) => setAsk(e.target.value)}
+              placeholder={`Ask TripTab AI: a rooftop bar, a rainy-day plan…`}
+            />
+          </label>
+          <Button type="submit" disabled={ask.trim().length < 3 || Boolean(finding)}>
+            {busyHere && finding?.ask ? <RefreshCw className="animate-spin" /> : <Sparkles />} {busyHere && finding?.ask ? "Asking…" : "Ask"}
+          </Button>
+        </form>
+      )}
+
+      {busyHere && finding?.category === null && !finding.ask && (
         <div className="glass-card-solid space-y-3 rounded-2xl p-4" role="status" data-testid="explore-finding">
           <p className="flex items-center gap-2 font-semibold">
             <RefreshCw className="size-4 animate-spin text-primary" /> Finding ideas for {stop}…
@@ -257,71 +313,80 @@ export function ExplorePane({
         </div>
       )}
 
-      {view === "map" && mine.length > 0 && (
-        <div data-testid="explore-map">
-          {pins ? (
-            <Suspense fallback={<div className="h-[420px] animate-pulse rounded-2xl bg-white/50" />}>
-              <TripMap
-                items={stays}
-                stops={stops}
-                extra={pins}
-                onOpenItem={onOpenPlan}
-                onOpenExtra={(id) => {
-                  setJumpTo(id);
-                  setView("list");
-                }}
-                className="h-[460px] sm:h-[580px]"
-                testId="explore-trip-map"
-              />
-            </Suspense>
-          ) : (
-            <div className="h-[420px] animate-pulse rounded-2xl bg-white/50" />
-          )}
-          <p className="mt-2 text-xs text-muted-foreground">Dotted pins are ideas; tap one to see it. {stays.length ? "The numbered pin is where you're staying." : ""}</p>
-        </div>
-      )}
 
-      {view === "list" && groups.map(({ category, ideas: list }) => {
-        const Icon = ICON[category];
-        const moreBusy = busyHere && finding?.category === category;
-        return (
-          <section key={category} aria-labelledby={`explore-${category}`} data-testid={`explore-group-${category}`} className="space-y-2">
-            <h3 id={`explore-${category}`} className="flex items-center gap-2 font-display text-lg font-bold">
-              <Icon className="size-4 text-primary" /> {CATEGORY_LABEL[category]}
-            </h3>
-            {category === "stay" && hasStay && list.length === 0 && (
-              <p className="text-sm">You already have a place to stay in {stop}, so Explore skipped these.</p>
+      <div className={split ? "grid grid-cols-[minmax(0,1fr)_minmax(380px,42%)] items-start gap-6" : ""}>
+        <div className="min-w-0 space-y-4">
+          {asked && asked.stop === stop && (
+            <section aria-labelledby="explore-asked" className="space-y-2 rounded-2xl bg-white/40 p-3" data-testid="explore-asked">
+              <div className="flex items-start justify-between gap-2">
+                <h3 id="explore-asked" className="flex items-center gap-2 font-display text-lg font-bold">
+                  <Sparkles className="size-4 shrink-0 text-primary" /> For “{asked.q}”
+                </h3>
+                <button type="button" onClick={() => setAsked(null)} aria-label="Close these ideas" className="grid size-9 shrink-0 place-items-center rounded-full hover:bg-white/70">
+                  <X className="size-4" />
+                </button>
+              </div>
+              {(() => {
+                const list = mine.filter((i) => asked.ids.includes(i.id));
+                return list.length ? (
+                  <ul className="grid gap-3 sm:grid-cols-2">{list.map(card)}</ul>
+                ) : (
+                  <p className="text-sm">Nothing new turned up for that. Try other words.</p>
+                );
+              })()}
+              <p className="text-xs text-muted-foreground">These are also under their kinds below.</p>
+            </section>
+          )}
+          {showList && groups.map(({ category, ideas: list }) => {
+            const Icon = ICON[category];
+            const moreBusy = busyHere && finding?.category === category;
+            return (
+              <section key={category} aria-labelledby={`explore-${category}`} data-testid={`explore-group-${category}`} className="space-y-2">
+                <h3 id={`explore-${category}`} className="flex items-center gap-2 font-display text-lg font-bold">
+                  <Icon className="size-4 text-primary" /> {CATEGORY_LABEL[category]}
+                </h3>
+                {category === "stay" && hasStay && list.length === 0 && (
+                  <p className="text-sm">You already have a place to stay in {stop}, so Explore skipped these.</p>
+                )}
+                {category !== "stay" && list.length === 0 && !moreBusy && <p className="text-sm">None yet.</p>}
+                {list.length > 0 && (
+                  <ul className="grid gap-3 sm:grid-cols-2">
+                    {list.map(card)}
+                  </ul>
+                )}
+                {canEdit && (
+                  <Button size="sm" variant="glass" className="!bg-white/60 font-semibold" disabled={Boolean(finding)} onClick={() => void find(stop, category)} data-testid={`explore-more-${category}`}>
+                    {moreBusy ? <RefreshCw className="animate-spin" /> : <Plus />} {moreBusy ? "Finding…" : category === "stay" && list.length === 0 ? "Find places to stay" : CATEGORY_MORE[category]}
+                  </Button>
+                )}
+              </section>
+            );
+          })}
+        </div>
+        {showMap && mine.length > 0 && (
+          <div data-testid="explore-map" className={split ? "sticky top-28" : ""}>
+            {pins ? (
+              <Suspense fallback={<div className="h-[420px] animate-pulse rounded-2xl bg-white/50" />}>
+                <TripMap
+                  items={stays}
+                  stops={stops}
+                  extra={pins}
+                  onOpenItem={onOpenPlan}
+                  onOpenExtra={(id) => {
+                    setJumpTo(id);
+                    setView("list");
+                  }}
+                  className={split ? "h-[calc(100dvh-9.5rem)] min-h-[420px]" : "h-[460px] sm:h-[580px]"}
+                  testId="explore-trip-map"
+                />
+              </Suspense>
+            ) : (
+              <div className="h-[420px] animate-pulse rounded-2xl bg-white/50" />
             )}
-            {category !== "stay" && list.length === 0 && !moreBusy && <p className="text-sm">None yet.</p>}
-            {list.length > 0 && (
-              <ul className="grid gap-3 sm:grid-cols-2">
-                {list.map((idea) => (
-                  <IdeaCard
-                    key={idea.id}
-                    tripId={trip.id}
-                    idea={idea}
-                    days={days}
-                    first={slots.get(idea.id) ?? firstSlot(idea, days, taken)}
-                    canEdit={canEdit}
-                    canVoteLodging={canVoteLodging}
-                    already={onTrip(idea, items) as Item | null}
-                    inVote={lodging.has(normName(idea.title))}
-                    onAdd={onAdd}
-                    onAddStay={onAddStay}
-                    onRemove={onRemove}
-                    onOpenPlan={onOpenPlan}
-                  />
-                ))}
-              </ul>
-            )}
-            {canEdit && (
-              <Button size="sm" variant="glass" className="!bg-white/60 font-semibold" disabled={Boolean(finding)} onClick={() => void find(stop, category)} data-testid={`explore-more-${category}`}>
-                {moreBusy ? <RefreshCw className="animate-spin" /> : <Plus />} {moreBusy ? "Finding…" : category === "stay" && list.length === 0 ? "Find places to stay" : CATEGORY_MORE[category]}
-              </Button>
-            )}
-          </section>
-        );
-      })}
+            <p className="mt-2 text-xs text-muted-foreground">Dotted pins are ideas; tap one to see it{split ? " in the list" : ""}. {stays.length ? "The numbered pin is where you're staying." : ""}</p>
+          </div>
+        )}
+      </div>
     </section>
   );
 }

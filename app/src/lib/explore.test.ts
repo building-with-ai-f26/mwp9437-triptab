@@ -126,3 +126,25 @@ describe("explore in the app", () => {
     expect(n).toBe(`Fondue\nWhy: Big tables\n$$ · best at 19:30 · book ahead\nFound on: ${URL1}`);
   });
 });
+
+describe("Ask TripTab AI on Explore", () => {
+  it("tidies the ask and asks for six in any kinds", async () => {
+    const { askText, ASK_COUNT, wantedFor } = await import("../../../supabase/functions/explore-ideas/rules.ts");
+    expect(askText("  a <b>rooftop</b>   bar ")).toBe("a brooftop/b bar");
+    expect(askText("hi")).toBeNull();
+    expect(askText(42)).toBeNull();
+    expect(askText("x".repeat(300))).toHaveLength(200);
+    expect(countFor(["eat", "drink"], "rooftop bars")).toBe(ASK_COUNT);
+    expect(wantedFor(["eat", "drink", "see"], "rooftop bars")).toBe(ASK_COUNT);
+    expect(wantedFor(["eat", "drink", "see"])).toBe(3 * PER_CATEGORY);
+    const p = explorePrompt({
+      trip: { name: "T", start_date: "2027-02-04", end_date: "2027-02-16" },
+      stop: { name: "Chamonix", start_date: "2027-02-04", end_date: "2027-02-12" },
+      people: 4, plans: [], shown: [], kinds: ["eat", "drink"], tastes: null, ask: "rooftop bars",
+    });
+    expect(p).toContain("<ask>rooftop bars</ask>");
+    expect(p).toContain(`Find ${ASK_COUNT} ideas that answer the group's ask`);
+    expect(p).not.toContain("of each of these kinds");
+    expect(EXPLORE_SYSTEM_PROMPT).toContain("<ask>");
+  });
+});

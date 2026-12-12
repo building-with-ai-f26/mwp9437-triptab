@@ -11,8 +11,8 @@
 import Anthropic from "npm:@anthropic-ai/sdk@^1.9.0";
 import { createClient } from "npm:@supabase/supabase-js@2";
 import {
-  capDecision, checkIdeas, costUsd, countFor, EFFORT, EXPLORE_SYSTEM_PROMPT, EXPLORE_TOOL, explorePrompt, kindsFor, MAX_STOPS, MAX_TOKENS, MODEL,
-  nyDayStart, readCap, SEARCHES_ALL, SEARCHES_ONE, tastesLine, TIMEOUT_MS, WORST_CASE_CALL_USD, type TasteCounts, type Usage,
+  askText, capDecision, checkIdeas, costUsd, countFor, EFFORT, EXPLORE_SYSTEM_PROMPT, EXPLORE_TOOL, explorePrompt, kindsFor, MAX_STOPS, MAX_TOKENS, MODEL,
+  nyDayStart, readCap, SEARCHES_ALL, SEARCHES_ONE, tastesLine, TIMEOUT_MS, wantedFor, WORST_CASE_CALL_USD, type TasteCounts, type Usage,
 } from "./rules.ts";
 
 const cors = {
@@ -74,14 +74,16 @@ Deno.serve(async (req) => {
   const plans = (items ?? []) as { kind: string; title: string; day: string; part: string; location: string | null }[];
   // A stop that already has somewhere to stay doesn't get places to stay (unless asked for more of them).
   const hasStay = plans.some((p) => p.kind === "stay" && p.day <= stop.end_date && p.day >= stop.start_date);
-  const kinds = kindsFor(body.category, hasStay);
-  const searches = kinds.length === 1 ? SEARCHES_ONE : SEARCHES_ALL;
+  // Ask TripTab AI on Explore (Mike's 12/12 ask): the group's own words, six ideas in any kinds.
+  const ask = askText(body.ask);
+  const kinds = kindsFor(ask ? null : body.category, hasStay);
+  const searches = ask || kinds.length === 1 ? SEARCHES_ONE : SEARCHES_ALL;
 
   const testRun = body.test_run === true;
   const log = (result: string, usage: Usage | null, ms: number | null, ideas: number | null) =>
     admin.from("ai_calls").insert({
       trip_id: tripId, user_id: user.id, feature: "explore", model: MODEL, effort: EFFORT, input_kind: "text",
-      input_chars: 0, input_tokens: usage?.input_tokens ?? 0, output_tokens: usage?.output_tokens ?? 0,
+      input_chars: ask?.length ?? 0, input_tokens: usage?.input_tokens ?? 0, output_tokens: usage?.output_tokens ?? 0,
       cache_read_tokens: usage?.cache_read_tokens ?? 0, cache_write_tokens: usage?.cache_write_tokens ?? 0,
       searches: usage?.searches ?? 0, cost_usd: usage ? costUsd(usage) : 0, latency_ms: ms, result, plans_proposed: ideas, test_run: testRun,
     }).select("id").single();
@@ -101,7 +103,7 @@ Deno.serve(async (req) => {
   if (!tasteError) tastes = tastesLine(tasteCounts as TasteCounts | null);
 
   const shown = (existing ?? []).map((r) => r.title as string);
-  const prompt = explorePrompt({ trip, stop, people: (people ?? []).length, plans, shown, kinds, tastes });
+  const prompt = explorePrompt({ trip, stop, people: (people ?? []).length, plans, shown, kinds, tastes, ask });
 
   const client = new Anthropic({ apiKey, maxRetries: 1, timeout: TIMEOUT_MS });
   const signal = AbortSignal.timeout(TIMEOUT_MS);
@@ -113,7 +115,7 @@ Deno.serve(async (req) => {
   let refused = false;
   let retried = false;
   const taken = [...plans.map((p) => p.title), ...shown];
-  const wanted = countFor(kinds) * kinds.length;
+  const wanted = wantedFor(kinds, ask);
   // The fullest answer so far, by how many ideas pass the checks.
   let best: { raw: unknown; kept: number } | null = null;
 
@@ -156,7 +158,7 @@ Deno.serve(async (req) => {
       // eval: 4 of 10 empty, then 1 of 10 with one idea). Once, it's told what was kept and why, and
       // asked again with what it already found: no new searches needed, about half a cent.
       if (callId !== null) {
-        const check = checkIdeas(proposed, searchUrls, taken, kinds, stop);
+        const check = checkIdeas(proposed, searchUrls, taken, kinds, stop, ask);
         const kept = check?.ideas.length ?? 0;
         if (!best || kept > best.kept) best = { raw: proposed, kept };
         if (kept * 2 < wanted && !retried && searchUrls.length > 0) {
@@ -164,7 +166,7 @@ Deno.serve(async (req) => {
           proposed = undefined;
           const have = new Map<string, number>();
           for (const i of check?.ideas ?? []) have.set(i.category, (have.get(i.category) ?? 0) + 1);
-          const short = kinds.filter((k) => (have.get(k) ?? 0) < countFor(kinds)).join(", ");
+          const short = ask ? "" : kinds.filter((k) => (have.get(k) ?? 0) < countFor(kinds)).join(", ");
           const why = Object.entries(check?.reasons ?? {}).map(([r, n]) => `${n} ${r === "source" ? "had a source_url that wasn't one of your search results" : r === "repeat" ? "repeated a plan or an idea already shown" : r === "event_date" ? "were events without a date inside the stop" : `failed (${r})`}`).join("; ");
           messages.push({ role: "assistant", content: response.content });
           messages.push({
@@ -205,8 +207,8 @@ Deno.serve(async (req) => {
     await log("refused", usage, ms, null);
     return fail(422, "refused", "The AI declined that. Add plans by hand.");
   }
-  if (best && (proposed === undefined || (checkIdeas(proposed, searchUrls, taken, kinds, stop)?.ideas.length ?? 0) < best.kept)) proposed = best.raw;
-  const checked = proposed === undefined ? null : checkIdeas(proposed, searchUrls, taken, kinds, stop);
+  if (best && (proposed === undefined || (checkIdeas(proposed, searchUrls, taken, kinds, stop, ask)?.ideas.length ?? 0) < best.kept)) proposed = best.raw;
+  const checked = proposed === undefined ? null : checkIdeas(proposed, searchUrls, taken, kinds, stop, ask);
   if (!checked || checked.ideas.length === 0) {
     await log(proposed === undefined ? "no_plans" : checked ? "no_plans" : "invalid_output", usage, ms, 0);
     // A test run says why, so the eval can tell a thin search from ideas that failed the checks.

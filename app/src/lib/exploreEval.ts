@@ -1,7 +1,7 @@
 /**
  * Scoring for the Explore eval (evals/explore): five rules, each pass or fail per case, checked in code.
  *
- * - found: the function answered with ideas, at least 6 for a whole stop (or 3 for one kind).
+ * - found: the function answered with ideas, at least 6 for a whole stop (or 3 for one kind or an ask).
  * - kinds: ideas in at least 4 of the kinds asked for (a whole stop), or only the kind asked for.
  * - fresh: no idea repeats a plan already on the trip, and no place to stay where the stop has one.
  * - dated: every event has a date inside the stop's dates.
@@ -28,6 +28,8 @@ export interface ExploreCase {
   /** The stop to find ideas for (default the first), and one kind for "More". */
   stop?: string;
   category?: Category;
+  /** Ask TripTab AI on Explore: the group's own words. */
+  ask?: string;
   expect: {
     /** No idea of this kind (a stop that already has a stay). */
     no_stay?: boolean;
@@ -57,11 +59,12 @@ export interface ExploreCaseScore {
 export function scoreExploreCase(c: ExploreCase, ideas: ExploreIdea[]): ExploreCaseScore {
   const notes: string[] = [];
   const one = Boolean(c.category);
-  const found = ideas.length >= (one ? 3 : 6);
+  const found = ideas.length >= (c.ask ? 3 : one ? 3 : 6);
   if (!found) notes.push(`only ${ideas.length} ideas`);
 
   const kinds = new Set(ideas.map((i) => i.category));
-  const kindsOk = one ? [...kinds].every((k) => k === c.category) : kinds.size >= 4;
+  // An ask goes to whichever kinds fit it.
+  const kindsOk = c.ask ? true : one ? [...kinds].every((k) => k === c.category) : kinds.size >= 4;
   if (!kindsOk) notes.push(`kinds: ${[...kinds].join(", ")}`);
 
   const plans = c.plans.map((p) => normName(p.title));

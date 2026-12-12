@@ -58,6 +58,8 @@ export default function TripMap({ items, stops, options = [], people = 1, nights
   const box = useRef<HTMLDivElement>(null);
   const map = useRef<maplibregl.Map | null>(null);
   const markers = useRef<maplibregl.Marker[]>([]);
+  const fit = useRef<[[number, number], [number, number]] | null>(null);
+  const moved = useRef(false);
   const [ready, setReady] = useState(false);
   const [failed, setFailed] = useState(false);
   const [found, setFound] = useState<{ pins: Pin[]; missing: PinSource[] } | null>(null);
@@ -83,8 +85,21 @@ export default function TripMap({ items, stops, options = [], people = 1, nights
     m.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-right");
     m.on("load", () => setReady(true));
     m.on("error", () => undefined);
+    // Once someone pans or zooms, the map stays where they put it.
+    const touched = (e: { originalEvent?: unknown }) => {
+      if (e.originalEvent) moved.current = true;
+    };
+    m.on("dragstart", touched);
+    m.on("zoomstart", touched);
+    // The box can change size after the map draws (a sticky side panel, a font loading): refit the pins.
+    const watch = new ResizeObserver(() => {
+      m.resize();
+      if (fit.current && !moved.current) m.fitBounds(fit.current, { padding: 48, maxZoom: 15, duration: 0 });
+    });
+    watch.observe(box.current);
     map.current = m;
     return () => {
+      watch.disconnect();
       m.remove();
       map.current = null;
     };
@@ -150,6 +165,8 @@ export default function TripMap({ items, stops, options = [], people = 1, nights
       markers.current.push(new maplibregl.Marker({ element: el, offset: [twin * 22, twin * -10] }).setLngLat([p.lon, p.lat]).setPopup(popup).addTo(m));
     }
     const bounds = boundsOf(shown.pins);
+    fit.current = bounds;
+    moved.current = false;
     if (bounds) {
       m.fitBounds(bounds, { padding: 48, maxZoom: 15, duration: 0 });
     } else {

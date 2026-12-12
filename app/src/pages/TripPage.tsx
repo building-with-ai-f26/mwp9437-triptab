@@ -1424,7 +1424,7 @@ export default function TripPage({ sample }: { sample?: TripBundle } = {}) {
                   : wide && tab === "logistics"
                     ? ""
                   : wide && tab === "explore"
-                    ? "mx-auto max-w-4xl"
+                    ? ""
                   : `space-y-4 ${wide ? "mx-auto max-w-2xl" : ""}`
             } ${tab === "itinerary" ? "hidden" : ""}`}
           >
@@ -1438,9 +1438,9 @@ export default function TripPage({ sample }: { sample?: TripBundle } = {}) {
                 canVoteLodging={Boolean(logistics && meId)}
                 lodgingTitles={(logistics?.options ?? []).map((o) => o.title)}
                 tastesShared={tastes.length}
-                onFind={async (where, category) => {
-                  const r = await exploreIdeas(trip.id, where, category);
-                  track("explore ideas found", { category: category ?? "all", ideas: r.ideas.length, tastes: r.tastes_used, cost_usd: r.usage?.cost_usd ?? null });
+                onFind={async (where, category, ask) => {
+                  const r = await exploreIdeas(trip.id, where, category, ask);
+                  track("explore ideas found", { category: ask ? "ask" : (category ?? "all"), ideas: r.ideas.length, tastes: r.tastes_used, cost_usd: r.usage?.cost_usd ?? null });
                   await reloadIdeas();
                   return r;
                 }}

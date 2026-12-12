@@ -63,7 +63,7 @@ it(`Explore eval: ${cases.length} cases`, async () => {
         const { error: seedError } = await owner.from("items").insert(c.plans.map((p) => ({ trip_id: tripId, status: "planned", end_day: null, ...p })));
         if (seedError) throw new Error(`Couldn't add ${c.id}'s plans: ${seedError.message}`);
       }
-      const r = await call({ trip_id: tripId, stop: c.stop ?? c.stops[0].name, category: c.category ?? null, test_run: true });
+      const r = await call({ trip_id: tripId, stop: c.stop ?? c.stops[0].name, category: c.category ?? null, ask: c.ask ?? null, test_run: true });
       const reply = r.status === 200 ? (r.body as unknown as Reply) : null;
       cost += reply?.usage.cost_usd ?? Number(r.body.cost_usd ?? 0);
       const score = reply
