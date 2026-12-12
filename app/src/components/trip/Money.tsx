@@ -765,13 +765,16 @@ function readEveryoneView(): EveryoneView {
  * flights and stays; or By plan, each flight and stay with initials for who's on it, so you can see
  * who's on the 6 PM flight and who still has nothing booked. The choice is remembered on this device.
  */
-function EveryonesTravel({
+export function EveryonesTravel({
   travel,
   travelers,
   itemPeople,
   meId,
   onOpen,
+  dark = true,
 }: {
+  /** False on a light card (the Logistics Transit page, 12/12); the dialog is dark. */
+  dark?: boolean;
   travel: Item[];
   travelers: Traveler[];
   itemPeople: ItemPerson[];
@@ -787,6 +790,10 @@ function EveryonesTravel({
       // Private window or blocked storage: it just isn't remembered.
     }
   };
+  // Dark in the dialog; light on a glass card (12/12).
+  const tone = dark
+    ? { card: "bg-white/5", hover: "hover:bg-white/10", text: "text-white", sub: "text-white/75", icon: "text-white/80" }
+    : { card: "bg-white/50", hover: "hover:bg-white/70", text: "text-foreground", sub: "text-muted-foreground", icon: "text-primary" };
   const name = (t: Traveler) => (t.id === meId ? "You" : t.name);
   // You first, then the trip's order.
   const ordered = [...travelers].sort((a, b) => (a.id === meId ? -1 : b.id === meId ? 1 : 0));
@@ -795,6 +802,7 @@ function EveryonesTravel({
   return (
     <div className="space-y-3">
       <Segmented
+        dark={dark}
         label="Show by"
         value={view}
         onChange={setView}
@@ -808,19 +816,19 @@ function EveryonesTravel({
           {travelers.map((t) => {
             const theirs = travel.filter((f) => isGoing(f, t.id, itemPeople));
             return (
-              <li key={t.id} className="rounded-2xl bg-white/5 px-4 py-3 text-white">
+              <li key={t.id} className={`rounded-2xl ${tone.card} px-4 py-3 ${tone.text}`}>
                 <p className="font-semibold">
                   {t.name}
                   {t.id === meId ? " (you)" : ""}
                 </p>
                 {theirs.length ? (
                   theirs.map((f) => (
-                    <p key={f.id} className="text-sm text-white/75">
+                    <p key={f.id} className={`text-sm ${tone.sub}`}>
                       {when(f)}: {f.title}
                     </p>
                   ))
                 ) : (
-                  <p className="text-sm italic text-white/70">Nothing added yet</p>
+                  <p className={`text-sm italic ${tone.sub}`}>Nothing added yet</p>
                 )}
               </li>
             );
@@ -839,14 +847,14 @@ function EveryonesTravel({
                   <button
                     type="button"
                     onClick={() => onOpen(f)}
-                    className="flex w-full items-start gap-3 rounded-2xl bg-white/5 px-4 py-3 text-left text-white hover:bg-white/10"
+                    className={`flex w-full items-start gap-3 rounded-2xl ${tone.card} px-4 py-3 text-left ${tone.text} ${tone.hover}`}
                   >
-                    <Icon className="mt-0.5 size-4 shrink-0 text-white/80" aria-hidden />
+                    <Icon className={`mt-0.5 size-4 shrink-0 ${tone.icon}`} aria-hidden />
                     <span className="min-w-0 flex-1">
                       <span className="block font-semibold" data-testid="plan-title">
                         {f.title}
                       </span>
-                      <span className="block text-sm text-white/75">{when(f)}</span>
+                      <span className={`block text-sm ${tone.sub}`}>{when(f)}</span>
                       <span className="mt-2 flex flex-wrap items-center gap-1.5" role="img" aria-label={label} title={label} data-testid="plan-people">
                         {on.length ? (
                           on.map((t) => (
@@ -860,10 +868,10 @@ function EveryonesTravel({
                             </span>
                           ))
                         ) : (
-                          <span className="text-sm italic text-white/70">Nobody on it yet</span>
+                          <span className={`text-sm italic ${tone.sub}`}>Nobody on it yet</span>
                         )}
                         {on.length > 0 && travelers.length > 1 && (
-                          <span className="ml-1 text-xs text-white/70">{all ? "Everyone" : `${on.length} of ${travelers.length}`}</span>
+                          <span className={`ml-1 text-xs ${tone.sub}`}>{all ? "Everyone" : `${on.length} of ${travelers.length}`}</span>
                         )}
                       </span>
                     </span>
@@ -873,7 +881,7 @@ function EveryonesTravel({
             })}
           </ul>
           {without.length > 0 && (
-            <p className="text-sm text-white/75" data-testid="everyone-without">
+            <p className={`text-sm ${tone.sub}`} data-testid="everyone-without">
               No travel or lodging yet: {without.map(name).join(", ")}
             </p>
           )}

@@ -12,6 +12,7 @@ import { ActionsCard } from "../components/trip/Actions";
 import { PackingCards } from "../components/trip/Packing";
 import { addPackingItems, loadPacking, makeGuide, removePackingItem, setPacked, type PackingBundle } from "../lib/packing";
 import { DatesCard, DoneVoting, LodgingCard, LogisticsBack, LogisticsRows, StaysCard, TravelGaps, type LogisticsPage } from "../components/trip/Logistics";
+import { journeyOrder } from "../lib/journey";
 import { datesSummary, decideDates, lodgingSummary, reopenDates, setDoneVoting, stayPlans, transitSummary, travelPlans, whoHasTravel } from "../lib/logisticsHub";
 import {
   addLodging, bookLodging, clearDatePoll, daysBetween, loadLogistics, lookupListing, type ListingShot, removeLodging, setComment, setDatePoll, setMyDays, setVote as setLodgingVote, stopsForStretch, unbookLodging, updateLodging,
@@ -26,7 +27,7 @@ import { splitEqually } from "../lib/money";
 import { AddPersonDialog, PeopleCard } from "../components/trip/People";
 import { YourPlans } from "../components/trip/YourPlans";
 import { InviteCard, InviteDialog } from "../components/trip/Invite";
-import { ExpenseDialog, MoneyCard, TravelCard, type ExpenseTarget } from "../components/trip/Money";
+import { EveryonesTravel, ExpenseDialog, MoneyCard, TravelCard, type ExpenseTarget } from "../components/trip/Money";
 import { TrashDialog } from "../components/trip/Trash";
 import { MoneyList } from "../components/trip/MoneyList";
 import { moneyLines } from "../lib/moneyLines";
@@ -183,7 +184,10 @@ export default function TripPage({ sample }: { sample?: TripBundle } = {}) {
   const [logiPage, setLogiPage] = useState<LogisticsPage | null>(null);
   const [weighing, setWeighing] = useState(false);
   const pickTab = (next: Tab) => {
-    if (next === tab && next === "logistics" && logiPage) return setLogiPage(null);
+    if (next === tab && next === "logistics" && logiPage) {
+      setWeighing(false);
+      return setLogiPage(null);
+    }
     if (next === tab) return window.scrollTo({ top: 0, behavior: "smooth" });
     scrollOf.current[tab] = window.scrollY;
     restore.current = next;
@@ -996,7 +1000,7 @@ export default function TripPage({ sample }: { sample?: TripBundle } = {}) {
             id: "logistics",
             tab: "logistics" as Tab,
             title: "Logistics",
-            body: "When and where, settled by the group: everyone marks the days they can go and sees which dates suit the most people, and votes on places to stay. Paste a listing's link and it fills itself in.",
+            body: "Dates, transit and lodging, each in a line: what's settled, or what's still waiting on you. Open one for the detail: mark the days you're free on a calendar, see everyone's flights, vote on places to stay.",
             target: () => document.querySelector(wide ? '[data-tour="tab-logistics"]' : '[data-testid="logistics-pane"]'),
           },
         ]
@@ -1417,7 +1421,15 @@ export default function TripPage({ sample }: { sample?: TripBundle } = {}) {
                     ]}
                   />
                 )}
-                {logiPage && <LogisticsBack page={logiPage} onBack={() => setLogiPage(null)} />}
+                {logiPage && (
+                  <LogisticsBack
+                    page={logiPage}
+                    onBack={() => {
+                      setLogiPage(null);
+                      setWeighing(false);
+                    }}
+                  />
+                )}
                 {logiPage === "dates" && (
                 <DatesCard
                   trip={trip}
@@ -1464,22 +1476,34 @@ export default function TripPage({ sample }: { sample?: TripBundle } = {}) {
                       meId={sample ? null : meId}
                       onAdd={sample || !meId ? undefined : () => setDialog({ item: null, day: trip.start_date, part: "morning", kind: "flight" })}
                     />
-                    <TravelCard
-                      items={travelPlans(items)}
-                      travelers={travelers}
-                      itemPeople={itemPeople}
-                      meId={meId}
-                      onOpen={openPlan}
-                      onStops={editable ? () => setSettingsOpen(true) : undefined}
-                    />
+                    <section className="glass-card-solid rounded-2xl p-4" aria-labelledby="everyone-travel-title" data-testid="everyone-travel">
+                      <h2 id="everyone-travel-title" className="mb-3 font-display text-lg font-bold">
+                        Everyone's flights and transfers
+                      </h2>
+                      <EveryonesTravel
+                        dark={false}
+                        travel={journeyOrder(travelPlans(items))}
+                        travelers={travelers}
+                        itemPeople={itemPeople}
+                        meId={meId}
+                        onOpen={openPlan}
+                      />
+                    </section>
                   </>
                 )}
                 {logiPage === "lodging" && (
                   <>
                     {stayPlans(items).length > 0 && <StaysCard stays={stayPlans(items)} onOpen={openPlan} />}
-                    {stayPlans(items).length > 0 && logistics.options.length === 0 && !weighing ? (
+                    {stayPlans(items).length > 0 && !weighing ? (
+                      // Decided (12/12): the vote steps back; the places weighed are a tap away.
                       <Button variant="glass" size="sm" onClick={() => setWeighing(true)} data-testid="weigh-another">
-                        <Plus /> Weighing another place? Add it for a vote
+                        {logistics.options.length ? (
+                          <>See the {logistics.options.length} place{logistics.options.length === 1 ? "" : "s"} you weighed</>
+                        ) : (
+                          <>
+                            <Plus /> Weighing another place? Add it for a vote
+                          </>
+                        )}
                       </Button>
                     ) : (
                       <LodgingCard

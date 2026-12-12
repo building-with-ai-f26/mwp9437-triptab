@@ -1,9 +1,12 @@
-// Logistics (Mike's ask, 12/7), at 1280 and 390 wide. Mike starts the ski trip, adds Julia, opens
-// Logistics and asks when everyone can go (3 nights); he marks four days and adds two places to
-// stay, voting yes on one. Julia joins, marks the same days, votes and comments. Mike sees the best
-// stretch with both of them, moves the trip there with Use these dates, and books the favorite: it
-// lands on the itinerary as a Planned stay. Needs the logistics migrations (TripTab dev has them
-// once the pull request has built). Run with `npm run dev` going.
+// Logistics (Mike's asks, 12/7 and 12/12), at 1280 and 390 wide. The tab is three rows, Dates,
+// Transit and Lodging, each opening its own page. Mike starts the ski trip, adds Julia, opens Dates
+// (set: the trip's own dates) and asks the group anyway, offering February; he marks four days (a
+// drag on a laptop, taps on a phone) and adds two places to stay, voting yes on one and saying he's
+// done voting. Julia joins: her Dates row asks her to select her dates; she marks the same days,
+// votes and comments. Mike sees the best stretch with both of them and uses it: Dates now shows the
+// decision, not the poll. He books the favorite: Lodging shows it as where you're staying, the vote
+// a tap away, and it lands on the itinerary as a Planned stay. Needs the 12/7 and 12/12 logistics
+// migrations (TripTab dev has them once the pull request has built). Run with `npm run dev` going.
 const { chromium } = require('playwright');
 const h = require('./helpers.cjs');
 // A 1x1 white PNG, standing in for a listing screenshot.
@@ -12,10 +15,24 @@ const TINY_PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4//
 const people = (page) => page.locator('section[aria-labelledby="people-title"]');
 const dates = (page) => page.getByTestId('dates-card');
 const lodging = (page) => page.getByTestId('lodging-card');
+const rows = (page) => page.getByTestId('logistics-rows');
+/** From anywhere in Logistics, open one of its three pages. */
+async function openPage(page, which) {
+  if (await page.getByTestId('logistics-back').count()) await page.getByTestId('logistics-back').click();
+  await page.getByTestId(`logistics-row-${which}`).click();
+}
 const option = (page, name) => lodging(page).getByTestId('lodging-option').filter({ hasText: name });
 
-async function markDays(page, days) {
-  for (const d of days) await dates(page).locator(`[data-day="${d}"]`).click();
+async function markDays(page, days, drag = false) {
+  if (drag) {
+    // Press on the first day and drag to the last: every day between is marked.
+    const a = await dates(page).locator(`[data-day="${days[0]}"]`).boundingBox();
+    const b = await dates(page).locator(`[data-day="${days[days.length - 1]}"]`).boundingBox();
+    await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2, { steps: 6 });
+    await page.mouse.up();
+  } else for (const d of days) await dates(page).locator(`[data-day="${d}"]`).click();
   await dates(page).getByText('Saved').waitFor();
 }
 
@@ -50,10 +67,17 @@ async function run(browser, label, opts, result) {
   await h.dlg(o).getByRole('button', { name: 'Done' }).click();
   const link = (await o.locator('section[aria-labelledby="link-title"] code').textContent()).trim();
 
-  // The tab sits after Itinerary, and the travel summary is there, not atop the itinerary.
+  // The tab sits after Itinerary, as three rows: Dates is set (the trip's own dates) to start.
   r.tabs = (await o.getByRole('tab').allInnerTexts()).map((t) => t.replace(/\s+/g, ' ').trim()).filter(Boolean);
   await o.getByRole('tab', { name: 'Logistics' }).click();
+  await rows(o).waitFor();
+  r.rowsStart = (await rows(o).innerText()).replace(/\s+/g, ' ');
+  await h.shot(o, `logistics-rows-start-${label}`);
+  await openPage(o, 'dates');
+  await dates(o).getByTestId('dates-decided').waitFor();
+  await dates(o).getByRole('button', { name: 'Not set yet? Ask the group' }).click();
   await dates(o).getByRole('button', { name: 'Ask the group' }).waitFor();
+  r.monthsPicked = await dates(o).getByTestId('ask-dates').locator('button[aria-pressed="true"]').allInnerTexts();
   await h.shot(o, `logistics-ask-${label}`);
   await dates(o).getByRole('spinbutton').fill('3');
   await dates(o).getByRole('button', { name: 'Ask the group' }).click();
@@ -61,8 +85,12 @@ async function run(browser, label, opts, result) {
   const days = await dates(o).locator('[data-day]').evaluateAll((els) => els.map((e) => e.getAttribute('data-day')));
   const pick = days.slice(2, 6);
   r.window = `${days[0]}..${days[days.length - 1]}`;
-  await markDays(o, pick);
+  await markDays(o, pick, !phone);
+  r.ownerMarked = await dates(o).locator('[data-day][aria-pressed="true"]').evaluateAll((els) => els.map((e) => e.getAttribute('data-day')));
+  r.special = await dates(o).getByTestId('special-days').innerText();
+  await h.shot(o, `logistics-mark-${label}`);
 
+  await openPage(o, 'lodging');
   await lodging(o).getByRole('button', { name: 'Add a place' }).click();
   const form = lodging(o).getByTestId('lodging-form');
   // What Airbnb's Share copies: the name fills itself in from it.
@@ -102,6 +130,10 @@ async function run(browser, label, opts, result) {
   await lodging(o).getByRole('button', { name: 'Hide map' }).click();
   await option(o, 'Chalet by the lift').getByRole('button', { name: /^Yes/ }).click();
   await option(o, 'Chalet by the lift').getByText('Yes: you').waitFor();
+  await option(o, 'Flat in town').getByRole('button', { name: /^No/ }).click();
+  await option(o, 'Made-up screenshot place').count();
+  await o.getByTestId('done-voting').getByRole('button', { name: "I'm done voting" }).click();
+  await o.getByTestId('done-voting').getByText("You're done voting").waitFor();
 
   // Julia joins and answers on her phone or laptop.
   const j = h.watch(await (await h.context(browser, opts)).newPage(), `julia-${label}`);
@@ -112,37 +144,59 @@ async function run(browser, label, opts, result) {
   await h.joinTrip(j);
   await j.getByRole('heading', { name: 'Your Itinerary' }).waitFor();
   await j.getByRole('tab', { name: 'Logistics' }).click();
+  await rows(j).waitFor();
+  r.juliaRows = (await rows(j).innerText()).replace(/\s+/g, ' ');
+  await h.shot(j, `logistics-rows-julia-${label}`);
+  await openPage(j, 'dates');
   await dates(j).locator('[data-day]').first().waitFor();
-  r.juliaStartsMarking = await dates(j).getByRole('radio', { name: 'Mark my days' }).getAttribute('aria-checked');
+  r.juliaStartsMarking = await dates(j).getByRole('radio', { name: 'My availability' }).getAttribute('aria-checked');
   await markDays(j, pick);
+  await openPage(j, 'lodging');
   await option(j, 'Chalet by the lift').getByRole('button', { name: /^Yes/ }).click();
   await option(j, 'Chalet by the lift').getByText('Yes: Mike, you').waitFor();
   await option(j, 'Chalet by the lift').getByRole('button', { name: 'Comment' }).click();
   await option(j, 'Chalet by the lift').getByLabel(/Your comment/).fill('Hot tub sells it');
   await option(j, 'Chalet by the lift').getByRole('button', { name: 'Save' }).click();
   await option(j, 'Chalet by the lift').getByText('You:').waitFor();
+  r.juliaDoneList = await j.getByTestId('done-voting').innerText();
   // A Viewer can't book or move the trip.
   r.juliaBook = await lodging(j).getByRole('button', { name: 'Book this one' }).count();
+  await openPage(j, 'dates');
+  await dates(j).getByRole('radio', { name: 'Group results' }).click();
+  await dates(j).getByTestId('best-stretches').waitFor();
   r.juliaUse = await dates(j).getByRole('button', { name: 'Use these dates' }).count();
   r.juliaOverflow = await h.overflowX(j);
-  r.juliaTap = Math.round((await option(j, 'Flat in town').getByRole('button', { name: /^Yes/ }).boundingBox()).height);
   await h.shot(j, `logistics-julia-${label}`);
+  await openPage(j, 'lodging');
+  r.juliaTap = Math.round((await option(j, 'Flat in town').getByRole('button', { name: /^Yes/ }).boundingBox()).height);
 
   // Mike sees both answers, uses the best stretch and books the chalet.
   await o.reload();
   await o.getByRole('tab', { name: 'Logistics' }).click();
+  await openPage(o, 'dates');
   const best = dates(o).getByTestId('best-stretches').locator('li').first();
   await best.waitFor();
-  r.best = (await best.innerText()).replace(/\s+/g, ' ').trim();
-  r.perPerson = (await option(o, 'Chalet by the lift').innerText()).includes('~$1,200 a person');
-  r.comment = (await option(o, 'Chalet by the lift').innerText()).includes('Julia: Hot tub sells it');
+  r.best = (await dates(o).getByTestId('best-stretches').innerText()).replace(/\s+/g, ' ').trim();
+  r.byPerson = (await dates(o).getByTestId('by-person').innerText()).replace(/\s+/g, ' ');
   r.overflow = await h.overflowX(o);
   await h.shot(o, `logistics-owner-${label}`);
   await best.getByRole('button', { name: 'Use these dates' }).click();
-  await best.getByText("The trip's dates").waitFor();
+  await dates(o).getByTestId('dates-decided').waitFor();
+  r.decided = (await dates(o).getByTestId('dates-decided').innerText()).replace(/\s+/g, ' ');
+  await h.shot(o, `logistics-dates-decided-${label}`);
+  await openPage(o, 'lodging');
+  r.perPerson = (await option(o, 'Chalet by the lift').innerText()).includes('~$1,200 a person');
+  r.comment = (await option(o, 'Chalet by the lift').innerText()).includes('Julia: Hot tub sells it');
   await option(o, 'Chalet by the lift').getByRole('button', { name: 'Book this one' }).click();
-  await option(o, 'Chalet by the lift').getByText('Booked', { exact: true }).waitFor();
-  r.travelHere = await o.getByTestId('logistics-pane').locator('text=Travel and lodging').count();
+  await o.getByTestId('stays-card').getByText('Chalet by the lift').waitFor();
+  r.weighedButton = await o.getByTestId('weigh-another').innerText();
+  await h.shot(o, `logistics-lodging-decided-${label}`);
+  await o.getByTestId('logistics-back').click();
+  r.rowsEnd = (await rows(o).innerText()).replace(/\s+/g, ' ');
+  await h.shot(o, `logistics-rows-end-${label}`);
+  await openPage(o, 'transit');
+  r.travelHere = await o.getByTestId('travel-gaps').count();
+  await h.shot(o, `logistics-transit-${label}`);
   await o.getByRole('tab', { name: 'Itinerary' }).click();
   r.stayOnItinerary = await o.locator('.item-card', { hasText: 'Chalet by the lift' }).count();
   r.firstDay = await o.locator(`#day-${pick[0]}`).count();
@@ -155,6 +209,12 @@ async function run(browser, label, opts, result) {
   await h.shot(o, `trip-map-${label}`);
 }
 
+/** The four days marked: the 3rd to the 6th of the window's month. */
+function pickOf(window) {
+  const m = window.slice(0, 8);
+  return ['03', '04', '05', '06'].map((d) => `${m}${d}`);
+}
+
 (async () => {
   const browser = await chromium.launch({ args: ['--disable-blink-features=AutomationControlled'] });
   const result = {};
@@ -164,8 +224,16 @@ async function run(browser, label, opts, result) {
     for (const [label, r] of Object.entries(result)) {
       const ok =
         r.tabs.indexOf('Logistics') === r.tabs.indexOf('Itinerary') + 1 &&
+        /Dates Set/.test(r.rowsStart) && /Transit/.test(r.rowsStart) && /Lodging/.test(r.rowsStart) &&
+        r.monthsPicked.length >= 1 && /Feb/.test(r.monthsPicked[0]) && r.window === '2027-02-01..2027-02-28' &&
+        JSON.stringify(r.ownerMarked) === JSON.stringify(pickOf(r.window)) && /Valentine/.test(r.special) &&
+        /Needs you Select the dates that work for you/.test(r.juliaRows) && /Vote on the places to stay/.test(r.juliaRows) &&
+        /Done voting \(1 of 2\): Mike/.test(r.juliaDoneList) &&
         r.juliaStartsMarking === 'true' && r.juliaBook === 0 && r.juliaUse === 0 && r.juliaOverflow <= 0 && r.juliaTap >= 36 &&
-        /All 2 who answered can go/.test(r.best) && r.perPerson && r.comment && r.overflow <= 0 &&
+        /All 2 who answered are free/.test(r.best) && /you, Julia/.test(r.best) && /You: Feb 3 to 6/.test(r.byPerson) &&
+        /Set Feb 3 to 6, 2027/.test(r.decided) && /2 of 2 who answered/.test(r.decided) &&
+        /See the 2 places you weighed/.test(r.weighedButton) && /Dates Set Feb 3 to 6, 2027/.test(r.rowsEnd) && /Chalet by the lift/.test(r.rowsEnd) &&
+        r.perPerson && r.comment && r.overflow <= 0 &&
         r.travelHere >= 1 && r.sharedName === 'Chalet by the lift' && r.autoPlace === 'Chamonix Mont-Blanc' && r.autoPrice === '2400' &&
         r.shotName === 'Made-up screenshot place' && r.shotPrice === '1430' && r.shotButton >= 32 && r.shotOverflow <= 0 &&
         r.lodgingPins === 2 && r.tripPins >= 1 && r.mapOverflow <= 0 && r.sharedLink === 'https://www.airbnb.com/rooms/123' &&
