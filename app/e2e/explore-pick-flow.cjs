@@ -6,6 +6,18 @@
 const { chromium } = require('playwright');
 const h = require('./helpers.cjs');
 
+// Photon (the free geocoder for plans) can't be reached from every test box: E2E_STUB_GEOCODER=1 answers it with made-up points.
+async function stubGeocoder(page) {
+  if (process.env.E2E_STUB_GEOCODER !== '1') return;
+  await page.route('https://photon.komoot.io/**', (route) =>
+    route.fulfill({
+      status: 200,
+      headers: { 'Access-Control-Allow-Origin': '*', 'Content-Type': 'application/json' },
+      body: JSON.stringify({ type: 'FeatureCollection', features: [{ type: 'Feature', geometry: { type: 'Point', coordinates: [6.86 + Math.random() / 60, 45.91 + Math.random() / 60] }, properties: { name: 'Made-up' } }] }),
+    }),
+  );
+}
+
 async function check(page, r, label, phone, nth) {
   const tabs = phone ? page.getByTestId('bottom-bar') : page.getByTestId('top-tabs');
   await tabs.getByRole('tab', { name: 'Explore' }).click();
@@ -40,6 +52,24 @@ async function check(page, r, label, phone, nth) {
   await done.waitFor({ timeout: 20_000 });
   r.addedOn = (await done.innerText()).trim();
   r.picked = at;
+  // Mike's 12/13 ask: the plan's own card has See the week, to move it to an open night.
+  await done.click();
+  await page.getByTestId('see-week').click();
+  await page.getByTestId('pick-week-grid').waitFor();
+  r.moveHidesItself = !(await page.getByTestId('pick-week-grid').innerText()).includes(title);
+  const to = page.locator('[data-testid="pick-slot"][data-slot$=" evening"]').nth(4);
+  const toAt = await to.getAttribute('data-slot');
+  await to.click();
+  r.moveLabel = (await page.getByTestId('pick-add').innerText()).trim();
+  await h.shot(page, `plan-see-week-${label}`);
+  await page.getByTestId('pick-add').click();
+  await page.waitForTimeout(400);
+  r.dateNow = await page.locator('dialog[open] select').first().inputValue();
+  r.moved = r.dateNow === toAt.split(' ')[0];
+  await page.waitForTimeout(2500); // saves as you go
+  await page.keyboard.press('Escape');
+  await page.locator('dialog[open]').waitFor({ state: 'detached', timeout: 10_000 }).catch(() => {});
+  r.cardNow = (await page.getByTestId('idea-card').filter({ hasText: title }).getByText(/On the itinerary/).innerText()).trim();
   // The map's key.
   if (phone) await page.getByTestId('explore-view').getByRole('button', { name: 'Map' }).click();
   await page.getByTestId('explore-trip-map').waitFor({ timeout: 20_000 });
@@ -49,9 +79,23 @@ async function check(page, r, label, phone, nth) {
   }
   await page.getByTestId('map-legend').waitFor();
   r.legend = (await page.getByTestId('map-legend').innerText()).replace(/\s+/g, ' ');
+  r.icons = await page.locator('[data-testid="map-pin"]').evaluateAll((els) => [...new Set(els.map((e) => e.dataset.icon))].join(','));
+  r.legendKinds = await page.getByTestId('legend-kind').count();
   r.pinHeights = await page.locator('[data-testid="map-pin"]').evaluateAll((els) => Math.max(...els.map((e) => Math.round(e.getBoundingClientRect().height))));
   await page.waitForTimeout(1200);
   await h.shot(page, `explore-legend-${label}`);
+  if (phone) return;
+  // The itinerary's map: the plan just added is a solid pin with its icon and day number.
+  await page.getByTestId('top-tabs').getByRole('tab', { name: 'Itinerary' }).click();
+  await page.getByRole('radio', { name: 'Map' }).click();
+  const tm = page.getByTestId('trip-map');
+  await tm.getByTestId('map-pin').first().waitFor({ timeout: 30_000 });
+  r.tripIcons = await tm.getByTestId('map-pin').evaluateAll((els) => els.map((e) => `${e.dataset.kind}:${e.dataset.icon}`).join(','));
+  r.tripLegend = (await tm.getByTestId('map-legend').innerText()).replace(/\s+/g, ' ');
+  await page.waitForTimeout(1200);
+  await tm.scrollIntoViewIfNeeded();
+  await page.waitForTimeout(800);
+  await h.shot(page, `trip-map-icons-${label}`);
 }
 
 (async () => {
@@ -60,6 +104,7 @@ async function check(page, r, label, phone, nth) {
   try {
     const ctx = await h.context(browser, h.DESKTOP);
     const o = h.watch(await ctx.newPage(), 'owner-desktop');
+    await stubGeocoder(o);
     const url = await h.startSkiTrip(o, 'explore-pick');
     const tripId = url.match(/trips\/([0-9a-f-]{36})/)[1];
     await o.evaluate(() => localStorage.setItem('triptab.test_run', '1'));
@@ -72,12 +117,13 @@ async function check(page, r, label, phone, nth) {
 
     const pctx = await browser.newContext({ ...h.PHONE, storageState: await ctx.storageState() });
     const p = h.watch(await pctx.newPage(), 'owner-phone');
+    await stubGeocoder(p);
     await p.goto(url);
     await p.getByRole('heading', { name: 'Your Itinerary' }).waitFor();
     await check(p, result.phone, 'phone', true, 0);
     result.errors = h.errors.filter((e) => !/photon|CORS|places/i.test(e)).slice(0, 10);
-    const good = (r) => r.noDayOnButton && r.slots >= 4 && r.noMoney && r.disabledFirst && r.dialogOverflow <= 0 && r.ghost && /On the itinerary/.test(r.addedOn) && /Key/.test(r.legend) && r.pinHeights <= 30;
-    if (!good(result.desktop) || !good(result.phone)) result.failure = 'a check failed';
+    const good = (r) => r.noDayOnButton && r.slots >= 4 && r.noMoney && r.disabledFirst && r.dialogOverflow <= 0 && r.ghost && /On the itinerary/.test(r.addedOn) && /Key/.test(r.legend) && r.pinHeights <= 34 && r.moved && r.moveHidesItself && r.legendKinds >= 3 && !/undefined/.test(r.icons);
+    if (!/meal:eat/.test(result.desktop.tripIcons || '') || !good(result.desktop) || !good(result.phone)) result.failure = 'a check failed';
   } catch (e) {
     result.failure = e.message;
   } finally {

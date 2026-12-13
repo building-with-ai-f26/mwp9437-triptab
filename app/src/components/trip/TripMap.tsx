@@ -13,29 +13,40 @@ import { perPersonCents, type LodgingOption } from "../../lib/logistics";
 import { boundsOf, locateAll, pinSources, stopFor, type Pin, type PinSource } from "../../lib/mapPins";
 import { stopCenter } from "../../lib/places";
 import { shortDate } from "../../lib/schedule";
-import { CATEGORY_CHIP, type Category } from "../../lib/explore";
 import { useWide } from "../../lib/useWide";
+import { pinSvg } from "../../lib/pinIcons";
 
 const STYLE = "https://tiles.openfreemap.org/styles/positron";
 
-/** The card stripes' colors (index.css), so a pin matches its plan. */
-const COLOR: Record<string, string> = {
-  activity: "hsl(350 50% 52%)",
-  meal: "hsl(30 25% 40%)",
-  stay: "hsl(30 15% 38%)",
-  transport: "hsl(225 30% 45%)",
-  flight: "hsl(225 30% 45%)",
-};
 const BOOKED = "#2f5a49";
-/** Explore's six kinds on the map. */
-const IDEA_COLOR: Record<string, string> = {
-  stay: "hsl(30 15% 38%)",
-  eat: "hsl(30 45% 42%)",
-  drink: "hsl(280 30% 45%)",
-  see: "hsl(200 45% 38%)",
-  do: "hsl(350 50% 52%)",
-  events: "hsl(150 35% 32%)",
+/**
+ * One color and one icon a kind (Mike's ask, 12/13: a fork and knife for restaurants, a home for
+ * lodging), the same for a plan and an Explore idea: a planned meal and a restaurant idea match.
+ */
+const KIND_COLOR: Record<string, string> = {
+  eat: "hsl(25 70% 42%)",
+  drink: "hsl(280 35% 45%)",
+  see: "hsl(200 55% 36%)",
+  do: "hsl(350 55% 48%)",
+  events: "hsl(150 40% 30%)",
+  house: "hsl(30 20% 32%)",
+  plane: "hsl(225 35% 42%)",
+  car: "hsl(225 35% 42%)",
 };
+const KIND_LABEL: Record<string, string> = {
+  eat: "Food",
+  drink: "Bars",
+  see: "Sightseeing",
+  do: "Activities",
+  events: "Events",
+  house: "Lodging",
+  plane: "Flights",
+  car: "Transfers",
+};
+/** A plan's kind, or an idea's, as its icon. */
+const PLAN_ICON: Record<string, string> = { activity: "do", meal: "eat", stay: "house", transport: "car", flight: "plane" };
+const iconOf = (p: Pick<Pin, "kind" | "idea">): string =>
+  p.kind === "idea" ? (p.idea?.category === "stay" ? "house" : (p.idea?.category ?? "do")) : p.kind === "lodging" ? "house" : (PLAN_ICON[p.kind] ?? "do");
 
 export interface TripMapProps {
   items: Item[];
@@ -142,29 +153,32 @@ export default function TripMap({ items, stops, options = [], people = 1, nights
       el.type = "button";
       el.setAttribute("data-testid", "map-pin");
       el.setAttribute("data-kind", p.kind);
+      const icon = iconOf(p);
+      const color = KIND_COLOR[icon] ?? KIND_COLOR.do;
+      const base = "min-height:0;padding:0;box-sizing:border-box;box-shadow:0 2px 6px rgba(0,0,0,.3);cursor:pointer;";
+      el.setAttribute("data-icon", icon);
       let label: string;
       if (p.kind === "idea") {
-        // Suggested, not planned: a white pin with a dotted ring in the kind's color (DESIGN.md's dotted Suggested).
+        // Suggested, not planned: white, with a dotted ring and the icon in the kind's color (DESIGN.md's dotted Suggested).
         label = "";
-        el.style.cssText = `background:#fff;border:2.5px dotted ${IDEA_COLOR[p.idea?.category ?? ""] ?? "#1c1917"};border-radius:999px;width:22px;height:22px;padding:0;box-sizing:border-box;min-height:0;box-shadow:0 2px 6px rgba(0,0,0,.3);cursor:pointer;display:grid;place-items:center`;
-        const dot = document.createElement("span");
-        dot.style.cssText = `width:9px;height:9px;border-radius:999px;background:${IDEA_COLOR[p.idea?.category ?? ""] ?? "#1c1917"}`;
-        el.appendChild(dot);
+        el.style.cssText = `${base}background:#fff;color:${color};border:2.5px dotted ${color};border-radius:999px;width:30px;height:30px;display:grid;place-items:center`;
+        el.innerHTML = pinSvg(icon, 15);
       } else if (p.kind === "lodging") {
         const o = p.option!;
         const each = perPersonCents(o, nights, people);
         label = each != null ? `${dollars(Math.round(each / 100) * 100)}` : "Stay";
-        el.textContent = label;
-        el.style.cssText = `background:${o.booked_item ? BOOKED : "#fff"};color:${o.booked_item ? "#fff" : "#1c1917"};border:1.5px solid ${o.booked_item ? BOOKED : "#1c1917"};border-radius:999px;padding:2px 8px;font:700 12px/1.4 system-ui,sans-serif;min-height:0;box-shadow:0 2px 6px rgba(0,0,0,.25);cursor:pointer;white-space:nowrap`;
+        el.innerHTML = `${pinSvg("house", 13)}<span>${label}</span>`;
+        el.style.cssText = `${base}background:${o.booked_item ? BOOKED : "#fff"};color:${o.booked_item ? "#fff" : KIND_COLOR.house};border:1.5px solid ${o.booked_item ? BOOKED : KIND_COLOR.house};border-radius:999px;padding:2px 8px 2px 6px;display:flex;align-items:center;gap:3px;font:700 12px/1.4 system-ui,sans-serif;white-space:nowrap`;
       } else {
+        // Planned: solid in the kind's color, white icon, and its place in day order on a small badge.
         n += 1;
         label = String(n);
-        el.textContent = label;
-        el.style.cssText = `background:${COLOR[p.kind] ?? COLOR.activity};color:#fff;border:2px solid #fff;border-radius:999px;width:26px;height:26px;min-height:0;padding:0;box-sizing:border-box;display:grid;place-items:center;font:700 12px/1 system-ui,sans-serif;box-shadow:0 2px 6px rgba(0,0,0,.3);cursor:pointer`;
+        el.style.cssText = `${base}position:relative;background:${color};color:#fff;border:2px solid #fff;border-radius:999px;width:32px;height:32px;display:grid;place-items:center`;
+        el.innerHTML = `${pinSvg(icon, 16)}<span style="position:absolute;top:-6px;right:-7px;min-width:16px;height:16px;padding:0 3px;box-sizing:border-box;border-radius:999px;background:#1c1917;color:#fff;border:1.5px solid #fff;font:700 9px/13px system-ui,sans-serif;text-align:center">${label}</span>`;
       }
       el.setAttribute("aria-label", `${p.title}${p.day ? `, ${shortDate(p.day)}` : ""}`);
       const popup = new maplibregl.Popup({ offset: 16, closeButton: true, maxWidth: "240px" }).setDOMContent(card(p, people, nights, open));
-      markers.current.push(new maplibregl.Marker({ element: el, offset: [twin * 22, twin * -10] }).setLngLat([p.lon, p.lat]).setPopup(popup).addTo(m));
+      markers.current.push(new maplibregl.Marker({ element: el, offset: [twin * 26, twin * -12] }).setLngLat([p.lon, p.lat]).setPopup(popup).addTo(m));
     }
     const bounds = boundsOf(shown.pins);
     fit.current = bounds;
@@ -256,20 +270,19 @@ function card(p: Pin, people: number, nights: number, open: { current: { onOpenI
   return root;
 }
 
-const PLAN_LABEL: Record<string, string> = { activity: "Activity", meal: "Meal", stay: "Stay", transport: "Transfer", flight: "Flight" };
-
 /**
- * The map's key (Mike's ask, 12/13): what each pin means, for the pins on the map now. Solid,
- * numbered pins are plans, in day order, in their kind's color; dotted pins are Suggested ideas,
- * in their kind's color; a price tag is a place to stay, green once booked. Open on desktop, a
- * Key button on a phone so it doesn't cover the map.
+ * The map's key (Mike's asks, 12/13): each kind's icon and color for the pins on the map now, then
+ * what solid, dotted and a price tag mean. Open on desktop; a Key button on a phone so it doesn't
+ * cover the map.
  */
 function Legend({ pins }: { pins: Pin[] }) {
   const wide = useWide();
   const [open, setOpen] = useState<boolean | null>(null);
   const shownOpen = open ?? wide;
-  const planKinds = [...new Set(pins.filter((p) => p.item && p.kind !== "idea" && p.kind !== "lodging").map((p) => (p.kind === "flight" ? "transport" : p.kind)))];
-  const ideaKinds = [...new Set(pins.filter((p) => p.kind === "idea").map((p) => p.idea?.category ?? ""))].filter((c) => c in IDEA_COLOR) as Category[];
+  const order = Object.keys(KIND_LABEL);
+  const kinds = [...new Set(pins.map(iconOf))].sort((a, b) => order.indexOf(a) - order.indexOf(b));
+  const planned = pins.some((p) => p.item && p.kind !== "idea");
+  const ideas = pins.some((p) => p.kind === "idea");
   const lodging = pins.filter((p) => p.kind === "lodging");
   const booked = lodging.some((p) => p.option?.booked_item);
   if (!shownOpen)
@@ -283,53 +296,44 @@ function Legend({ pins }: { pins: Pin[] }) {
         Key
       </button>
     );
-  const row = "flex items-center gap-1.5";
+  const svg = (k: string, size: number) => <span className="contents" dangerouslySetInnerHTML={{ __html: pinSvg(k, size) }} />;
   return (
     <div className="absolute bottom-2 left-2 z-10 max-w-[calc(100%-4rem)] rounded-xl bg-white px-3 py-2 text-[11px] leading-tight text-stone-900 shadow" data-testid="map-legend">
-      <div className="mb-1 flex items-center justify-between gap-3">
+      <div className="mb-1.5 flex items-center justify-between gap-3">
         <p className="font-bold">Key</p>
         <button type="button" onClick={() => setOpen(false)} className="!min-h-0 text-[11px] font-semibold underline underline-offset-2" aria-label="Hide the key">
           Hide
         </button>
       </div>
-      <ul className="space-y-1">
-        {planKinds.length > 0 && (
-          <li className={row}>
-            <span className="flex -space-x-1">
-              {planKinds.map((k, i) => (
-                <span key={k} className="grid size-4 place-items-center rounded-full border border-white text-[9px] font-bold text-white" style={{ background: COLOR[k] ?? COLOR.activity }}>
-                  {i + 1}
-                </span>
-              ))}
+      <ul className="flex flex-wrap gap-x-3 gap-y-1.5">
+        {kinds.map((k) => (
+          <li key={k} className="flex items-center gap-1.5" data-testid="legend-kind">
+            <span className="grid size-5 place-items-center rounded-full text-white" style={{ background: KIND_COLOR[k] }}>
+              {svg(k, 11)}
             </span>
-            <span>Plans, numbered by day: {planKinds.map((k) => PLAN_LABEL[k] ?? k).join(", ")}</span>
+            {KIND_LABEL[k]}
+          </li>
+        ))}
+      </ul>
+      <ul className="mt-1.5 space-y-1 border-t border-stone-200 pt-1.5 text-stone-700">
+        {planned && (
+          <li className="flex items-center gap-1.5">
+            <span className="relative grid size-4 place-items-center rounded-full bg-stone-500">
+              <span className="absolute -right-1.5 -top-1.5 grid size-3 place-items-center rounded-full border border-white bg-stone-900 text-[7px] font-bold text-white">1</span>
+            </span>
+            <span>Solid: on the itinerary, numbered by day</span>
           </li>
         )}
-        {ideaKinds.length > 0 && (
-          <li className="flex flex-wrap items-center gap-x-2 gap-y-1">
-            <span className="font-semibold">Suggested (dotted):</span>
-            {ideaKinds.map((c) => (
-              <span key={c} className={row}>
-                <span className="grid size-3.5 place-items-center rounded-full bg-white" style={{ border: `2px dotted ${IDEA_COLOR[c]}` }}>
-                  <span className="size-1.5 rounded-full" style={{ background: IDEA_COLOR[c] }} />
-                </span>
-                {CATEGORY_CHIP[c]}
-              </span>
-            ))}
+        {ideas && (
+          <li className="flex items-center gap-1.5">
+            <span className="size-4 rounded-full border-2 border-dotted border-stone-500 bg-white" />
+            <span>Dotted: an idea, not on the itinerary yet</span>
           </li>
         )}
         {lodging.length > 0 && (
-          <li className={row}>
-            <span className="rounded-full border border-stone-900 bg-white px-1 text-[9px] font-bold">$</span>
-            <span>Place to stay, price a person</span>
-            {booked && (
-              <>
-                <span className="ml-1 rounded-full px-1 text-[9px] font-bold text-white" style={{ background: BOOKED }}>
-                  $
-                </span>
-                <span>Booked</span>
-              </>
-            )}
+          <li className="flex items-center gap-1.5">
+            <span className="rounded-full border border-stone-600 bg-white px-1 text-[9px] font-bold">$</span>
+            <span>Place to stay, price a person{booked ? "; green once booked" : ""}</span>
           </li>
         )}
       </ul>
