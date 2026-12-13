@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import {
-  BedDouble, Binoculars, CalendarCheck, Check, ExternalLink, House, Landmark, List, Map as MapIcon, MapPin, Mountain, Plus, RefreshCw, Sparkles, Star, Ticket, UtensilsCrossed, Vote, Wine, X,
+  BedDouble, Binoculars, CalendarCheck, Check, ChevronRight, ExternalLink, House, Landmark, List, Map as MapIcon, MapPin, Mountain, Plus, RefreshCw, Sparkles, Star, Ticket, UtensilsCrossed, Vote, Wine, X,
 } from "lucide-react";
 import { Button, ErrorNote } from "../ui";
 import { dateRange, longDay, PART_LABEL, type DayPart, type Item, type Stop, type Trip } from "../../lib/model";
@@ -332,7 +332,7 @@ export function ExplorePane({
               <p className="text-xs text-muted-foreground">These are also under their kinds below.</p>
             </section>
           )}
-          {showList && groups.map(({ category, ideas: list }) => {
+          {showList && groups.map(({ category, ideas: list, total }) => {
             const Icon = ICON[category];
             const moreBusy = busyHere && finding?.category === category;
             return (
@@ -349,7 +349,21 @@ export function ExplorePane({
                     {list.map(card)}
                   </ul>
                 )}
-                {canEdit && (
+                {total > list.length ? (
+                  // The overview keeps 4 of each kind; the rest, and "More", are on the kind's own view.
+                  <Button
+                    size="sm"
+                    variant="glass"
+                    className="!bg-white/60 font-semibold"
+                    onClick={() => {
+                      setOnly(category);
+                      document.getElementById("explore-title")?.scrollIntoView({ behavior: "smooth", block: "start" });
+                    }}
+                    data-testid={`explore-all-${category}`}
+                  >
+                    See all {total} <ChevronRight />
+                  </Button>
+                ) : canEdit && (
                   <Button size="sm" variant="glass" className="!bg-white/60 font-semibold" disabled={Boolean(finding)} onClick={() => void find(stop, category)} data-testid={`explore-more-${category}`}>
                     {moreBusy ? <RefreshCw className="animate-spin" /> : <Plus />} {moreBusy ? "Finding…" : category === "stay" && list.length === 0 ? "Find places to stay" : CATEGORY_MORE[category]}
                   </Button>
