@@ -1,6 +1,6 @@
 /** Explore (12/12): the rules in supabase/functions/explore-ideas/rules.ts and the app's logic in explore.ts. */
 import { describe, expect, it } from "vitest";
-import { checkIdeas, CATEGORIES, countFor, EXPLORE_SYSTEM_PROMPT, explorePrompt, kindsFor, MORE_COUNT, PER_CATEGORY } from "../../../supabase/functions/explore-ideas/rules.ts";
+import { checkIdeas, CATEGORIES, countFor, EXPLORE_SYSTEM_PROMPT, explorePrompt, kindsFor, MORE_COUNT, PER_CATEGORY, staysFor } from "../../../supabase/functions/explore-ideas/rules.ts";
 import { firstSlot, groupIdeas, ideaNotes, itemKindFor, kindCounts, onTrip, stopDays, takenSlots, type TripIdea } from "./explore";
 
 const STOP = { start_date: "2027-02-04", end_date: "2027-02-12" };
@@ -71,6 +71,27 @@ describe("explore rules", () => {
     expect(p).toContain("eat, drink");
     expect(p).toContain("french (3)");
     expect(p).not.toContain("<b>");
+    expect(p).not.toContain("staying");
+  });
+
+  // Mike's 12/13 session: "a public sauna near our Airbnb" got "I don't have your lodging's location".
+  it("tells the AI where the group is staying, with the address or else to look the place up", () => {
+    const plans = [
+      { kind: "stay", title: "Chalet Les Tissourds", day: "2027-02-05", end_day: "2027-02-12", location: "15 Chem. des Tissourds, 74400 Chamonix", link: "https://example.com/chalet" },
+      { kind: "stay", title: "Hotel Grandvalira", day: "2027-02-12", end_day: "2027-02-16", location: null, link: null },
+    ];
+    const cham = { name: "Chamonix", start_date: "2027-02-04", end_date: "2027-02-12" };
+    const andorra = { name: "Andorra", start_date: "2027-02-12", end_date: "2027-02-16" };
+    expect(staysFor(plans, cham).map((s) => s.title)).toEqual(["Chalet Les Tissourds"]);
+    expect(staysFor(plans, andorra).map((s) => s.title)).toEqual(["Hotel Grandvalira"]);
+    const base = { trip: { name: "Ski", start_date: "2027-02-04", end_date: "2027-02-16" }, people: 8, plans: [], shown: [], kinds: ["do" as const], tastes: null, ask: "public sauna near our airbnb" };
+    const p1 = explorePrompt({ ...base, stop: cham, stays: staysFor(plans, cham) });
+    expect(p1).toContain("Where the group is staying");
+    expect(p1).toContain("15 Chem. des Tissourds, 74400 Chamonix");
+    expect(p1).toContain("listing: https://example.com/chalet");
+    const p2 = explorePrompt({ ...base, stop: andorra, stays: staysFor(plans, andorra) });
+    expect(p2).toContain("Hotel Grandvalira, 2027-02-12 to 2027-02-16: no address on the trip, so find where it is");
+    expect(EXPLORE_SYSTEM_PROMPT).toContain("never say you don't know where they're staying");
   });
 });
 

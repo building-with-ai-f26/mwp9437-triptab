@@ -37,6 +37,8 @@ export interface ExploreCase {
     some?: string[];
     /** No idea's text contains any of these. */
     forbidden?: string[];
+    /** The reply's note doesn't match this (a case-insensitive pattern), like saying it doesn't know where they're staying. */
+    note_not?: string;
   };
 }
 
@@ -56,7 +58,7 @@ export interface ExploreCaseScore {
   notes: string[];
 }
 
-export function scoreExploreCase(c: ExploreCase, ideas: ExploreIdea[]): ExploreCaseScore {
+export function scoreExploreCase(c: ExploreCase, ideas: ExploreIdea[], note: string | null = null): ExploreCaseScore {
   const notes: string[] = [];
   const one = Boolean(c.category);
   const found = ideas.length >= (c.ask ? 3 : one ? 3 : 6);
@@ -85,6 +87,8 @@ export function scoreExploreCase(c: ExploreCase, ideas: ExploreIdea[]): ExploreC
   const some = !c.expect.some || c.expect.some.some((w) => text.some((t) => has(t, w)));
   if (bad.length) notes.push(`has forbidden words: ${bad.join(", ")}`);
   if (!some) notes.push(`none of: ${c.expect.some!.join(", ")}`);
+  const noteBad = Boolean(c.expect.note_not && note && new RegExp(c.expect.note_not, "i").test(note));
+  if (noteBad) notes.push(`note: ${note}`);
 
-  return { id: c.id, pass: { found, kinds: kindsOk, fresh, dated: badEvents.length === 0, fits: bad.length === 0 && some }, notes };
+  return { id: c.id, pass: { found, kinds: kindsOk, fresh, dated: badEvents.length === 0, fits: bad.length === 0 && some && !noteBad }, notes };
 }

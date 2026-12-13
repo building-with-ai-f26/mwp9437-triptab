@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from "react";
-import { MapPin } from "lucide-react";
+import { Check, MapPin } from "lucide-react";
 import { searchPlaces, type Place } from "../lib/places";
 
 /**
@@ -19,6 +19,7 @@ export function PlaceInput<P extends Place = Place>({
   search = searchPlaces as (text: string, signal: AbortSignal) => Promise<P[]>,
   credit = "Places from GeoNames, via Open-Meteo",
   dark = false,
+  keepTyped = false,
 }: {
   value: string;
   onChange: (text: string) => void;
@@ -29,6 +30,11 @@ export function PlaceInput<P extends Place = Place>({
   search?: (text: string, signal: AbortSignal) => Promise<P[]>;
   credit?: string;
   dark?: boolean;
+  /**
+   * A first row that keeps the text as typed (Mike's 12/13 chalet: a pasted Google address with the
+   * free map's guesses under it, and no way to tell the typed one was fine). Picking it closes the list.
+   */
+  keepTyped?: boolean;
 }) {
   const listId = useId();
   const [places, setPlaces] = useState<P[]>([]);
@@ -114,6 +120,27 @@ export function PlaceInput<P extends Place = Place>({
           aria-label={`Places for ${label.toLowerCase()}`}
           className="absolute inset-x-0 top-full z-30 mt-1 overflow-hidden rounded-2xl border border-border bg-white/95 py-1 text-foreground shadow-lg backdrop-blur"
         >
+          {keepTyped && value.trim().length >= 6 && (
+            <li
+              role="option"
+              aria-selected={false}
+              data-testid="place-keep-typed"
+              onMouseDown={(e) => {
+                e.preventDefault();
+                typed.current = false;
+                setOpen(false);
+                setPlaces([]);
+                onCommit?.();
+              }}
+              className="flex min-h-11 cursor-pointer items-center gap-2.5 border-b border-border/60 px-3 py-1.5 text-sm hover:bg-sand/70"
+            >
+              <Check className="size-4 shrink-0 text-primary" />
+              <span className="min-w-0">
+                <span className="block truncate font-semibold">Use what I typed</span>
+                <span className="block truncate text-xs text-muted-foreground">{value.trim()}</span>
+              </span>
+            </li>
+          )}
           {places.map((p, i) => (
             <li
               key={`${p.name}|${p.detail}`}
