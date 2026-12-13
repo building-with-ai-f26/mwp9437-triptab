@@ -3,10 +3,12 @@ import {
   BedDouble, Binoculars, CalendarCheck, Check, ExternalLink, House, Landmark, List, Map as MapIcon, MapPin, Mountain, Plus, RefreshCw, Sparkles, Star, Ticket, UtensilsCrossed, Vote, Wine, X,
 } from "lucide-react";
 import { Button, ErrorNote } from "../ui";
-import { dateRange, longDay, PART_LABEL, PARTS, type DayPart, type Item, type Stop, type Trip } from "../../lib/model";
+import { dateRange, longDay, PART_LABEL, type DayPart, type Item, type Stop, type Trip } from "../../lib/model";
+import { buildTimeline, type TimelineDay } from "../../lib/timeline";
+import { PickSlot } from "./PickSlot";
 import { mapsLink } from "../../lib/maps";
 import {
-  CATEGORIES, CATEGORY_CHIP, CATEGORY_LABEL, CATEGORY_MORE, firstSlot, groupIdeas, kindCounts, onTrip, stopDays, takenSlots,
+  CATEGORIES, CATEGORY_CHIP, CATEGORY_LABEL, CATEGORY_MORE, groupIdeas, itemKindFor, kindCounts, onTrip, stopDays,
   ideaPlace, knownIdeaPlace, type Category, type ExploreResult, type IdeaPlace, type TripIdea,
 } from "../../lib/explore";
 import { CardPhoto } from "./FindPlace";
@@ -34,8 +36,8 @@ const hostOf = (url: string) => {
  * Explore (Mike's ask, 12/12): ideas for each stop, ready before anyone searches, in six kinds that
  * don't overlap (places to stay, restaurants, bars and nightlife, sightseeing, activities, events and
  * shows). Picked for the group's preferences, the place, the dates and what's on the itinerary. Filter
- * by kind or see them all grouped. One tap adds an idea to the itinerary as Suggested, on the first open
- * slot that suits it (an event on its date); a place to stay goes to the lodging vote. The first time
+ * by kind or see them all grouped. Add opens the week so you pick the day and part (Mike's ask, 12/13: no
+ * day picked for you; an event comes picked on its date); it goes on the itinerary as Suggested; a place to stay goes to the lodging vote. The first time
  * an Owner opens a stop with no ideas, they're found then; anyone else sees what's been found.
  */
 export function ExplorePane({
@@ -118,20 +120,7 @@ export function ExplorePane({
 
   const s = stops.find((x) => x.name === stop);
   const days = stopDays(stop, stops, trip);
-  const taken = useMemo(() => takenSlots(items), [items]);
-  // Each idea's first slot, in order, so two ideas don't both start on the same open evening.
-  const slots = useMemo(() => {
-    const used = new Set(taken);
-    const out = new Map<string, { day: string; part: DayPart }>();
-    for (const i of mine) {
-      if (i.category === "stay") continue;
-      const f = firstSlot(i, days, used);
-      out.set(i.id, f);
-      used.add(`${f.day} ${f.part}`);
-    }
-    return out;
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [mine, taken, stop]);
+  const timeline = useMemo(() => buildTimeline(trip, stops, items), [trip, stops, items]);
   const counts = kindCounts(ideas ?? [], stop);
   const groups = groupIdeas(ideas ?? [], stop, only);
   const hasStay = items.some((i) => i.kind === "stay" && s && i.day >= s.start_date && i.day <= s.end_date);
@@ -144,7 +133,7 @@ export function ExplorePane({
       tripId={trip.id}
       idea={idea}
       days={days}
-      first={slots.get(idea.id) ?? firstSlot(idea, days, taken)}
+      timeline={timeline}
       canEdit={canEdit}
       canVoteLodging={canVoteLodging}
       already={onTrip(idea, items) as Item | null}
@@ -401,7 +390,7 @@ function IdeaCard({
   tripId,
   idea,
   days,
-  first,
+  timeline,
   canEdit,
   canVoteLodging,
   already,
@@ -416,7 +405,8 @@ function IdeaCard({
   tripId: string;
   idea: TripIdea;
   days: string[];
-  first: { day: string; part: DayPart };
+  /** The whole trip, as the itinerary lays it out: the Add pop-up's week (Mike's ask, 12/13). */
+  timeline: TimelineDay[];
   canEdit: boolean;
   canVoteLodging: boolean;
   already: Item | null;
@@ -429,9 +419,7 @@ function IdeaCard({
   onRemove: (idea: TripIdea) => Promise<void>;
   onOpenPlan: (item: Item) => void;
 }) {
-  const [day, setDay] = useState(first.day);
-  const [part, setPart] = useState<DayPart>(first.part);
-  const [changing, setChanging] = useState(false);
+  const [picking, setPicking] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   // Google's photo, stars and page for this idea, asked for once the card is in view.
@@ -547,36 +535,24 @@ function IdeaCard({
             </Button>
           ) : null
         ) : canEdit ? (
-          <div className="space-y-2">
-            {changing && (
-              <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-2">
-                <select className="field !h-9 !py-0 text-sm" value={day} onChange={(e) => setDay(e.target.value)} aria-label={`Day for ${idea.title}`}>
-                  {days.map((d) => (
-                    <option key={d} value={d}>
-                      {longDay(d)}
-                    </option>
-                  ))}
-                </select>
-                <select className="field !h-9 !w-28 !py-0 text-sm" value={part} onChange={(e) => setPart(e.target.value as DayPart)} aria-label={`Part of the day for ${idea.title}`}>
-                  {PARTS.map((p) => (
-                    <option key={p} value={p}>
-                      {PART_LABEL[p]}
-                    </option>
-                  ))}
-                </select>
-              </div>
+          <>
+            <Button size="sm" disabled={busy} onClick={() => setPicking(true)} data-testid="idea-add">
+              <Plus /> Add to itinerary
+            </Button>
+            {picking && (
+              <PickSlot
+                open
+                onClose={() => setPicking(false)}
+                title={idea.title}
+                kind={itemKindFor(idea.category)}
+                days={timeline}
+                pickable={days}
+                initial={idea.best_day && days.includes(idea.best_day) ? { day: idea.best_day, part: idea.best_part } : null}
+                hint={idea.best_day ? undefined : `Best ${PART_LABEL[idea.best_part].toLowerCase()}`}
+                onPick={(slot) => onAdd(idea, slot.day, slot.part)}
+              />
             )}
-            <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-              <Button size="sm" disabled={busy} onClick={() => void run(() => onAdd(idea, day, part))} data-testid="idea-add">
-                <Plus /> Add · {longDay(day).replace(/^(\w+), /, "$1 ")} {PART_LABEL[part].toLowerCase()}
-              </Button>
-              {!changing && (
-                <button type="button" className="min-h-9 px-1 text-xs font-semibold underline underline-offset-2" onClick={() => setChanging(true)}>
-                  Change day
-                </button>
-              )}
-            </div>
-          </div>
+          </>
         ) : null}
         {error && <p className="mt-1 text-xs font-semibold text-red-800">{error}</p>}
       </div>
