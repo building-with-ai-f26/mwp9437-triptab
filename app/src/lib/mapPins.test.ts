@@ -59,6 +59,15 @@ describe("trip map pins", () => {
     expect(most).toBeLessThanOrEqual(2);
   });
 
+  // Mike's 12/13 map sat on "Finding places…": a lookup that never answers can't hold the map.
+  it("draws what it has once the deadline passes", async () => {
+    const find = async (where: string) => (where === "spot 2" ? new Promise<null>(() => {}) : { lat: 46, lon: 7 });
+    const s = pinSources([1, 2, 3].map((n) => item(`p${n}`, { location: `spot ${n}` })), stops);
+    const r = await locateAll(s, find, 1, 50);
+    expect(r.pins.map((p) => p.id)).toEqual(["p1"]);
+    expect(r.missing.map((m) => m.id)).toEqual(["p2", "p3"]);
+  });
+
   it("pads the box around a lone pin", () => {
     expect(boundsOf([])).toBeNull();
     const [[w, s], [e, n]] = boundsOf([{ lat: 46, lon: 7 }])!;

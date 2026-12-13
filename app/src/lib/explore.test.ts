@@ -138,8 +138,17 @@ describe("explore in the app", () => {
   it("groups a stop's ideas by kind, in order, and counts them", () => {
     const ideas = [row({ id: "a", category: "see" }), row({ id: "b" }), row({ id: "c", stop: "Andorra" }), row({ id: "d", category: "see" })];
     expect(groupIdeas(ideas, "Chamonix", "all").map((g) => [g.category, g.ideas.map((i) => i.id)])).toEqual([["eat", ["b"]], ["see", ["a", "d"]]]);
-    expect(groupIdeas(ideas, "Chamonix", "drink")).toEqual([{ category: "drink", ideas: [] }]);
+    expect(groupIdeas(ideas, "Chamonix", "drink")).toEqual([{ category: "drink", ideas: [], total: 0 }]);
     expect(kindCounts(ideas, "Chamonix")).toMatchObject({ eat: 1, see: 2, drink: 0 });
+  });
+
+  // Mike's 12/13 call: 9 restaurants beside 3 bars read as random. The overview keeps 4 of each kind.
+  it("keeps 4 of each kind on the overview and all of them on the kind's own view", () => {
+    const nine = Array.from({ length: 9 }, (_, n) => row({ id: `e${n}` }));
+    const [eat] = groupIdeas(nine, "Chamonix", "all");
+    expect(eat.ideas.map((i) => i.id)).toEqual(["e0", "e1", "e2", "e3"]);
+    expect(eat.total).toBe(9);
+    expect(groupIdeas(nine, "Chamonix", "eat")[0].ideas).toHaveLength(9);
   });
 
   it("writes the plan's notes from the idea", () => {

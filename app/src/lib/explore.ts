@@ -150,11 +150,20 @@ export function takenSlots(items: Pick<Item, "day" | "part" | "end_day" | "end_p
 }
 
 /** The ideas for one stop, grouped by kind in the six kinds' order, each kind's in the order found. */
-export function groupIdeas(ideas: TripIdea[], stop: string, only: Category | "all"): { category: Category; ideas: TripIdea[] }[] {
+/**
+ * The overview shows this many of each kind (Mike's 12/13 call: 9 restaurants next to 3 bars read as
+ * random); the rest are a tap away, on that kind's own view, where "More" finds new ones.
+ */
+export const OVERVIEW_PER_KIND = 4;
+
+export function groupIdeas(ideas: TripIdea[], stop: string, only: Category | "all"): { category: Category; ideas: TripIdea[]; total: number }[] {
   const mine = ideas.filter((i) => i.stop === stop);
   return CATEGORIES.filter((c) => only === "all" || c === only)
-    .map((category) => ({ category, ideas: mine.filter((i) => i.category === category) }))
-    .filter((g) => only !== "all" || g.ideas.length > 0);
+    .map((category) => {
+      const all = mine.filter((i) => i.category === category);
+      return { category, ideas: only === "all" ? all.slice(0, OVERVIEW_PER_KIND) : all, total: all.length };
+    })
+    .filter((g) => only !== "all" || g.total > 0);
 }
 
 /** How many ideas of each kind a stop has, for the chips. */
