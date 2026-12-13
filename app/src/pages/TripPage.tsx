@@ -31,13 +31,14 @@ import { YourPlans } from "../components/trip/YourPlans";
 import { InviteCard, InviteDialog } from "../components/trip/Invite";
 import { EveryonesTravel, ExpenseDialog, MoneyCard, TravelCard, type ExpenseTarget } from "../components/trip/Money";
 import { TrashDialog } from "../components/trip/Trash";
+import { TripMore } from "../components/trip/TripMore";
 import { MoneyList } from "../components/trip/MoneyList";
 import { moneyLines } from "../lib/moneyLines";
 import { useWide } from "../lib/useWide";
 import { Tour, type TourStep } from "../components/trip/Tour";
 import { HelpButton, HelpFooter, useHelp } from "../components/Help";
 import { markTourSeen, tourSeen } from "../lib/tour";
-import { goingBadge, personTone } from "../lib/initials";
+import { goingBadge, initials, personTone } from "../lib/initials";
 import { PaidCheckDialog, RecordPaymentDialog, SettleDialog } from "../components/trip/Payments";
 import { clearHandoff, noteHandoff, openHandoff, readHandoff, type Handoff } from "../lib/handoff";
 import { PayInfoDialog, VenmoForDialog } from "../components/trip/PayInfo";
@@ -1086,6 +1087,15 @@ export default function TripPage({ sample }: { sample?: TripBundle } = {}) {
     ] as const
   );
 
+  const downloadMine = () => {
+    const mine = shownItems.filter((i) => (meId ? isGoing(i, meId, itemPeople) : true));
+    downloadIcs(`${trip.name}.ics`, icsForItems(trip, mine));
+    track("calendar downloaded", { scope: "trip", plans: mine.length });
+  };
+
+  // A phone's bottom bar keeps five (Mike's ask, 12/13): People moves to the header's face chip.
+  const phoneSections = sections.filter(([key]) => key !== "people");
+
   const peopleCard = (
     <PeopleCard
       trip={trip}
@@ -1159,16 +1169,43 @@ export default function TripPage({ sample }: { sample?: TripBundle } = {}) {
           }
           subtitle={`${dateRange(trip.start_date, trip.end_date)}${stops.length ? ` · ${stops.map((s) => s.name).join(", ")}` : ""}`}
         >
+          {/* Phone (Mike's ask, 12/13): People leaves the bottom bar so it keeps five. Their faces and
+              head count sit here instead, and open the Trip page (People, invite, settings). */}
+          {!wide && (
+            <button
+              type="button"
+              data-testid="people-chip"
+              aria-label={`People (${travelers.length}) and trip settings`}
+              aria-pressed={tab === "people"}
+              onClick={() => {
+                pickTab("people");
+                track("people chip opened", { people: travelers.length });
+              }}
+              className={`inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border pl-1 pr-2.5 text-sm font-bold ${
+                tab === "people" ? "border-primary bg-primary text-primary-foreground" : "border-foreground/15 bg-white/80 text-foreground"
+              }`}
+            >
+              <span className="flex" aria-hidden>
+                {travelers.slice(0, 3).map((t, i) => (
+                  <span
+                    key={t.id}
+                    className={`grid size-7 place-items-center rounded-full border-2 border-white text-[10px] font-bold text-foreground ${i ? "-ml-2.5" : ""}`}
+                    style={{ background: personTone(i) ?? undefined }}
+                  >
+                    {initials(t.name)}
+                  </span>
+                ))}
+              </span>
+              <span aria-hidden>{travelers.length}</span>
+            </button>
+          )}
           <Button
             variant="glass"
             size="sm"
+            className="!hidden lg:!inline-flex"
             aria-label="Add your plans to your calendar"
             title="Add your plans to your calendar"
-            onClick={() => {
-              const mine = shownItems.filter((i) => (meId ? isGoing(i, meId, itemPeople) : true));
-              downloadIcs(`${trip.name}.ics`, icsForItems(trip, mine));
-              track("calendar downloaded", { scope: "trip", plans: mine.length });
-            }}
+            onClick={downloadMine}
           >
             <CalendarPlus /> <span className="hidden md:inline">Calendar</span>
           </Button>
@@ -1190,6 +1227,7 @@ export default function TripPage({ sample }: { sample?: TripBundle } = {}) {
           <Button
             variant="glass"
             size="sm"
+            className="!hidden lg:!inline-flex"
             aria-label="PDF itinerary"
             title="PDF itinerary"
             onClick={() => navigate(`/trips/${trip.id}/print`)}
@@ -1778,6 +1816,22 @@ export default function TripPage({ sample }: { sample?: TripBundle } = {}) {
             {wide && tab === "money" && <div>{moneyList("money-lines-title")}</div>}
             <div className={`space-y-4 ${overview || tab === "people" ? "" : "hidden"}`}>
             {peopleCard}
+            {/* Phone: People is the Trip page (12/13), with what the header can't fit. */}
+            {!wide && (
+              <TripMore
+                onSettings={editable ? () => {
+                  setSettingsOpen(true);
+                  track("trip settings opened", { from: "trip page" });
+                } : undefined}
+                onCalendar={downloadMine}
+                onPdf={sample ? undefined : () => navigate(`/trips/${trip.id}/print`)}
+                onTrash={sample ? undefined : () => {
+                  setTrashOpen(true);
+                  track("trash opened", { from: "trip page", count: trash.length });
+                }}
+                trashCount={trash.length}
+              />
+            )}
             {!editable && (
               <section className="glass-card-solid rounded-2xl p-4 text-sm text-muted-foreground">
                 You're a viewer on this trip: you see every plan and who's going, you can opt in or out, and you can log your own cost on plans where everyone pays their own. Ask an owner
@@ -1832,7 +1886,7 @@ export default function TripPage({ sample }: { sample?: TripBundle } = {}) {
         className="fixed inset-x-0 bottom-0 z-40 border-t border-foreground/10 bg-[#f4f0ea] pb-[env(safe-area-inset-bottom)] shadow-[0_-4px_16px_rgba(24,18,12,0.08)] lg:hidden"
       >
         <div className="mx-auto flex max-w-md" role="tablist">
-          {sections.slice(0, 2).map(([key, label, Icon]) => (
+          {phoneSections.slice(0, 2).map(([key, label, Icon]) => (
             <button
               key={key}
               role="tab"
@@ -1873,7 +1927,7 @@ export default function TripPage({ sample }: { sample?: TripBundle } = {}) {
               <span className="font-display text-[11px] font-semibold">Add</span>
             </button>
           )}
-          {sections.slice(2).map(([key, label, Icon]) => (
+          {phoneSections.slice(2).map(([key, label, Icon]) => (
             <button
               key={key}
               role="tab"

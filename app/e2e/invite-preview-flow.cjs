@@ -17,7 +17,7 @@ async function run(browser, label, opts, result) {
   const phone = label === 'phone';
   const o = h.watch(await (await h.context(browser, opts)).newPage(), `owner-${label}`);
   await h.startSkiTrip(o, `peek-${label}`);
-  if (phone) await o.getByRole('tab', { name: /People/ }).click();
+  if (phone) await h.openPeople(o);
   const link = (await o.locator('section[aria-labelledby="link-title"] code').textContent()).trim();
 
   // No plans yet: the invite says so rather than showing an empty list.

@@ -8,7 +8,7 @@ const h = require('./helpers.cjs');
 const money = (page) => page.locator('section[aria-labelledby="money-title"]');
 
 async function addPerson(page, name, venmo, phone) {
-  if (phone) await page.getByRole('tab', { name: /People/ }).click();
+  if (phone) await h.openPeople(page);
   await page.locator('section[aria-labelledby="people-title"]').getByRole('button', { name: 'Add', exact: true }).click();
   const d = h.dlg(page);
   await d.getByLabel('Name').fill(name);

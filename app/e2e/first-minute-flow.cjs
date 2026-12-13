@@ -24,7 +24,7 @@ async function freshContext(browser, opts) {
 }
 
 async function addByName(o, phone, name) {
-  if (phone) await o.getByRole('tab', { name: /People/ }).click();
+  if (phone) await h.openPeople(o);
   if (name) {
     await people(o).getByRole('button', { name: 'Add', exact: true }).click();
     await h.dlg(o).getByLabel('Name').fill(name);
@@ -133,7 +133,7 @@ async function run(browser, label, opts, result) {
   await f.getByRole('button', { name: 'Join the trip' }).click();
   await f.waitForURL(TRIP);
   await f.getByRole('heading', { name: 'Your Itinerary' }).waitFor();
-  if (phone) await f.getByRole('tab', { name: /People/ }).click();
+  if (phone) await h.openPeople(f);
   r.venmoCameAlong = (await people(f).locator('li').filter({ hasText: 'Julia' }).getByTestId('pay-line').innerText()).includes('@julia-tt');
 
   // Not on the list yet: one button with her account's name.
@@ -141,7 +141,7 @@ async function run(browser, label, opts, result) {
   await f.getByRole('button', { name: 'Join as Julia' }).click();
   await f.waitForURL(TRIP);
   await f.getByRole('heading', { name: 'Your Itinerary' }).waitFor();
-  if (phone) await f.getByRole('tab', { name: /People/ }).click();
+  if (phone) await h.openPeople(f);
   await people(f).getByText('Julia').first().waitFor();
   r.addedInOneTap = true;
 }

@@ -12,7 +12,7 @@ async function run(browser, label, opts, result) {
   const o = h.watch(await (await h.context(browser, opts)).newPage(), `owner-${label}`);
   const url = await h.startSkiTrip(o, `rename-owner-${label}`);
   // A Viewer, to check they have no way in.
-  if (phone) await o.getByRole('tab', { name: /People/ }).click();
+  if (phone) await h.openPeople(o);
   await o.locator('section[aria-labelledby="people-title"]').getByRole('button', { name: 'Add', exact: true }).click();
   await h.dlg(o).getByLabel('Name').fill('Sam');
   await h.dlg(o).getByRole('radio', { name: 'Viewer' }).click();

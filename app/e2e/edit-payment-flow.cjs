@@ -18,7 +18,7 @@ const balance = async (page) => (await money(page).locator('.font-display.text-2
   try {
     const o = h.watch(await (await h.context(browser, h.PHONE)).newPage(), 'owner');
     await h.startSkiTrip(o, 'editpay-owner');
-    await o.getByRole('tab', { name: /People/ }).click();
+    await h.openPeople(o);
     await o.locator('section[aria-labelledby="people-title"]').getByRole('button', { name: 'Add', exact: true }).click();
     await h.dlg(o).getByLabel('Name').fill('Vic');
     await h.dlg(o).getByRole('radio', { name: 'Viewer' }).click();

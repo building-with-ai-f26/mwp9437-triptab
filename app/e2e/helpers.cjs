@@ -173,4 +173,11 @@ async function openActions(page) {
   await page.locator('section[aria-labelledby="actions-title"]').waitFor();
 }
 
-module.exports = { openActions, openTravel, addByHand, pickAdd, showDay, openCost, openTimes, run, PW, signIn, joinTrip, withEmail, openAi, OUT, BASE, DESKTOP, PHONE, errors, context, watch, shot, dlg, overflowX, signUp, startSkiTrip, addPlan };
+/** People: a tab on desktop; on a phone, the header's face chip (12/13: the bottom bar keeps five). */
+async function openPeople(page) {
+  const chip = page.getByTestId('people-chip');
+  if (await chip.isVisible().catch(() => false)) return chip.click();
+  await page.locator('[data-testid="top-tabs"]').getByRole('tab', { name: /People/ }).click();
+}
+
+module.exports = { openPeople, openActions, openTravel, addByHand, pickAdd, showDay, openCost, openTimes, run, PW, signIn, joinTrip, withEmail, openAi, OUT, BASE, DESKTOP, PHONE, errors, context, watch, shot, dlg, overflowX, signUp, startSkiTrip, addPlan };
