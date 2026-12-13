@@ -28,7 +28,7 @@ export function friendly(error: PostgrestError | Error | null | undefined): stri
     return "Only the trip's owners can do that.";
   }
   if (msg.includes("expenses_paid_by_fkey") || msg.includes("expense_shares_traveler_id_fkey")) {
-    return "They're on an expense. Change or remove that expense first.";
+    return "They're on a cost. If someone who joined is taking their spot, tap \"This is...\" on their row instead; otherwise change or remove that cost first.";
   }
   if (msg.includes("Failed to fetch")) return "Can't reach TripTab. Check your connection and try again.";
   const known = [
@@ -517,6 +517,29 @@ export async function setRole(travelerId: string, role: Role): Promise<void> {
   const { data, error } = await supabase.from("travelers").update({ role }).eq("id", travelerId).select("id");
   must(data, error);
   if (!data?.length) throw new Error("Only the trip's owners can do that.");
+}
+
+/** An Owner fixes the name, email or phone of someone who hasn't joined yet (a placeholder, 12/13). */
+export async function editPerson(travelerId: string, p: { name: string; email: string; phone: string }): Promise<void> {
+  if (!p.name.trim()) throw new Error("Add their name.");
+  if (p.email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(p.email.trim())) throw new Error("That email doesn't look right.");
+  const { data, error } = await supabase
+    .from("travelers")
+    .update({ name: p.name.trim(), email: p.email.trim() || null, phone: p.phone.trim() || null })
+    .eq("id", travelerId)
+    .select("id");
+  if (error?.code === "42501" && /locked/.test(error.message)) throw new Error(error.message);
+  must(data, error);
+  if (!data?.length) throw new Error("Only the trip's owners can do that.");
+}
+
+/**
+ * Swaps a placeholder for a real person who joined (Mike's ask, 12/13): their cost shares, bills,
+ * payments, plans, votes and the rest move to that person, then the placeholder is removed.
+ */
+export async function replacePlaceholder(placeholderId: string, withId: string): Promise<void> {
+  const { error } = await supabase.rpc("replace_placeholder", { p_placeholder: placeholderId, p_with: withId });
+  if (error) throw new Error(error.code === "42501" || error.code === "22023" || error.code === "23505" ? error.message.replace(/\.?$/, ".") : friendly(error));
 }
 
 export async function removeTraveler(travelerId: string): Promise<void> {
