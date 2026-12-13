@@ -11,7 +11,7 @@ export interface Slot {
 }
 
 /**
- * Where an Explore idea goes (Mike's ask, 12/13): no day picked for you. Add opens the week, the
+ * Where an Explore idea goes, or where a plan moves (Mike's asks, 12/13): no day picked for you. Add opens the week, the
  * same days and parts as the itinerary's week view, with what's already planned in each slot, so
  * you can see where the idea fits and tap the slot. Days outside the stop are greyed out. No money
  * against days (Mike's 12/7 call); open slots stay open, as invitations. Desktop: days side by side.
@@ -27,6 +27,11 @@ export function PickSlot({
   initial,
   hint,
   onPick,
+  skipId,
+  heading,
+  verb = "Add to",
+  intro,
+  startDay,
 }: {
   open: boolean;
   onClose: () => void;
@@ -40,14 +45,23 @@ export function PickSlot({
   initial: Slot | null;
   /** "Best evening", from the idea. */
   hint?: string;
-  onPick: (slot: Slot) => Promise<void>;
+  onPick: (slot: Slot) => Promise<void> | void;
+  /** Moving a plan that's already on (Mike's 12/13 ask, from the edit plan card): leave it out of its old slot. */
+  skipId?: string;
+  /** The pop-up's title; "Add <title>" by default. */
+  heading?: string;
+  /** The button's verb: "Add to" or "Move to". */
+  verb?: string;
+  intro?: string;
+  /** The week to open on: the plan's own day when moving it. */
+  startDay?: string;
 }) {
   const wide = useWide();
   const can = useMemo(() => new Set(pickable), [pickable]);
   const all = weeks(days);
   const startWeek = Math.max(
     0,
-    all.findIndex((w) => w.some((d) => d.date === (initial?.day ?? pickable[0]))),
+    all.findIndex((w) => w.some((d) => d.date === (initial?.day ?? startDay ?? pickable[0]))),
   );
   const [w, setW] = useState(startWeek);
   const [chosen, setChosen] = useState<Slot | null>(initial);
@@ -70,7 +84,7 @@ export function PickSlot({
   };
 
   const cell = (d: TimelineDay, part: DayPart, compact: boolean) => {
-    const here = d.parts[part];
+    const here = d.parts[part].filter((i) => i.id !== skipId);
     const ok = can.has(d.date);
     const on = chosen?.day === d.date && chosen.part === part;
     const label = `${PART_LABEL[part]} on ${d.chip.weekday} ${d.chip.date}${here.length ? `, with ${here.map((i) => i.title).join(", ")}` : ", open"}`;
@@ -115,7 +129,7 @@ export function PickSlot({
     <Dialog
       open={open}
       onClose={onClose}
-      title={`Add ${title}`}
+      title={heading ?? `Add ${title}`}
       wide
       footer={
         <>
@@ -124,13 +138,13 @@ export function PickSlot({
             Cancel
           </Button>
           <Button disabled={!chosen || busy} onClick={() => void add()} data-testid="pick-add">
-            <Check /> {chosen ? `Add to ${longDay(chosen.day).replace(/^(\w+), /, "$1 ")}, ${PART_LABEL[chosen.part].toLowerCase()}` : "Pick a day"}
+            <Check /> {chosen ? `${verb} ${longDay(chosen.day).replace(/^(\w+), /, "$1 ")}, ${PART_LABEL[chosen.part].toLowerCase()}` : "Pick a day"}
           </Button>
         </>
       }
     >
       <p className="mb-3 text-sm text-white/80">
-        Tap where it fits. It goes on the itinerary as Suggested{hint ? ` (${hint.charAt(0).toLowerCase()}${hint.slice(1)})` : ""}.
+        {intro ?? `Tap where it fits. It goes on the itinerary as Suggested${hint ? ` (${hint.charAt(0).toLowerCase()}${hint.slice(1)})` : ""}.`}
       </p>
       {all.length > 1 && (
         <div className="mb-2 flex items-center justify-between gap-2">

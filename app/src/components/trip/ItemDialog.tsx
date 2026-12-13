@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { ChevronRight, CircleDollarSign, Clock, ExternalLink, FileUp, Shuffle, Sparkles, Trash2 } from "lucide-react";
+import { CalendarDays, ChevronRight, CircleDollarSign, Clock, ExternalLink, FileUp, Shuffle, Sparkles, Trash2 } from "lucide-react";
 import { Button, DarkField, Dialog, Segmented } from "../ui";
 import {
   addDays,
@@ -36,7 +36,8 @@ import { foreignLabel, toUsdCents, withoutPricedLine } from "../../lib/rates";
 import { CurrencySelect } from "./Currency";
 import { useUsdRate } from "../../lib/useUsdRate";
 import type { ItemInput } from "../../lib/api";
-import { whenText } from "../../lib/timeline";
+import { whenText, type TimelineDay } from "../../lib/timeline";
+import { PickSlot } from "./PickSlot";
 import { repeatable, repeatOnDays, splitDays, type RepeatCost } from "../../lib/repeat";
 import { PlaceInput } from "../PlaceInput";
 import { FindPlace } from "./FindPlace";
@@ -108,9 +109,12 @@ export function ItemDialog({
   onDelete,
   onAddMany,
   onSplit,
+  weekDays,
 }: {
   state: ItemDialogState | null;
   trip: Trip;
+  /** The itinerary's days, for "See the week" by the Date (Mike's 12/13 ask: find an open night). */
+  weekDays?: TimelineDay[];
   travelers: Traveler[];
   meId: string | null;
   canEdit: boolean;
@@ -165,7 +169,7 @@ export function ItemDialog({
       {state && (
         <ItemForm
           key={state.item?.id ?? `${state.day}-${state.part}-${state.kind}`}
-          {...{ state, trip, travelers, meId, canEdit, stopOn, lodgingOn, hasCost, scheduleCents, paidTotal, confirmsItself, onImport, onAskAi, onSeeAlternatives, onConfirmCost, onClose, onSave, onDelete, onAddMany, onSplit }}
+          {...{ state, trip, weekDays, travelers, meId, canEdit, stopOn, lodgingOn, hasCost, scheduleCents, paidTotal, confirmsItself, onImport, onAskAi, onSeeAlternatives, onConfirmCost, onClose, onSave, onDelete, onAddMany, onSplit }}
           goingExtras={state.item ? extras : undefined}
           costExtras={state.item ? costExtras : undefined}
           onRequestClose={requestClose}
@@ -193,6 +197,7 @@ function ItemForm({
   registerClose,
   goingExtras,
   costExtras,
+  weekDays,
   stopOn,
   lodgingOn,
   hasCost = false,
@@ -222,6 +227,7 @@ function ItemForm({
   goingExtras?: ReactNode;
   /** An existing plan's who pays, confirm and own costs (PlanPanel, cost): inside the cost section. */
   costExtras?: ReactNode;
+  weekDays?: TimelineDay[];
   stopOn?: (day: string) => string | null;
   /** The stay that covers a night, for search results' distance from it (12/7). */
   lodgingOn?: (day: string) => { name: string; location: string | null } | null;
@@ -242,6 +248,7 @@ function ItemForm({
   const [title, setTitle] = useState(it?.title ?? "");
   const [day, setDay] = useState(it?.day ?? state.day);
   const [part, setPart] = useState<DayPart>(it?.part ?? state.part);
+  const [weekOpen, setWeekOpen] = useState(false);
   const [endDay, setEndDay] = useState(it?.kind === "stay" && it.end_day ? it.end_day : addDays(it?.day ?? state.day, 1));
   // Plans that span time (not stays): the last day and last part covered, and a flight's or transfer's times.
   const [lastDay, setLastDay] = useState(it && it.kind !== "stay" && it.end_day && it.end_day > it.day ? it.end_day : "");
@@ -774,8 +781,9 @@ function ItemForm({
       ) : (
         <>
           <DarkField label="Date">
+            <div className="flex gap-2">
             <select
-              className="field-dark"
+              className="field-dark min-w-0 flex-1"
               value={day}
               onChange={(e) => {
                 setDay(e.target.value);
@@ -788,7 +796,41 @@ function ItemForm({
                 </option>
               ))}
             </select>
+            {weekDays && weekDays.length > 0 && canEdit && (
+              <button
+                type="button"
+                onClick={() => setWeekOpen(true)}
+                className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-3 text-sm font-semibold text-white hover:bg-white/15"
+                data-testid="see-week"
+              >
+                <CalendarDays className="size-4" /> See the week
+              </button>
+            )}
+            </div>
           </DarkField>
+          {weekOpen && weekDays && (
+            <PickSlot
+              open
+              onClose={() => setWeekOpen(false)}
+              title={title.trim() || "This plan"}
+              heading={`When: ${title.trim() || "this plan"}`}
+              intro="What's on each day. Tap an open slot to move it there."
+              verb="Move to"
+              kind={kind}
+              days={weekDays}
+              pickable={weekDays.map((d) => d.date)}
+              initial={null}
+              skipId={it?.id}
+              startDay={day}
+              onPick={(slot) => {
+                const span = toIdx - fromIdx;
+                const from = PARTS.indexOf(slot.part);
+                setDay(slot.day);
+                if (lastDay && lastDay <= slot.day) setLastDay("");
+                setRun(from, Math.min(PARTS.length - 1, from + span));
+              }}
+            />
+          )}
           {outside && (
             <p className="-mt-1 mb-3 rounded-xl bg-white/10 px-3 py-2 text-xs text-white/85" data-testid="extends-trip">
               {longDay(day)} is {day < trip.start_date ? "before" : "after"} the trip. Saving adds it, so the trip {day < trip.start_date ? "starts" : "ends"} {longDay(day)}.

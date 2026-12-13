@@ -1916,6 +1916,7 @@ export default function TripPage({ sample }: { sample?: TripBundle } = {}) {
       <ItemDialog
         state={dialog}
         trip={trip}
+        weekDays={days}
         hasCost={openItem ? costIsIn(openItem) : false}
         scheduleCents={openItem && openItem.pay_mode !== "own" && scheduleOf(openItem.id).length ? summarize(scheduleOf(openItem.id)).totalCents : null}
         paidTotal={openItem && openItem.pay_mode !== "own" ? paidInAll(expenseByItem.get(openItem.id), scheduleOf(openItem.id), balanceOf(planPrice(openItem), scheduleOf(openItem.id), openItem.est_cents)) : null}
