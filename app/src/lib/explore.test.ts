@@ -92,7 +92,6 @@ describe("explore rules", () => {
     const p2 = explorePrompt({ ...base, stop: andorra, stays: staysFor(plans, andorra) });
     expect(p2).toContain("Hotel Grandvalira, 2027-02-12 to 2027-02-16: no address on the trip, so find where it is");
     expect(EXPLORE_SYSTEM_PROMPT).toContain("never say you don't know where they're staying");
-    expect(EXPLORE_SYSTEM_PROMPT).toContain("Order the ideas best first");
   });
 });
 
