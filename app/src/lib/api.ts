@@ -28,7 +28,7 @@ export function friendly(error: PostgrestError | Error | null | undefined): stri
     return "Only the trip's owners can do that.";
   }
   if (msg.includes("expenses_paid_by_fkey") || msg.includes("expense_shares_traveler_id_fkey")) {
-    return "They're on a cost. If someone who joined is taking their spot, tap \"This is...\" on their row instead; otherwise change or remove that cost first.";
+    return "They're on a cost. To give their spot to someone, tap \"Fill this spot\" on their row; otherwise change or remove that cost first.";
   }
   if (msg.includes("Failed to fetch")) return "Can't reach TripTab. Check your connection and try again.";
   const known = [
