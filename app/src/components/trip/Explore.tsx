@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import {
-  BedDouble, Binoculars, CalendarCheck, Check, ExternalLink, Landmark, List, Map as MapIcon, MapPin, Mountain, Plus, RefreshCw, Sparkles, Star, Ticket, UtensilsCrossed, Vote, Wine, X,
+  BedDouble, Binoculars, CalendarCheck, Check, ExternalLink, House, Landmark, List, Map as MapIcon, MapPin, Mountain, Plus, RefreshCw, Sparkles, Star, Ticket, UtensilsCrossed, Vote, Wine, X,
 } from "lucide-react";
 import { Button, ErrorNote } from "../ui";
 import { dateRange, longDay, PART_LABEL, PARTS, type DayPart, type Item, type Stop, type Trip } from "../../lib/model";
@@ -10,6 +10,7 @@ import {
   ideaPlace, knownIdeaPlace, type Category, type ExploreResult, type IdeaPlace, type TripIdea,
 } from "../../lib/explore";
 import { CardPhoto } from "./FindPlace";
+import { addressCenter, distanceLabel, kmBetween } from "../../lib/places";
 import { useWide } from "../../lib/useWide";
 import type { PinSource } from "../../lib/mapPins";
 
@@ -148,6 +149,8 @@ export function ExplorePane({
       canVoteLodging={canVoteLodging}
       already={onTrip(idea, items) as Item | null}
       inVote={lodging.has(normName(idea.title))}
+      home={home}
+      stop={stop}
       onAdd={onAdd}
       onAddStay={onAddStay}
       onRemove={onRemove}
@@ -178,6 +181,9 @@ export function ExplorePane({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pinKey, stop]);
   const stays = useMemo(() => items.filter((i) => i.kind === "stay" && s && i.day >= s.start_date && i.day <= s.end_date), [items, s]);
+  // Where the group sleeps in this stop (Mike's 12/13 ask: a public sauna near our Airbnb): each
+  // card says how far it is from there. Free lookup (Photon) of the stay's Where, else its name.
+  const home = useHome(stays[0] ?? null, stop);
   useEffect(() => {
     if (!showList || !jumpTo) return;
     document.getElementById(`idea-${jumpTo}`)?.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -400,6 +406,8 @@ function IdeaCard({
   canVoteLodging,
   already,
   inVote,
+  home,
+  stop,
   onAdd,
   onAddStay,
   onRemove,
@@ -413,6 +421,9 @@ function IdeaCard({
   canVoteLodging: boolean;
   already: Item | null;
   inVote: boolean;
+  /** Where the group sleeps in this stop, for "0.4 mi from the chalet"; null when it can't be placed. */
+  home: HomePoint | null;
+  stop: string;
   onAdd: (idea: TripIdea, day: string, part: DayPart) => Promise<void>;
   onAddStay: (idea: TripIdea) => Promise<void>;
   onRemove: (idea: TripIdea) => Promise<void>;
@@ -445,6 +456,7 @@ function IdeaCard({
     };
   }, [tripId, idea.id]);
   const g = place && place !== "cap" ? place : null;
+  const km = useKmFromHome(home, g, idea, stop);
   const price = g?.price ?? idea.price_level;
   const run = async (fn: () => Promise<void>) => {
     setBusy(true);
@@ -506,6 +518,11 @@ function IdeaCard({
         {idea.needs_reservation ? " · book ahead" : ""}
       </p>
       )}
+      {km != null && home && idea.category !== "stay" && (
+        <p className="mt-1 inline-flex items-center gap-1 text-xs font-semibold" data-testid="idea-distance">
+          <House className="size-3 shrink-0" /> {distanceLabel(km)} from {home.label}
+        </p>
+      )}
       <div className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-xs">
         <a href={g?.maps_uri ?? mapsLink(idea.title, idea.location)} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 font-semibold underline underline-offset-2" data-testid="idea-reviews">
           <MapPin className="size-3" /> {g?.maps_uri ? "Reviews and map" : "Map"}
@@ -565,4 +582,52 @@ function IdeaCard({
       </div>
     </li>
   );
+}
+
+/** Where the group sleeps in a stop, placed on the map: its point and the name cards measure from. */
+interface HomePoint {
+  at: { lat: number; lon: number };
+  label: string;
+}
+
+/** The stay's Where looked up for free (Photon), else its name with the stop's; null if neither places it. */
+function useHome(stay: Item | null, stop: string): HomePoint | null {
+  const [home, setHome] = useState<HomePoint | null>(null);
+  const key = stay ? `${stay.title}|${stay.location ?? ""}|${stop}` : "";
+  useEffect(() => {
+    let live = true;
+    setHome(null);
+    if (!stay) return;
+    (async () => {
+      const at = (await addressCenter(stay.location ?? "")) ?? (await addressCenter(`${stay.title} ${stop}`));
+      if (live && at) setHome({ at, label: stay.title });
+    })();
+    return () => {
+      live = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key]);
+  return home;
+}
+
+/**
+ * How far an idea is from where the group sleeps: from Google's point when its card has one, else its
+ * Where looked up for free. A Where that's only the stop's name ("Chamonix") would measure to the town
+ * center, so it's skipped rather than shown as a wrong distance.
+ */
+function useKmFromHome(home: HomePoint | null, g: { lat?: number | null; lon?: number | null } | null, idea: TripIdea, stop: string): number | null {
+  const [at, setAt] = useState<{ lat: number; lon: number } | null>(null);
+  const where = idea.location?.trim() ?? "";
+  const vague = !where || normName(where) === normName(stop) || normName(where).split(" ").every((w) => normName(stop).includes(w) || ["near", "valley", "centre", "center", "town", "france", "the"].includes(w));
+  useEffect(() => {
+    let live = true;
+    if (!home || g || vague) return;
+    addressCenter(where).then((p) => live && setAt(p));
+    return () => {
+      live = false;
+    };
+  }, [home, g, vague, where]);
+  if (!home) return null;
+  const point = g?.lat != null && g?.lon != null ? { lat: g.lat, lon: g.lon } : g ? null : at;
+  return point ? kmBetween(home.at, point) : null;
 }

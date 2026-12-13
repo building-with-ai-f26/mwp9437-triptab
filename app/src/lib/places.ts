@@ -129,7 +129,30 @@ export async function searchAddresses(text: string, near: string | null, signal?
   const res = await fetch(`${PHOTON}?q=${encodeURIComponent(q)}&limit=10&lang=en${bias}`, { signal });
   if (!res.ok) return [];
   const body = (await res.json()) as { features?: PhotonFeature[] };
-  return toAddresses(body.features);
+  return toAddresses(fitTyped(body.features, q));
+}
+
+const STREETLIKE = /\b(chemin|route|rue|avenue|allee|allée|impasse|boulevard|place|road|street|lane|way|drive|via|calle|carrer|strasse|straße)\b/i;
+const words = (s: string) => new Set(s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").split(/[^a-z0-9]+/).filter((w) => w.length >= 4));
+
+/**
+ * Typed a street address ("15 Chem. des Tissourds", Mike's 12/13 chalet): the free map has the street
+ * but not the house, so its first answers were the bare street and "15 Route des Combes" down the
+ * road, and picking one lost or changed the address. Answers on a street that shares no word with
+ * what's typed are dropped, and the bare street keeps the typed house number.
+ */
+export function fitTyped(features: PhotonFeature[] | undefined, typed: string): PhotonFeature[] {
+  const number = typed.trim().match(/^(\d+[a-z]?)\b/i)?.[1];
+  if (!number || !features) return features ?? [];
+  const mine = words(typed);
+  const shares = (s: string | undefined) => Boolean(s) && [...words(s!)].some((w) => mine.has(w));
+  return features
+    .filter((f) => !f.properties.housenumber || shares(f.properties.street))
+    .map((f) => {
+      const p = f.properties;
+      // A bare street (no number, no street of its own) that matches what's typed: keep the number.
+      return !p.housenumber && !p.street && p.name && STREETLIKE.test(p.name) && shares(p.name) ? { ...f, properties: { ...p, name: `${number} ${p.name}` } } : f;
+    });
 }
 
 /** Where a lodging's address is (Photon, free), once per address per visit; null when it can't be found. */

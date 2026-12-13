@@ -718,6 +718,7 @@ function ItemForm({
           search={(text, signal) => searchAddresses(text, stopOn?.(day) ?? null, signal)}
           credit="Places from OpenStreetMap, via Photon"
           placeholder="Address or place"
+          keepTyped
         />
       </DarkField>
 

@@ -12,7 +12,7 @@ import Anthropic from "npm:@anthropic-ai/sdk@^1.9.0";
 import { createClient } from "npm:@supabase/supabase-js@2";
 import {
   askText, capDecision, checkIdeas, costUsd, countFor, EFFORT, EXPLORE_SYSTEM_PROMPT, EXPLORE_TOOL, explorePrompt, kindsFor, MAX_STOPS, MAX_TOKENS, MODEL,
-  nyDayStart, readCap, SEARCHES_ALL, SEARCHES_ONE, tastesLine, TIMEOUT_MS, wantedFor, WORST_CASE_CALL_USD, type TasteCounts, type Usage,
+  nyDayStart, readCap, SEARCHES_ALL, SEARCHES_ONE, staysFor, tastesLine, TIMEOUT_MS, wantedFor, WORST_CASE_CALL_USD, type TasteCounts, type Usage,
 } from "./rules.ts";
 
 const cors = {
@@ -63,7 +63,7 @@ Deno.serve(async (req) => {
   const [{ data: trip }, { data: stops }, { data: items }, { data: people }, { data: existing }] = await Promise.all([
     asCaller.from("trips").select("name, start_date, end_date").eq("id", tripId).single(),
     asCaller.from("stops").select("name, start_date, end_date").eq("trip_id", tripId).order("position"),
-    asCaller.from("items").select("kind, title, day, part, location").eq("trip_id", tripId).order("day"),
+    asCaller.from("items").select("kind, title, day, end_day, part, location, link").eq("trip_id", tripId).order("day"),
     asCaller.from("travelers").select("id").eq("trip_id", tripId),
     admin.from("trip_ideas").select("title").eq("trip_id", tripId),
   ]);
@@ -71,9 +71,10 @@ Deno.serve(async (req) => {
   const stopList = (stops ?? []).slice(0, MAX_STOPS) as { name: string; start_date: string; end_date: string }[];
   if (stopList.length === 0) return fail(422, "no_stops", "Add where you're going first (Stops and dates), so Explore knows where to look.");
   const stop = stopList.find((s) => s.name === body.stop) ?? stopList[0];
-  const plans = (items ?? []) as { kind: string; title: string; day: string; part: string; location: string | null }[];
+  const plans = (items ?? []) as { kind: string; title: string; day: string; end_day: string | null; part: string; location: string | null; link: string | null }[];
   // A stop that already has somewhere to stay doesn't get places to stay (unless asked for more of them).
   const hasStay = plans.some((p) => p.kind === "stay" && p.day <= stop.end_date && p.day >= stop.start_date);
+  const stays = staysFor(plans, stop);
   // Ask TripTab AI on Explore (Mike's 12/12 ask): the group's own words, six ideas in any kinds.
   const ask = askText(body.ask);
   const kinds = kindsFor(ask ? null : body.category, hasStay);
@@ -103,7 +104,7 @@ Deno.serve(async (req) => {
   if (!tasteError) tastes = tastesLine(tasteCounts as TasteCounts | null);
 
   const shown = (existing ?? []).map((r) => r.title as string);
-  const prompt = explorePrompt({ trip, stop, people: (people ?? []).length, plans, shown, kinds, tastes, ask });
+  const prompt = explorePrompt({ trip, stop, people: (people ?? []).length, plans, shown, kinds, tastes, ask, stays });
 
   const client = new Anthropic({ apiKey, maxRetries: 1, timeout: TIMEOUT_MS });
   const signal = AbortSignal.timeout(TIMEOUT_MS);

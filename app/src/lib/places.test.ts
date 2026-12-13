@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { PLACE_LIMIT, rankPlaces, toAddresses } from "./places";
+import { fitTyped, PLACE_LIMIT, rankPlaces, toAddresses } from "./places";
 
 describe("place suggestions", () => {
   it("puts the bigger place first", () => {
@@ -55,5 +55,20 @@ describe("distance to the lodging (12/7)", () => {
     expect(distanceLabel(8.1)).toBe("5.0 mi (8.1 km)");
     expect(distanceLabel(30)).toBe("19 mi (30 km)");
     expect(distanceLabel(0.04)).toBe("under 0.1 mi (50 m)");
+  });
+});
+
+describe("fitTyped (Mike's 12/13 chalet address)", () => {
+  const photon = [
+    { properties: { name: "Chemin des Tissourds", city: "Chamonix-Mont-Blanc", country: "France" } },
+    { properties: { housenumber: "15", street: "Route des Combes", city: "Chamonix-Mont-Blanc", country: "France" } },
+    { properties: { name: "Chalet des Tissourds", city: "Chamonix-Mont-Blanc", country: "France" } },
+  ];
+  it("drops a house on another street and keeps the typed number on the bare street", () => {
+    const out = toAddresses(fitTyped(photon, "15 Chem. des Tissourds"));
+    expect(out.map((p) => p.value)).toEqual(["15 Chemin des Tissourds, Chamonix-Mont-Blanc", "Chalet des Tissourds, Chamonix-Mont-Blanc"]);
+  });
+  it("leaves a search without a house number alone", () => {
+    expect(fitTyped(photon, "Tissourds")).toBe(photon);
   });
 });
