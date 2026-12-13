@@ -1,7 +1,7 @@
 // Explore (Mike's ask, 12/12), at 1280 and then 390 wide on the same trip. Mike starts the Euro ski
 // trip (Chamonix, Barcelona, Andorra) and opens Explore: ideas for Chamonix are found by themselves
 // (one real AI call with web search on TripTab dev, about $0.05), grouped by kind. He filters to one
-// kind, adds an idea to the itinerary in one tap (it's then marked On the itinerary, and the plan is
+// kind, adds an idea to the itinerary by picking its day in the week pop-up (it's then marked On the itinerary, and the plan is
 // Suggested), takes another off ("Not for us"), and checks Actions now sits under Logistics. On a
 // phone the same trip shows the saved ideas (no second call) with Explore in the bottom bar.
 // Needs the explore migration and explore-ideas on TripTab dev. Run with `npm run dev` going.
@@ -36,6 +36,9 @@ async function run(browser, result) {
   const title = (await card.locator('.font-display').first().innerText()).trim();
   r.addLabel = (await card.getByTestId('idea-add').innerText()).trim();
   await card.getByTestId('idea-add').click();
+  // Add opens the week (Mike's 12/13 ask): tap an evening, then Add.
+  await o.locator('[data-testid="pick-slot"][data-slot$=" evening"]').nth(2).click();
+  await o.getByTestId('pick-add').click();
   await card.getByText(/On the itinerary/).waitFor({ timeout: 20_000 });
   r.added = title;
   await h.shot(o, 'explore-added-desktop');

@@ -13,6 +13,8 @@ import { perPersonCents, type LodgingOption } from "../../lib/logistics";
 import { boundsOf, locateAll, pinSources, stopFor, type Pin, type PinSource } from "../../lib/mapPins";
 import { stopCenter } from "../../lib/places";
 import { shortDate } from "../../lib/schedule";
+import { CATEGORY_CHIP, type Category } from "../../lib/explore";
+import { useWide } from "../../lib/useWide";
 
 const STYLE = "https://tiles.openfreemap.org/styles/positron";
 
@@ -144,7 +146,7 @@ export default function TripMap({ items, stops, options = [], people = 1, nights
       if (p.kind === "idea") {
         // Suggested, not planned: a white pin with a dotted ring in the kind's color (DESIGN.md's dotted Suggested).
         label = "";
-        el.style.cssText = `background:#fff;border:2.5px dotted ${IDEA_COLOR[p.idea?.category ?? ""] ?? "#1c1917"};border-radius:999px;width:22px;height:22px;padding:0;box-sizing:border-box;box-shadow:0 2px 6px rgba(0,0,0,.3);cursor:pointer;display:grid;place-items:center`;
+        el.style.cssText = `background:#fff;border:2.5px dotted ${IDEA_COLOR[p.idea?.category ?? ""] ?? "#1c1917"};border-radius:999px;width:22px;height:22px;padding:0;box-sizing:border-box;min-height:0;box-shadow:0 2px 6px rgba(0,0,0,.3);cursor:pointer;display:grid;place-items:center`;
         const dot = document.createElement("span");
         dot.style.cssText = `width:9px;height:9px;border-radius:999px;background:${IDEA_COLOR[p.idea?.category ?? ""] ?? "#1c1917"}`;
         el.appendChild(dot);
@@ -153,12 +155,12 @@ export default function TripMap({ items, stops, options = [], people = 1, nights
         const each = perPersonCents(o, nights, people);
         label = each != null ? `${dollars(Math.round(each / 100) * 100)}` : "Stay";
         el.textContent = label;
-        el.style.cssText = `background:${o.booked_item ? BOOKED : "#fff"};color:${o.booked_item ? "#fff" : "#1c1917"};border:1.5px solid ${o.booked_item ? BOOKED : "#1c1917"};border-radius:999px;padding:2px 8px;font:700 12px/1.4 system-ui,sans-serif;box-shadow:0 2px 6px rgba(0,0,0,.25);cursor:pointer;white-space:nowrap`;
+        el.style.cssText = `background:${o.booked_item ? BOOKED : "#fff"};color:${o.booked_item ? "#fff" : "#1c1917"};border:1.5px solid ${o.booked_item ? BOOKED : "#1c1917"};border-radius:999px;padding:2px 8px;font:700 12px/1.4 system-ui,sans-serif;min-height:0;box-shadow:0 2px 6px rgba(0,0,0,.25);cursor:pointer;white-space:nowrap`;
       } else {
         n += 1;
         label = String(n);
         el.textContent = label;
-        el.style.cssText = `background:${COLOR[p.kind] ?? COLOR.activity};color:#fff;border:2px solid #fff;border-radius:999px;width:26px;height:26px;display:grid;place-items:center;font:700 12px/1 system-ui,sans-serif;box-shadow:0 2px 6px rgba(0,0,0,.3);cursor:pointer`;
+        el.style.cssText = `background:${COLOR[p.kind] ?? COLOR.activity};color:#fff;border:2px solid #fff;border-radius:999px;width:26px;height:26px;min-height:0;padding:0;box-sizing:border-box;display:grid;place-items:center;font:700 12px/1 system-ui,sans-serif;box-shadow:0 2px 6px rgba(0,0,0,.3);cursor:pointer`;
       }
       el.setAttribute("aria-label", `${p.title}${p.day ? `, ${shortDate(p.day)}` : ""}`);
       const popup = new maplibregl.Popup({ offset: 16, closeButton: true, maxWidth: "240px" }).setDOMContent(card(p, people, nights, open));
@@ -196,6 +198,7 @@ export default function TripMap({ items, stops, options = [], people = 1, nights
             {sources.length ? "None of these places could be found on the map." : "Give a plan a Where, or a place to stay an area, and it shows up here."}
           </p>
         )}
+        {shown && shown.pins.length > 0 && <Legend pins={shown.pins} />}
       </div>
       {shown && shown.missing.length > 0 && (
         <p className="mt-2 text-xs text-muted-foreground" data-testid="map-missing">
@@ -251,4 +254,85 @@ function card(p: Pin, people: number, nights: number, open: { current: { onOpenI
     root.appendChild(b);
   }
   return root;
+}
+
+const PLAN_LABEL: Record<string, string> = { activity: "Activity", meal: "Meal", stay: "Stay", transport: "Transfer", flight: "Flight" };
+
+/**
+ * The map's key (Mike's ask, 12/13): what each pin means, for the pins on the map now. Solid,
+ * numbered pins are plans, in day order, in their kind's color; dotted pins are Suggested ideas,
+ * in their kind's color; a price tag is a place to stay, green once booked. Open on desktop, a
+ * Key button on a phone so it doesn't cover the map.
+ */
+function Legend({ pins }: { pins: Pin[] }) {
+  const wide = useWide();
+  const [open, setOpen] = useState<boolean | null>(null);
+  const shownOpen = open ?? wide;
+  const planKinds = [...new Set(pins.filter((p) => p.item && p.kind !== "idea" && p.kind !== "lodging").map((p) => (p.kind === "flight" ? "transport" : p.kind)))];
+  const ideaKinds = [...new Set(pins.filter((p) => p.kind === "idea").map((p) => p.idea?.category ?? ""))].filter((c) => c in IDEA_COLOR) as Category[];
+  const lodging = pins.filter((p) => p.kind === "lodging");
+  const booked = lodging.some((p) => p.option?.booked_item);
+  if (!shownOpen)
+    return (
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        className="absolute bottom-2 left-2 z-10 rounded-full bg-white px-3 py-1.5 text-xs font-bold text-stone-900 shadow"
+        data-testid="map-legend-open"
+      >
+        Key
+      </button>
+    );
+  const row = "flex items-center gap-1.5";
+  return (
+    <div className="absolute bottom-2 left-2 z-10 max-w-[calc(100%-4rem)] rounded-xl bg-white px-3 py-2 text-[11px] leading-tight text-stone-900 shadow" data-testid="map-legend">
+      <div className="mb-1 flex items-center justify-between gap-3">
+        <p className="font-bold">Key</p>
+        <button type="button" onClick={() => setOpen(false)} className="!min-h-0 text-[11px] font-semibold underline underline-offset-2" aria-label="Hide the key">
+          Hide
+        </button>
+      </div>
+      <ul className="space-y-1">
+        {planKinds.length > 0 && (
+          <li className={row}>
+            <span className="flex -space-x-1">
+              {planKinds.map((k, i) => (
+                <span key={k} className="grid size-4 place-items-center rounded-full border border-white text-[9px] font-bold text-white" style={{ background: COLOR[k] ?? COLOR.activity }}>
+                  {i + 1}
+                </span>
+              ))}
+            </span>
+            <span>Plans, numbered by day: {planKinds.map((k) => PLAN_LABEL[k] ?? k).join(", ")}</span>
+          </li>
+        )}
+        {ideaKinds.length > 0 && (
+          <li className="flex flex-wrap items-center gap-x-2 gap-y-1">
+            <span className="font-semibold">Suggested (dotted):</span>
+            {ideaKinds.map((c) => (
+              <span key={c} className={row}>
+                <span className="grid size-3.5 place-items-center rounded-full bg-white" style={{ border: `2px dotted ${IDEA_COLOR[c]}` }}>
+                  <span className="size-1.5 rounded-full" style={{ background: IDEA_COLOR[c] }} />
+                </span>
+                {CATEGORY_CHIP[c]}
+              </span>
+            ))}
+          </li>
+        )}
+        {lodging.length > 0 && (
+          <li className={row}>
+            <span className="rounded-full border border-stone-900 bg-white px-1 text-[9px] font-bold">$</span>
+            <span>Place to stay, price a person</span>
+            {booked && (
+              <>
+                <span className="ml-1 rounded-full px-1 text-[9px] font-bold text-white" style={{ background: BOOKED }}>
+                  $
+                </span>
+                <span>Booked</span>
+              </>
+            )}
+          </li>
+        )}
+      </ul>
+    </div>
+  );
 }
