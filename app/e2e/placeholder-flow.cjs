@@ -46,6 +46,8 @@ async function run(browser, label, opts, result) {
   o.once('dialog', (x) => x.accept());
   await row().getByRole('button', { name: 'Remove' }).click();
   r.removeNote = (await people(o).getByRole('alert').innerText()).trim();
+  // That refusal is the database's 409 on purpose; it isn't an error of the flow.
+  h.errors.splice(0, h.errors.length, ...h.errors.filter((e) => !/status of 409/.test(e)));
 
   // Rename the spot.
   await row().getByRole('button', { name: 'Edit' }).click();
