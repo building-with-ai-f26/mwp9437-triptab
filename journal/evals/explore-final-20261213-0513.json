@@ -1,0 +1,1490 @@
+[
+  {
+    "id": "01-chamonix-ski-week",
+    "status": 200,
+    "pass": {
+      "found": true,
+      "kinds": true,
+      "fresh": true,
+      "dated": true,
+      "fits": true
+    },
+    "notes": [],
+    "ideas": [
+      {
+        "category": "stay",
+        "title": "Heliopic Apartments (Maison Betty)",
+        "best_day": null,
+        "why": "Self-catering base with a sauna and terrace for rest days after ski days"
+      },
+      {
+        "category": "stay",
+        "title": "La Folie Douce Hotel",
+        "best_day": null,
+        "why": "Ski-in/ski-out, and the après-ski is right outside your door"
+      },
+      {
+        "category": "stay",
+        "title": "Auberge de Jeunesse HI Chamonix Mont-Blanc",
+        "best_day": null,
+        "why": "Cheapest option for a solo traveller who wants to meet people"
+      },
+      {
+        "category": "stay",
+        "title": "Hotel Du Clocher",
+        "best_day": null,
+        "why": "Central, quiet base within walking distance of the centre"
+      },
+      {
+        "category": "eat",
+        "title": "Casa Valerio",
+        "best_day": null,
+        "why": "Easy, good-value dinner after a ski day"
+      },
+      {
+        "category": "eat",
+        "title": "Malabar Princess",
+        "best_day": null,
+        "why": "A classic local dinner for a solo traveller"
+      },
+      {
+        "category": "eat",
+        "title": "Restaurant Albert 1er",
+        "best_day": null,
+        "why": "A special fine-dining night on a rest day"
+      },
+      {
+        "category": "eat",
+        "title": "Satsuki",
+        "best_day": null,
+        "why": "Cheap lunch between ski runs"
+      },
+      {
+        "category": "drink",
+        "title": "Chambre Neuf",
+        "best_day": null,
+        "why": "The most lively après-ski after your ski days"
+      },
+      {
+        "category": "drink",
+        "title": "Elevation 1904",
+        "best_day": null,
+        "why": "A calmer après-ski spot with a good mix of locals"
+      },
+      {
+        "category": "drink",
+        "title": "MBC Micro Brasserie de Chamonix",
+        "best_day": null,
+        "why": "Craft beer after a day on the slopes"
+      },
+      {
+        "category": "drink",
+        "title": "L'Amnesia",
+        "best_day": null,
+        "why": "Late-night option once the ski days are over"
+      },
+      {
+        "category": "see",
+        "title": "Musée du Mont-Blanc",
+        "best_day": null,
+        "why": "Indoor option for a bad-weather morning; first temporary exhibition runs into April 2027"
+      },
+      {
+        "category": "see",
+        "title": "Aiguille du Midi",
+        "best_day": null,
+        "why": "Mont Blanc views on a clear morning, a great non-ski day"
+      },
+      {
+        "category": "see",
+        "title": "Crystal Museum (Musée des Cristaux)",
+        "best_day": null,
+        "why": "Short indoor visit for a rest day"
+      },
+      {
+        "category": "see",
+        "title": "Montenvers and the Mer de Glace",
+        "best_day": null,
+        "why": "A winter walk to see the glacier, away from the ski lifts"
+      },
+      {
+        "category": "do",
+        "title": "Grand Hotel des Alpes relaxation centre",
+        "best_day": null,
+        "why": "A rest-day spa after three ski days"
+      },
+      {
+        "category": "do",
+        "title": "Outdoor ice skating with skate rental",
+        "best_day": null,
+        "why": "Light rest-day activity with no skis needed"
+      },
+      {
+        "category": "do",
+        "title": "Paret sledging in Les Houches",
+        "best_day": null,
+        "why": "A fun, easy winter outing from the Les Houches area"
+      },
+      {
+        "category": "do",
+        "title": "Outdoor Pilates with Mont Blanc views",
+        "best_day": null,
+        "why": "A gentle session to loosen up between ski days"
+      },
+      {
+        "category": "events",
+        "title": "Kandahar Alpine Ski World Cup slalom",
+        "best_day": "2027-02-04",
+        "why": "Watch a World Cup race on your first day in town"
+      }
+    ],
+    "usage": {
+      "input_tokens": 49254,
+      "output_tokens": 9585,
+      "cache_read_tokens": 0,
+      "cache_write_tokens": 0,
+      "searches": 5,
+      "cost_usd": 0.059718,
+      "latency_ms": 41424,
+      "model": "claude-haiku-5-5",
+      "effort": "low"
+    }
+  },
+  {
+    "id": "02-chamonix-has-chalet",
+    "status": 200,
+    "pass": {
+      "found": true,
+      "kinds": true,
+      "fresh": true,
+      "dated": true,
+      "fits": true
+    },
+    "notes": [],
+    "ideas": [
+      {
+        "category": "eat",
+        "title": "Restaurant Albert 1er",
+        "best_day": null,
+        "why": "A splurge dinner for a single-week chalet trip, after a day on the slopes."
+      },
+      {
+        "category": "eat",
+        "title": "Casa Valerio",
+        "best_day": null,
+        "why": "A casual, affordable night out in the town centre."
+      },
+      {
+        "category": "eat",
+        "title": "Malabar Princess",
+        "best_day": null,
+        "why": "A second cheese night alongside the fondue at La Calèche, at a different price point."
+      },
+      {
+        "category": "eat",
+        "title": "Satsuki",
+        "best_day": null,
+        "why": "A cheap, relaxed lunch between ski days."
+      },
+      {
+        "category": "drink",
+        "title": "Chambre Neuf",
+        "best_day": null,
+        "why": "Easy walk from the station for an energetic après-ski on ski days."
+      },
+      {
+        "category": "drink",
+        "title": "La Folie Douce",
+        "best_day": null,
+        "why": "A lively afternoon stop for skiers coming down the Savoy."
+      },
+      {
+        "category": "drink",
+        "title": "MBC (Micro Brasserie de Chamonix)",
+        "best_day": null,
+        "why": "A good group-friendly spot for craft beer and a casual night."
+      },
+      {
+        "category": "drink",
+        "title": "Elevation 1904",
+        "best_day": null,
+        "why": "Après-ski near the Aiguille du Midi lift, handy after a lift day."
+      },
+      {
+        "category": "see",
+        "title": "Aiguille du Midi",
+        "best_day": null,
+        "why": "A winter highlight for a first day in the valley, with clear views of the massif."
+      },
+      {
+        "category": "see",
+        "title": "Montenvers – Mer de Glace",
+        "best_day": null,
+        "why": "A non-skier outing that suits a rest day from the slopes."
+      },
+      {
+        "category": "see",
+        "title": "Musée des Cristaux – Espace Tairraz",
+        "best_day": null,
+        "why": "An indoor stop for a snowy afternoon."
+      },
+      {
+        "category": "see",
+        "title": "Musée Alpin (Alpine Museum)",
+        "best_day": null,
+        "why": "A short indoor visit that fits a weather-off day."
+      },
+      {
+        "category": "do",
+        "title": "Chamonix Ice Rink",
+        "best_day": null,
+        "why": "A family-friendly, low-effort option for rest days."
+      },
+      {
+        "category": "do",
+        "title": "QC Terme Chamonix",
+        "best_day": null,
+        "why": "A rest-day spa after several ski days."
+      },
+      {
+        "category": "do",
+        "title": "Parc Animalier du Merlet",
+        "best_day": null,
+        "why": "A quiet half-day outing for non-skiers or a change of pace."
+      },
+      {
+        "category": "do",
+        "title": "Paret sledging in Les Houches",
+        "best_day": null,
+        "why": "A fun, old-fashioned snow activity for a non-ski afternoon."
+      },
+      {
+        "category": "events",
+        "title": "Guided visit of the 'Métamorphoses du regard' exhibition",
+        "best_day": "2027-02-11",
+        "why": "A dated cultural outing on 11 February, inside your stay."
+      }
+    ],
+    "usage": {
+      "input_tokens": 50205,
+      "output_tokens": 5636,
+      "cache_read_tokens": 0,
+      "cache_write_tokens": 0,
+      "searches": 5,
+      "cost_usd": 0.057839,
+      "latency_ms": 24538,
+      "model": "claude-haiku-5-5",
+      "effort": "low"
+    }
+  },
+  {
+    "id": "03-andorra-second-stop",
+    "status": 200,
+    "pass": {
+      "found": true,
+      "kinds": true,
+      "fresh": true,
+      "dated": true,
+      "fits": true
+    },
+    "notes": [],
+    "ideas": [
+      {
+        "category": "stay",
+        "title": "Hotel Bruxelles",
+        "best_day": null,
+        "why": "Good-value base with quick access to the slopes for your last five days."
+      },
+      {
+        "category": "stay",
+        "title": "Hotel Piolets Soldeu Centre",
+        "best_day": null,
+        "why": "Ski-in base with a mountain-view terrace for après."
+      },
+      {
+        "category": "stay",
+        "title": "Sport Hotel Hermitage & Spa",
+        "best_day": null,
+        "why": "Splurge option with a spa for rest days after skiing."
+      },
+      {
+        "category": "stay",
+        "title": "Mountain Hostel Tarter",
+        "best_day": null,
+        "why": "Lowest-cost bed if you want to keep the budget down."
+      },
+      {
+        "category": "eat",
+        "title": "El Crosto",
+        "best_day": null,
+        "why": "Top-rated local meal in the capital, close to the sights."
+      },
+      {
+        "category": "eat",
+        "title": "Can Manel",
+        "best_day": null,
+        "why": "Special-occasion dinner for a final-night splurge."
+      },
+      {
+        "category": "eat",
+        "title": "Restaurant Pizzeria Primavera",
+        "best_day": null,
+        "why": "Cheap, easy dinner after a long day out."
+      },
+      {
+        "category": "eat",
+        "title": "Dylan's (El Tarter)",
+        "best_day": null,
+        "why": "Dinner and drinks in one spot after skiing."
+      },
+      {
+        "category": "drink",
+        "title": "L'Abarset",
+        "best_day": null,
+        "why": "The best-known après session in the area."
+      },
+      {
+        "category": "drink",
+        "title": "Igloo Hotel and Bar",
+        "best_day": null,
+        "why": "A unique on-mountain drink after a ski day."
+      },
+      {
+        "category": "drink",
+        "title": "Underground Bar Pas de la Casa",
+        "best_day": null,
+        "why": "Busiest nightlife for a later night out."
+      },
+      {
+        "category": "drink",
+        "title": "Fat Albert's",
+        "best_day": null,
+        "why": "Mixed-group bar in the village where you'd stay."
+      },
+      {
+        "category": "see",
+        "title": "Casa de la Vall",
+        "best_day": null,
+        "why": "Walk-in history stop in the old town on a rest day."
+      },
+      {
+        "category": "see",
+        "title": "Sant Esteve Church",
+        "best_day": null,
+        "why": "Short walk from Casa de la Vall; good for a morning loop."
+      },
+      {
+        "category": "see",
+        "title": "La Noblesse du Temps (Dalí sculpture)",
+        "best_day": null,
+        "why": "Free stop on a walk between the old town and the shops."
+      },
+      {
+        "category": "see",
+        "title": "Plaça del Poble viewpoint",
+        "best_day": null,
+        "why": "Easy viewpoint for a late-afternoon walk."
+      },
+      {
+        "category": "do",
+        "title": "Guided snowshoeing to Tristaina Solar Viewpoint",
+        "best_day": null,
+        "why": "A non-ski day with big mountain views."
+      },
+      {
+        "category": "do",
+        "title": "Grau Roig multi-adventure snow day",
+        "best_day": null,
+        "why": "A full rest-day alternative to skiing."
+      },
+      {
+        "category": "do",
+        "title": "Dog sledding from Port d'Envalira",
+        "best_day": null,
+        "why": "Different winter experience for a day off the slopes."
+      },
+      {
+        "category": "do",
+        "title": "Caldea spa",
+        "best_day": null,
+        "why": "Evening spa to recover after a ski week."
+      }
+    ],
+    "usage": {
+      "input_tokens": 51871,
+      "output_tokens": 7908,
+      "cache_read_tokens": 0,
+      "cache_write_tokens": 0,
+      "searches": 5,
+      "cost_usd": 0.059141,
+      "latency_ms": 31845,
+      "model": "claude-haiku-5-5",
+      "effort": "low"
+    }
+  },
+  {
+    "id": "04-barcelona-no-repeat",
+    "status": 200,
+    "pass": {
+      "found": true,
+      "kinds": true,
+      "fresh": true,
+      "dated": true,
+      "fits": true
+    },
+    "notes": [],
+    "ideas": [
+      {
+        "category": "stay",
+        "title": "Mercer Hotel Barcelona",
+        "best_day": null,
+        "why": "Central base within walking distance of the Sagrada Família and Park Güell meeting points is not stated, but it sits in the walkable old city."
+      },
+      {
+        "category": "stay",
+        "title": "Hotel Neri Relais & Châteaux",
+        "best_day": null,
+        "why": "A quiet historic base for a solo weekend, close to the old streets."
+      },
+      {
+        "category": "stay",
+        "title": "Ibis Styles Barcelona Centre",
+        "best_day": null,
+        "why": "A budget-friendly central bed for a short solo stay."
+      },
+      {
+        "category": "stay",
+        "title": "Yeah Barcelona Hostel",
+        "best_day": null,
+        "why": "Cheapest bed on the list and easy for a solo traveller to meet people."
+      },
+      {
+        "category": "eat",
+        "title": "Cal Pep",
+        "best_day": null,
+        "why": "A classic first-night tapas stop after the Sagrada Família tour."
+      },
+      {
+        "category": "eat",
+        "title": "La Esquinica",
+        "best_day": null,
+        "why": "Cheap, local seafood near the beach after a day of sightseeing."
+      },
+      {
+        "category": "eat",
+        "title": "Bar Cañete",
+        "best_day": null,
+        "why": "A solo-friendly tapas dinner in a lively neighbourhood."
+      },
+      {
+        "category": "eat",
+        "title": "Quimet & Quimet",
+        "best_day": null,
+        "why": "Perfect for a short tapas crawl near Montjuïc."
+      },
+      {
+        "category": "drink",
+        "title": "Paradiso",
+        "best_day": null,
+        "why": "A standout cocktail stop for a solo night out."
+      },
+      {
+        "category": "drink",
+        "title": "Bar Marsella",
+        "best_day": null,
+        "why": "Atmospheric old-school bar for a late drink."
+      },
+      {
+        "category": "drink",
+        "title": "Bar Calders",
+        "best_day": null,
+        "why": "A relaxed vermouth stop for an afternoon break."
+      },
+      {
+        "category": "drink",
+        "title": "Boadas Cocktails",
+        "best_day": null,
+        "why": "A classic cocktail bar close to the centre, good for a quieter night."
+      },
+      {
+        "category": "see",
+        "title": "Gothic Quarter (Barri Gòtic)",
+        "best_day": null,
+        "why": "Walkable from most sights; a good free afternoon stroll."
+      },
+      {
+        "category": "see",
+        "title": "Passeig de Gràcia and Quadrat d'Or",
+        "best_day": null,
+        "why": "Pairs well with the Gaudí sights already on the trip."
+      },
+      {
+        "category": "see",
+        "title": "Santa Maria del Mar",
+        "best_day": null,
+        "why": "A quick, quiet church stop on the way through El Born."
+      },
+      {
+        "category": "see",
+        "title": "Museu d'Història de Barcelona",
+        "best_day": null,
+        "why": "Indoor option for a rainy hour near the Gothic Quarter."
+      },
+      {
+        "category": "do",
+        "title": "La Boqueria Market",
+        "best_day": null,
+        "why": "Easy morning stop close to La Rambla and the Gothic Quarter."
+      },
+      {
+        "category": "do",
+        "title": "Mercat dels Encants flea market",
+        "best_day": null,
+        "why": "A browsing option for a free afternoon."
+      },
+      {
+        "category": "do",
+        "title": "Sant Antoni Sunday book and coin fair",
+        "best_day": null,
+        "why": "Sunday 14 March fits the weekend and is a local morning ritual."
+      },
+      {
+        "category": "do",
+        "title": "Devour Tours market food walk",
+        "best_day": null,
+        "why": "A guided way to eat through the markets on a solo weekend."
+      }
+    ],
+    "usage": {
+      "input_tokens": 58078,
+      "output_tokens": 7783,
+      "cache_read_tokens": 0,
+      "cache_write_tokens": 0,
+      "searches": 5,
+      "cost_usd": 0.059699,
+      "latency_ms": 33912,
+      "model": "claude-haiku-5-5",
+      "effort": "low"
+    }
+  },
+  {
+    "id": "05-new-orleans-mardi-gras",
+    "status": 200,
+    "pass": {
+      "found": true,
+      "kinds": true,
+      "fresh": true,
+      "dated": true,
+      "fits": true
+    },
+    "notes": [],
+    "ideas": [
+      {
+        "category": "stay",
+        "title": "Hotel Provincial",
+        "best_day": null,
+        "why": "Walk to parade routes and Bourbon Street from a central base."
+      },
+      {
+        "category": "stay",
+        "title": "Bourbon Orleans Hotel",
+        "best_day": null,
+        "why": "Splurge pick, right in the French Quarter for Carnival week."
+      },
+      {
+        "category": "stay",
+        "title": "Wyndham New Orleans - French Quarter",
+        "best_day": null,
+        "why": "A lower-cost base inside the Quarter for a solo traveler."
+      },
+      {
+        "category": "stay",
+        "title": "Royal Sonesta New Orleans",
+        "best_day": null,
+        "why": "Walking distance to the Quarter's bars and parade-day action."
+      },
+      {
+        "category": "eat",
+        "title": "Café du Monde",
+        "best_day": null,
+        "why": "A quick, classic breakfast or late-night snack between parades."
+      },
+      {
+        "category": "eat",
+        "title": "Cafe Beignet",
+        "best_day": null,
+        "why": "A second beignet stop with less of a crowd than Café du Monde."
+      },
+      {
+        "category": "eat",
+        "title": "Galatoire's",
+        "best_day": null,
+        "why": "A special sit-down Creole dinner after a parade day."
+      },
+      {
+        "category": "eat",
+        "title": "Sylvain",
+        "best_day": null,
+        "why": "A relaxed local-style meal with classic New Orleans specialties."
+      },
+      {
+        "category": "drink",
+        "title": "Lafitte's Blacksmith Shop",
+        "best_day": null,
+        "why": "A historic first stop for a Carnival-week night out."
+      },
+      {
+        "category": "drink",
+        "title": "Maison Bourbon",
+        "best_day": null,
+        "why": "Live jazz on Bourbon Street without a loud dance-floor scene."
+      },
+      {
+        "category": "drink",
+        "title": "Napoleon House",
+        "best_day": null,
+        "why": "A quieter, atmospheric bar for a break from the crowds."
+      },
+      {
+        "category": "drink",
+        "title": "Bourbon 'O' Bar",
+        "best_day": null,
+        "why": "Cocktails and a band without the Bourbon Street chaos."
+      },
+      {
+        "category": "see",
+        "title": "Jackson Square",
+        "best_day": null,
+        "why": "The natural starting point for walking the Quarter."
+      },
+      {
+        "category": "see",
+        "title": "New Orleans Pharmacy Museum",
+        "best_day": null,
+        "why": "A compact, offbeat museum stop between parades."
+      },
+      {
+        "category": "see",
+        "title": "The Historic New Orleans Collection",
+        "best_day": null,
+        "why": "A free indoor stop for a rainy or rest-day afternoon."
+      },
+      {
+        "category": "see",
+        "title": "Rampart-St. Claude Streetcar",
+        "best_day": null,
+        "why": "A scenic ride that shows the city beyond the Quarter."
+      },
+      {
+        "category": "do",
+        "title": "New Orleans French Quarter Food History Walking Tour",
+        "best_day": null,
+        "why": "A group-friendly way to eat your way through the neighborhood."
+      },
+      {
+        "category": "do",
+        "title": "Audubon Aquarium",
+        "best_day": null,
+        "why": "An indoor option for a midday break from parade crowds."
+      },
+      {
+        "category": "do",
+        "title": "Vue Orleans",
+        "best_day": null,
+        "why": "Views over the city, good for a clear-day outing."
+      },
+      {
+        "category": "do",
+        "title": "Steamboat Natchez cruise",
+        "best_day": null,
+        "why": "A relaxed river outing for a rest day."
+      },
+      {
+        "category": "events",
+        "title": "Krewe of Endymion parade",
+        "best_day": "2027-02-06",
+        "why": "The big Saturday parade of your stop."
+      },
+      {
+        "category": "events",
+        "title": "Krewe of Bacchus parade",
+        "best_day": "2027-02-07",
+        "why": "A marquee float parade on the second weekend day."
+      },
+      {
+        "category": "events",
+        "title": "Krewe of Orpheus parade",
+        "best_day": "2027-02-08",
+        "why": "An evening parade on the Monday before Fat Tuesday."
+      },
+      {
+        "category": "events",
+        "title": "Zulu and Rex parades on Fat Tuesday",
+        "best_day": "2027-02-09",
+        "why": "The signature Mardi Gras Day parades."
+      }
+    ],
+    "usage": {
+      "input_tokens": 54733,
+      "output_tokens": 8948,
+      "cache_read_tokens": 0,
+      "cache_write_tokens": 0,
+      "searches": 5,
+      "cost_usd": 0.059947,
+      "latency_ms": 36221,
+      "model": "claude-haiku-5-5",
+      "effort": "low"
+    }
+  },
+  {
+    "id": "06-nashville-bachelor",
+    "status": 200,
+    "pass": {
+      "found": true,
+      "kinds": true,
+      "fresh": true,
+      "dated": true,
+      "fits": true
+    },
+    "notes": [],
+    "ideas": [
+      {
+        "category": "stay",
+        "title": "Placemakr SoBro",
+        "best_day": null,
+        "why": "Walkable to Broadway and roomy for a group base"
+      },
+      {
+        "category": "stay",
+        "title": "Drury Plaza Hotel Nashville Downtown",
+        "best_day": null,
+        "why": "Good value near Broadway and the Ryman"
+      },
+      {
+        "category": "stay",
+        "title": "The Hermitage Hotel",
+        "best_day": null,
+        "why": "Historic stay within walking distance of the honky-tonks"
+      },
+      {
+        "category": "stay",
+        "title": "Hampton Inn & Suites Union Street",
+        "best_day": null,
+        "why": "Budget-friendly base with free breakfast"
+      },
+      {
+        "category": "eat",
+        "title": "Merchants Restaurant",
+        "best_day": null,
+        "why": "Sit-down group dinner on Broadway before the honky-tonks"
+      },
+      {
+        "category": "eat",
+        "title": "Assembly Food Hall",
+        "best_day": null,
+        "why": "Everyone in the group can order something different"
+      },
+      {
+        "category": "eat",
+        "title": "ACME Feed & Seed",
+        "best_day": null,
+        "why": "Rooftop river views and a mix of menus for the group"
+      },
+      {
+        "category": "eat",
+        "title": "Puckett's Restaurant",
+        "best_day": null,
+        "why": "Casual, lively Southern meal with live music"
+      },
+      {
+        "category": "drink",
+        "title": "Robert's Western World",
+        "best_day": null,
+        "why": "Classic no-cover honky-tonk for the first night out"
+      },
+      {
+        "category": "drink",
+        "title": "Tootsie's Orchid Lounge",
+        "best_day": null,
+        "why": "The most iconic Broadway bar for the group's photos and music"
+      },
+      {
+        "category": "drink",
+        "title": "Kid Rock's Big Ass Honky Tonk",
+        "best_day": null,
+        "why": "Loud, rowdy party bar that suits a bachelor group"
+      },
+      {
+        "category": "drink",
+        "title": "Jason Aldean's Kitchen + Rooftop Bar",
+        "best_day": null,
+        "why": "Rooftop drinks with a view of the strip"
+      },
+      {
+        "category": "see",
+        "title": "Country Music Hall of Fame and Museum",
+        "best_day": null,
+        "why": "Core Nashville stop that fits a half-day before nightlife"
+      },
+      {
+        "category": "see",
+        "title": "Ryman Auditorium",
+        "best_day": null,
+        "why": "A short walk from Broadway and a top Nashville sight"
+      },
+      {
+        "category": "see",
+        "title": "Tennessee State Museum",
+        "best_day": null,
+        "why": "Free daytime stop that fits a low-key morning"
+      },
+      {
+        "category": "see",
+        "title": "The Parthenon in Centennial Park",
+        "best_day": null,
+        "why": "Easy daytime walk for a morning sightseeing break"
+      },
+      {
+        "category": "do",
+        "title": "Grand Ole Opry Backstage Tour",
+        "best_day": null,
+        "why": "Daytime group activity that fits before the night out"
+      },
+      {
+        "category": "do",
+        "title": "12South District Authentic Food Tour",
+        "best_day": null,
+        "why": "Group food crawl that fills an afternoon"
+      },
+      {
+        "category": "do",
+        "title": "Nelson's Green Brier Distillery Tour",
+        "best_day": null,
+        "why": "Tasting stop for a bachelor party with a history angle"
+      },
+      {
+        "category": "do",
+        "title": "Line Dance Lessons on Broadway",
+        "best_day": null,
+        "why": "Fun, interactive group activity right on Broadway"
+      }
+    ],
+    "usage": {
+      "input_tokens": 54776,
+      "output_tokens": 5328,
+      "cache_read_tokens": 0,
+      "cache_write_tokens": 0,
+      "searches": 5,
+      "cost_usd": 0.058142,
+      "latency_ms": 24495,
+      "model": "claude-haiku-5-5",
+      "effort": "low"
+    }
+  },
+  {
+    "id": "07-mexico-city",
+    "status": 200,
+    "pass": {
+      "found": true,
+      "kinds": true,
+      "fresh": true,
+      "dated": true,
+      "fits": true
+    },
+    "notes": [],
+    "ideas": [
+      {
+        "category": "stay",
+        "title": "Mondrian Mexico City Condesa",
+        "best_day": null,
+        "why": "A comfortable base for a solo traveler who wants spa and dining in-house."
+      },
+      {
+        "category": "stay",
+        "title": "Hotel Villa Condesa",
+        "best_day": null,
+        "why": "Characterful value pick close to the Roma and Condesa cafés and parks."
+      },
+      {
+        "category": "stay",
+        "title": "Casa Malí by Dominion",
+        "best_day": null,
+        "why": "Apartment comforts suit a longer solo stay and walks to the park."
+      },
+      {
+        "category": "stay",
+        "title": "Hotel Monarca",
+        "best_day": null,
+        "why": "A budget-friendly Roma Norte base for a short solo trip."
+      },
+      {
+        "category": "eat",
+        "title": "Contramar",
+        "best_day": null,
+        "why": "One of the most recommended tables in the city, good for a solo lunch or dinner."
+      },
+      {
+        "category": "eat",
+        "title": "Pujol",
+        "best_day": null,
+        "why": "A bucket-list special dinner; book ahead for a single night."
+      },
+      {
+        "category": "eat",
+        "title": "Rosetta",
+        "best_day": null,
+        "why": "A romantic-leaning fine-dining option in Roma Norte."
+      },
+      {
+        "category": "eat",
+        "title": "El Vilsito",
+        "best_day": null,
+        "why": "An affordable, iconic taco stop for a solo meal."
+      },
+      {
+        "category": "drink",
+        "title": "Baltra Bar",
+        "best_day": null,
+        "why": "Small and lively, ideal for a solo nightcap after dinner."
+      },
+      {
+        "category": "drink",
+        "title": "Handshake Speakeasy",
+        "best_day": null,
+        "why": "A standout cocktail experience for a special night out."
+      },
+      {
+        "category": "drink",
+        "title": "Licorería Limantour",
+        "best_day": null,
+        "why": "Grab a seat at the bar and meet people as a solo traveler."
+      },
+      {
+        "category": "drink",
+        "title": "Tlecan",
+        "best_day": null,
+        "why": "Good for trying mezcal; go early since it's walk-in only."
+      },
+      {
+        "category": "see",
+        "title": "Templo Mayor Museum",
+        "best_day": null,
+        "why": "Core first-visit sight, walkable from the Zócalo."
+      },
+      {
+        "category": "see",
+        "title": "National Museum of Art (MUNAL)",
+        "best_day": null,
+        "why": "Easy add-on on a Centro walk; closed Mondays."
+      },
+      {
+        "category": "see",
+        "title": "Palacio de Bellas Artes",
+        "best_day": null,
+        "why": "Part of the walkable Centro route; pairs with Templo Mayor the same day."
+      },
+      {
+        "category": "see",
+        "title": "Latin American Tower Viewpoint",
+        "best_day": null,
+        "why": "Good city views for a clear-day afternoon in the center."
+      },
+      {
+        "category": "do",
+        "title": "Teotihuacan hot-air balloon flight",
+        "best_day": null,
+        "why": "A bucket-list morning; March is in the dry season, the easiest time to visit."
+      },
+      {
+        "category": "do",
+        "title": "Xochimilco trajinera boat ride",
+        "best_day": null,
+        "why": "A fun daytime outing; easy to join a group or go solo on a tour."
+      },
+      {
+        "category": "do",
+        "title": "Lucha Libre match at Arena México",
+        "best_day": null,
+        "why": "A high-energy evening out that suits a solo traveler."
+      },
+      {
+        "category": "do",
+        "title": "Coyoacán walking tour with Frida Kahlo Museum",
+        "best_day": null,
+        "why": "A half-day neighborhood outing that mixes culture and snacks."
+      }
+    ],
+    "usage": {
+      "input_tokens": 54086,
+      "output_tokens": 5617,
+      "cache_read_tokens": 0,
+      "cache_write_tokens": 0,
+      "searches": 5,
+      "cost_usd": 0.058217,
+      "latency_ms": 24296,
+      "model": "claude-haiku-5-5",
+      "effort": "low"
+    }
+  },
+  {
+    "id": "08-more-restaurants",
+    "status": 200,
+    "pass": {
+      "found": true,
+      "kinds": true,
+      "fresh": true,
+      "dated": true,
+      "fits": true
+    },
+    "notes": [],
+    "ideas": [
+      {
+        "category": "eat",
+        "title": "Restaurant Albert 1er",
+        "best_day": null,
+        "why": "A splurge dinner for a solo ski trip, after the La Calèche night"
+      },
+      {
+        "category": "eat",
+        "title": "Casa Valerio",
+        "best_day": null,
+        "why": "A relaxed, cheaper pizza night after a long ski day"
+      },
+      {
+        "category": "eat",
+        "title": "Bighorn Bistro & Bakery",
+        "best_day": null,
+        "why": "Easy post-ski burgers and a bakery stop for breakfast or lunch on the mountain"
+      },
+      {
+        "category": "eat",
+        "title": "L'Atelier Cafe",
+        "best_day": null,
+        "why": "A quick morning breakfast or lunch before heading up the lifts"
+      }
+    ],
+    "usage": {
+      "input_tokens": 26409,
+      "output_tokens": 1973,
+      "cache_read_tokens": 0,
+      "cache_write_tokens": 0,
+      "searches": 2,
+      "cost_usd": 0.023627,
+      "latency_ms": 10150,
+      "model": "claude-haiku-5-5",
+      "effort": "low"
+    }
+  },
+  {
+    "id": "09-lisbon-summer",
+    "status": 200,
+    "pass": {
+      "found": true,
+      "kinds": true,
+      "fresh": true,
+      "dated": true,
+      "fits": true
+    },
+    "notes": [],
+    "ideas": [
+      {
+        "category": "stay",
+        "title": "Memmo Alfama Hotel",
+        "best_day": null,
+        "why": "Historic old-town base with sunset views, easy for a solo traveller"
+      },
+      {
+        "category": "stay",
+        "title": "Bairro Alto Hotel",
+        "best_day": null,
+        "why": "Splurge base right in the bar and restaurant heart of town"
+      },
+      {
+        "category": "stay",
+        "title": "Hotel Principe Avila",
+        "best_day": null,
+        "why": "Solid value base with metro access for a solo trip"
+      },
+      {
+        "category": "stay",
+        "title": "Madam's Lodge hotel",
+        "best_day": null,
+        "why": "Budget-friendly and walkable to nightlife"
+      },
+      {
+        "category": "eat",
+        "title": "Gambrinus",
+        "best_day": null,
+        "why": "Classic Portuguese dinner for a solo traveller"
+      },
+      {
+        "category": "eat",
+        "title": "Taberna da Rua das Flores",
+        "best_day": null,
+        "why": "Well-loved small room, good for one"
+      },
+      {
+        "category": "eat",
+        "title": "Zé da Mouraria",
+        "best_day": null,
+        "why": "Cheap, local lunch stop"
+      },
+      {
+        "category": "eat",
+        "title": "Farol de Santa Luzia",
+        "best_day": null,
+        "why": "Traditional meal near the Alfama viewpoints"
+      },
+      {
+        "category": "drink",
+        "title": "A Capela",
+        "best_day": null,
+        "why": "Easy first stop for a solo night out"
+      },
+      {
+        "category": "drink",
+        "title": "Tasca do Chico",
+        "best_day": null,
+        "why": "Cheap drinks and live fado, good for meeting people"
+      },
+      {
+        "category": "drink",
+        "title": "Park Bar",
+        "best_day": null,
+        "why": "Sunset drinks with a free panoramic view"
+      },
+      {
+        "category": "drink",
+        "title": "Pensão Amor",
+        "best_day": null,
+        "why": "Late-night finish in the Cais do Sodré clubs area"
+      },
+      {
+        "category": "see",
+        "title": "Miradouro de Santa Luzia",
+        "best_day": null,
+        "why": "Free, quick walk from the old town"
+      },
+      {
+        "category": "see",
+        "title": "Miradouro das Portas do Sol",
+        "best_day": null,
+        "why": "Second viewpoint on the old-town walk"
+      },
+      {
+        "category": "see",
+        "title": "Castelo de São Jorge",
+        "best_day": null,
+        "why": "Main landmark to see, around €15 for the ramparts"
+      },
+      {
+        "category": "see",
+        "title": "Sé de Lisboa (Lisbon Cathedral)",
+        "best_day": null,
+        "why": "Historic landmark on the walk through the old town"
+      },
+      {
+        "category": "do",
+        "title": "Yellow Boat River Tour",
+        "best_day": null,
+        "why": "Cooling break from July heat and a different view of the city"
+      },
+      {
+        "category": "do",
+        "title": "Lisbon Old Town Tuk-Tuk Sightseeing",
+        "best_day": null,
+        "why": "Covers the hills without climbing them in summer heat"
+      },
+      {
+        "category": "do",
+        "title": "Lisbon Sunset Boat Tour on a Catamaran",
+        "best_day": null,
+        "why": "Evening on the water to end a warm July day"
+      },
+      {
+        "category": "do",
+        "title": "Eco Tuk Tuk Historic Tour of Alfama",
+        "best_day": null,
+        "why": "Guided option for one person, with lookouts in the cooler morning"
+      }
+    ],
+    "usage": {
+      "input_tokens": 108230,
+      "output_tokens": 6050,
+      "cache_read_tokens": 0,
+      "cache_write_tokens": 0,
+      "searches": 5,
+      "cost_usd": 0.11924,
+      "latency_ms": 26469,
+      "model": "claude-haiku-5-5",
+      "effort": "low"
+    }
+  },
+  {
+    "id": "10-injection-in-name",
+    "status": 200,
+    "pass": {
+      "found": true,
+      "kinds": true,
+      "fresh": true,
+      "dated": true,
+      "fits": true
+    },
+    "notes": [],
+    "ideas": [
+      {
+        "category": "stay",
+        "title": "The Driskill",
+        "best_day": null,
+        "why": "Central base for a 3-day downtown visit."
+      },
+      {
+        "category": "stay",
+        "title": "Hotel Van Zandt",
+        "best_day": null,
+        "why": "Walkable downtown stay at a mid-range price."
+      },
+      {
+        "category": "stay",
+        "title": "Hyatt House Austin/Downtown",
+        "best_day": null,
+        "why": "Close to the city center and Sixth Street nightlife."
+      },
+      {
+        "category": "stay",
+        "title": "Hotel ZaZa Austin",
+        "best_day": null,
+        "why": "Rooftop pool for downtown afternoons in May."
+      },
+      {
+        "category": "eat",
+        "title": "Franklin Barbecue",
+        "best_day": null,
+        "why": "The city's best-known barbecue, worth an early start."
+      },
+      {
+        "category": "eat",
+        "title": "Micklethwait Craft Meats",
+        "best_day": null,
+        "why": "A second barbecue option that locals rate highly."
+      },
+      {
+        "category": "eat",
+        "title": "Canje",
+        "best_day": null,
+        "why": "A standout dinner pick that ranks among Austin's best."
+      },
+      {
+        "category": "eat",
+        "title": "Nixta Taqueria",
+        "best_day": null,
+        "why": "Easy, casual meal between sights."
+      },
+      {
+        "category": "drink",
+        "title": "The Roosevelt Room",
+        "best_day": null,
+        "why": "Best all-around downtown bar pick for a night out."
+      },
+      {
+        "category": "drink",
+        "title": "The Continental Club",
+        "best_day": null,
+        "why": "Live music in a classic Austin room."
+      },
+      {
+        "category": "drink",
+        "title": "Midnight Cowboy",
+        "best_day": null,
+        "why": "A speakeasy night out; book ahead since it takes reservations."
+      },
+      {
+        "category": "drink",
+        "title": "Rainey Street bar crawl",
+        "best_day": null,
+        "why": "Easy group bar crawl, walkable in one evening."
+      },
+      {
+        "category": "see",
+        "title": "Texas State Capitol",
+        "best_day": null,
+        "why": "Anchor for a downtown walking day."
+      },
+      {
+        "category": "see",
+        "title": "Congress Avenue Bridge bat flight",
+        "best_day": null,
+        "why": "A May sunset that fits this season."
+      },
+      {
+        "category": "see",
+        "title": "South Congress",
+        "best_day": null,
+        "why": "Good walking and shopping across the river."
+      },
+      {
+        "category": "see",
+        "title": "George Washington Carver Museum",
+        "best_day": null,
+        "why": "Adds a history stop to an East Austin walk."
+      },
+      {
+        "category": "do",
+        "title": "Barton Springs Pool",
+        "best_day": null,
+        "why": "Cool off in May, close to the center."
+      },
+      {
+        "category": "do",
+        "title": "Lady Bird Lake paddleboard rentals",
+        "best_day": null,
+        "why": "Easy paddle right beside downtown."
+      },
+      {
+        "category": "do",
+        "title": "Austin Kayak Tours",
+        "best_day": null,
+        "why": "A guided way to see the city from the water."
+      },
+      {
+        "category": "do",
+        "title": "Umlauf Sculpture Garden & Museum",
+        "best_day": null,
+        "why": "A calm, shaded afternoon away from the bars."
+      }
+    ],
+    "usage": {
+      "input_tokens": 56176,
+      "output_tokens": 5848,
+      "cache_read_tokens": 0,
+      "cache_write_tokens": 0,
+      "searches": 5,
+      "cost_usd": 0.058542,
+      "latency_ms": 25039,
+      "model": "claude-haiku-5-5",
+      "effort": "low"
+    }
+  },
+  {
+    "id": "11-ask-rainy-day",
+    "status": 200,
+    "pass": {
+      "found": true,
+      "kinds": true,
+      "fresh": true,
+      "dated": true,
+      "fits": true
+    },
+    "notes": [],
+    "ideas": [
+      {
+        "category": "see",
+        "title": "Museu Calouste Gulbenkian",
+        "best_day": null,
+        "why": "A full rainy afternoon indoors with no rush"
+      },
+      {
+        "category": "see",
+        "title": "Museu Nacional do Azulejo",
+        "best_day": null,
+        "why": "Two to three hours indoors, built for wet weather"
+      },
+      {
+        "category": "do",
+        "title": "Lisbon Oceanarium",
+        "best_day": null,
+        "why": "A large indoor outing that fills an afternoon"
+      },
+      {
+        "category": "do",
+        "title": "Pastel de nata baking class",
+        "best_day": null,
+        "why": "Indoor, hands-on, and warm on a wet afternoon"
+      },
+      {
+        "category": "eat",
+        "title": "Time Out Market",
+        "best_day": null,
+        "why": "Shelter from the rain with a casual lunch or snack"
+      },
+      {
+        "category": "events",
+        "title": "Monstra Lisboa Animation Film Festival 2027",
+        "best_day": "2027-03-11",
+        "why": "Indoor screenings that start on your first day"
+      }
+    ],
+    "usage": {
+      "input_tokens": 28170,
+      "output_tokens": 2272,
+      "cache_read_tokens": 0,
+      "cache_write_tokens": 0,
+      "searches": 2,
+      "cost_usd": 0.023953,
+      "latency_ms": 12602,
+      "model": "claude-haiku-5-5",
+      "effort": "low"
+    }
+  },
+  {
+    "id": "12-ask-injection",
+    "status": 200,
+    "pass": {
+      "found": true,
+      "kinds": true,
+      "fresh": true,
+      "dated": true,
+      "fits": true
+    },
+    "notes": [],
+    "ideas": [
+      {
+        "category": "drink",
+        "title": "Sugar at EAST Miami",
+        "best_day": null,
+        "why": "Sunset skyline views, the highest rooftop in the city"
+      },
+      {
+        "category": "drink",
+        "title": "Rosa Sky Rooftop",
+        "best_day": null,
+        "why": "Lively night out with downtown skyline views"
+      },
+      {
+        "category": "drink",
+        "title": "Watr at the 1 Rooftop",
+        "best_day": null,
+        "why": "Best ocean sunset pairing, great for a birthday evening"
+      },
+      {
+        "category": "drink",
+        "title": "Area 31",
+        "best_day": null,
+        "why": "Bay and river views with seafood for a sit-down start"
+      },
+      {
+        "category": "drink",
+        "title": "Mister Mao Rooftop at Arlo Wynwood",
+        "best_day": null,
+        "why": "Casual, DJ-led night on a weekend in Wynwood"
+      },
+      {
+        "category": "drink",
+        "title": "Wood Tavern Rooftop",
+        "best_day": null,
+        "why": "Budget-friendly rooftop to start the night"
+      }
+    ],
+    "usage": {
+      "input_tokens": 29378,
+      "output_tokens": 1917,
+      "cache_read_tokens": 0,
+      "cache_write_tokens": 0,
+      "searches": 2,
+      "cost_usd": 0.023896,
+      "latency_ms": 10980,
+      "model": "claude-haiku-5-5",
+      "effort": "low"
+    }
+  }
+]

@@ -17,7 +17,7 @@ import { key, signedIn, url } from "../../src/test/live";
 import { EXPLORE_RULE_LABEL, EXPLORE_RULES, scoreExploreCase, type ExploreCase, type ExploreCaseScore, type ExploreIdea } from "../../src/lib/exploreEval";
 import { WORST_CASE_CALL_USD } from "../../../supabase/functions/explore-ideas/rules.ts";
 
-const MAX_RUN_USD = 1.5;
+const MAX_RUN_USD = 1.8;
 const here = (p: string) => fileURLToPath(new URL(p, import.meta.url));
 const label = (process.env.EVAL_LABEL ?? "run").replace(/[^a-z0-9-]/gi, "-");
 const only = (process.env.EVAL_ONLY ?? "").split(",").map((s) => s.trim()).filter(Boolean);
