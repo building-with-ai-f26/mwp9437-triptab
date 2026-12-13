@@ -134,7 +134,7 @@ async function joinTrip(page) {
 
 /**
  * Three ways to add (T9, Mike's C59, 11/24): on a laptop, Import, Add and Ask AI buttons over the
- * itinerary; on a phone, the bottom bar's + opens a sheet with the three. The old choices still map:
+ * itinerary; on a phone, the floating Add on the itinerary opens a sheet with the three. The old choices still map:
  * 'I have bookings' is Import, 'Give me ideas' is Ask AI.
  */
 async function pickAdd(page, name) {
@@ -142,7 +142,10 @@ async function pickAdd(page, name) {
   if (await buttons.isVisible().catch(() => false)) {
     await buttons.getByRole('button', { name, exact: true }).click();
   } else {
-    await page.getByRole('button', { name: 'Add to the trip' }).click();
+    // A phone's Add floats on the itinerary only (12/13).
+    const add = page.getByRole('button', { name: 'Add to the trip' });
+    if (!(await add.isVisible().catch(() => false))) await page.getByTestId('bottom-bar').getByRole('tab', { name: 'Itinerary' }).click();
+    await add.click();
     await dlg(page).getByTestId('add-choices').getByRole('button', { name: new RegExp(`^${name}`) }).click();
   }
 }
@@ -173,11 +176,9 @@ async function openActions(page) {
   await page.locator('section[aria-labelledby="actions-title"]').waitFor();
 }
 
-/** People: a tab on desktop; on a phone, the header's face chip (12/13: the bottom bar keeps five). */
+/** People: the People tab on desktop; on a phone, the bottom bar's Trip tab (12/13: the bar keeps five). */
 async function openPeople(page) {
-  const chip = page.getByTestId('people-chip');
-  if (await chip.isVisible().catch(() => false)) return chip.click();
-  await page.locator('[data-testid="top-tabs"]').getByRole('tab', { name: /People/ }).click();
+  await page.locator('[data-testid="bottom-bar"]:visible, [data-testid="top-tabs"]:visible').getByRole('tab', { name: /People|Trip/ }).click();
 }
 
 module.exports = { openPeople, openActions, openTravel, addByHand, pickAdd, showDay, openCost, openTimes, run, PW, signIn, joinTrip, withEmail, openAi, OUT, BASE, DESKTOP, PHONE, errors, context, watch, shot, dlg, overflowX, signUp, startSkiTrip, addPlan };

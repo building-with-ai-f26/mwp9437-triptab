@@ -1,5 +1,5 @@
-// The phone's bottom bar (Mike's call, 11/23; five items since 12/13): Itinerary, Explore, +, Logistics,
-// Money as a fixed bar; People is the header's face chip, opening the Trip page.
+// The phone's bottom bar (Mike's call, 11/23; five items since 12/13): Itinerary, Logistics,
+// Explore (raised, center), Money, Trip (People with trip settings); Add floats on the itinerary.
 // along the bottom at 390 wide, replacing the top tabs; hidden at 1280, where the panels sit side
 // by side. Checks the bar stays put while the page scrolls, each button is a 44 px tap target, the
 // page's last row ends above it, each section keeps its own place, and a dialog opens above it.
@@ -15,6 +15,8 @@ async function phone(browser, r) {
   r.tabs = await tabs.allInnerTexts();
   r.tablists = await p.getByRole('tablist').count();
   r.items = await bar.locator('button').count();
+  r.center = await p.getByTestId('bar-center').innerText();
+  r.fab = await p.locator('[data-tour="add-phone"]').isVisible();
   r.minTap = await tabs.evaluateAll((els) => Math.min(...els.map((e) => Math.round(Math.min(e.getBoundingClientRect().height, e.getBoundingClientRect().width)))));
   const atBottom = async () => {
     const b = await bar.boundingBox();
@@ -39,11 +41,10 @@ async function phone(browser, r) {
   await h.shot(p, 'bottom-bar-money-phone');
   await h.openActions(p);
   await p.locator('section[aria-labelledby="actions-title"]').waitFor();
-  const chip = p.getByTestId('people-chip');
-  r.chip = (await chip.getAttribute('aria-label')) + ' / ' + (await chip.innerText());
-  await chip.click();
+  r.fabOffItinerary = !(await p.locator('[data-tour="add-phone"]').isVisible());
+  await bar.getByRole('tab', { name: /^Trip: people \(1\)/ }).click();
   await p.locator('section[aria-labelledby="people-title"]').waitFor();
-  r.selected = await chip.getAttribute('aria-pressed');
+  r.selected = await bar.getByRole('tab', { selected: true }).innerText();
   r.tripMore = await p.getByTestId('trip-more').isVisible();
   r.renameRow = await p.getByTestId('more-settings').isVisible();
   r.headerFits = await p.evaluate(() => { const h = document.querySelector('header'); return !h || h.scrollWidth <= h.clientWidth + 1; });
@@ -76,7 +77,7 @@ async function desktop(browser, r) {
   const p = h.watch(await (await h.context(browser, h.DESKTOP)).newPage(), 'desktop');
   await h.startSkiTrip(p, 'bar-desktop');
   r.barHidden = !(await p.getByTestId('bottom-bar').isVisible());
-  r.noChip = !(await p.getByTestId('people-chip').isVisible().catch(() => false));
+  r.noFab = !(await p.locator('[data-tour="add-phone"]').isVisible());
   r.sideBySide = (await p.getByRole('heading', { name: 'Your Itinerary' }).isVisible()) && (await p.locator('section[aria-labelledby="money-title"]').isVisible());
   r.overflow = await h.overflowX(p);
 }
@@ -89,9 +90,9 @@ async function desktop(browser, r) {
     await desktop(browser, result.desktop);
     const a = result.phone;
     const b = result.desktop;
-    const ok = a.tabs.join('|') === 'Itinerary|Explore|Logistics|Money' && a.items === 5 && /^People \(1\)/.test(a.chip) && a.tripMore && a.renameRow && a.headerFits && a.tablists === 1 && a.minTap >= 44 && a.pinned && a.pinnedAfterScroll &&
-      a.lastRowClear && a.moneyFromTop === 0 && a.itineraryHidden && a.selected === 'true' && a.keptPlace && a.backToTop && a.dialogOnTop && a.barUnderDialog &&
-      a.overflow <= 0 && b.barHidden && b.noChip && b.sideBySide && b.overflow <= 0;
+    const ok = a.tabs.join('|') === 'Itinerary|Logistics|Explore|Money|Trip' && a.items === 5 && a.center === 'Explore' && a.fab && a.fabOffItinerary && a.tripMore && a.renameRow && a.headerFits && a.tablists === 1 && a.minTap >= 44 && a.pinned && a.pinnedAfterScroll &&
+      a.lastRowClear && a.moneyFromTop === 0 && a.itineraryHidden && a.selected === 'Trip' && a.keptPlace && a.backToTop && a.dialogOnTop && a.barUnderDialog &&
+      a.overflow <= 0 && b.barHidden && b.noFab && b.sideBySide && b.overflow <= 0;
     if (!ok) result.failure = 'a check failed';
   } catch (e) {
     result.failure = String(e);

@@ -93,7 +93,7 @@ async function run(browser, result) {
     const ok =
       d.tabs === 'Overview|Itinerary|Explore|Logistics|Money|People 1' && d.findingShown && d.cards >= 6 && d.groups.length >= 4 &&
       d.stops === 3 && d.filtered === 1 && d.added && d.removed && d.onItinerary && d.actionsUnderLogistics && d.logisticsRows === 4 && d.overflow <= 0 &&
-      ph.bar === 'Itinerary|Explore|Add|Logistics|Money|People' && ph.noNewCall && ph.cards === d.cards - 1 && ph.overflow <= 0;
+      ph.bar === 'Itinerary|Logistics|Explore|Money|Trip' && ph.noNewCall && ph.cards === d.cards - 1 && ph.overflow <= 0;
     if (!ok) result.failure = 'a check failed';
   } catch (e) {
     result.failure = e.message;
