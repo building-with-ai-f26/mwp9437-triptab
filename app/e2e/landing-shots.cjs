@@ -18,7 +18,7 @@ const money = (page) => page.locator('section[aria-labelledby="money-title"]');
     await ctx.addInitScript(() => { try { sessionStorage.setItem('triptab.confirm_banner_hidden', '1'); } catch {} });
     const p = h.watch(await ctx.newPage(), 'owner');
     await h.startSkiTrip(p, 'landing');
-    await p.getByRole('tab', { name: /People/ }).click();
+    await h.openPeople(p);
     await people(p).getByRole('button', { name: 'Add', exact: true }).click();
     for (const [i, name] of ['Julia', 'Vic', 'Sam'].entries()) {
       await h.dlg(p).getByLabel('Name').fill(name);

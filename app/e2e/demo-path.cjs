@@ -70,7 +70,7 @@ Total paid: EUR 312.00`;
     });
     let link = null;
     await step('invite', async () => {
-      if (label === 'phone') await p.getByRole('tab', { name: /People/ }).click();
+      if (label === 'phone') await h.openPeople(p);
       link = (await p.locator('section[aria-labelledby="link-title"] code').first().textContent()).trim();
       await shot('07-people');
       const friend = h.watch(await (await h.context(browser, opts)).newPage(), `${label}-friend`);

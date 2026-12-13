@@ -9,7 +9,7 @@ async function run(browser, label, opts, result) {
   const r = (result[label] = {});
   const p = h.watch(await (await h.context(browser, opts)).newPage(), label);
   await h.startSkiTrip(p, `ozelle-${label}`);
-  if (label === 'phone') await p.getByRole('tab', { name: /People/ }).click();
+  if (label === 'phone') await h.openPeople(p);
 
   const people = p.locator('section[aria-labelledby="people-title"]');
   await people.getByRole('button', { name: 'Add', exact: true }).click();

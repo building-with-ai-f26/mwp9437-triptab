@@ -108,7 +108,7 @@ async function run(browser, label, opts, result) {
   r.fondueDays = await daysWith(p, 'Fondue night', allDays());
 
   // 3. Split an old seven-day plan. Julia (added by name) is out of it.
-  if (label === 'phone') await p.getByRole('tab', { name: /People/ }).click();
+  if (label === 'phone') await h.openPeople(p);
   await p.locator('section[aria-labelledby="people-title"]').getByRole('button', { name: 'Add', exact: true }).click();
   await h.dlg(p).getByLabel('Name').fill('Julia');
   await h.dlg(p).getByRole('button', { name: 'Add to trip' }).click();

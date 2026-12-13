@@ -31,6 +31,7 @@ import { YourPlans } from "../components/trip/YourPlans";
 import { InviteCard, InviteDialog } from "../components/trip/Invite";
 import { EveryonesTravel, ExpenseDialog, MoneyCard, TravelCard, type ExpenseTarget } from "../components/trip/Money";
 import { TrashDialog } from "../components/trip/Trash";
+import { TripMore } from "../components/trip/TripMore";
 import { MoneyList } from "../components/trip/MoneyList";
 import { moneyLines } from "../lib/moneyLines";
 import { useWide } from "../lib/useWide";
@@ -999,8 +1000,8 @@ export default function TripPage({ sample }: { sample?: TripBundle } = {}) {
             title: "Add plans",
             body: wide
               ? "Three ways to add a plan: Import turns a booking (an email, a PDF, a screenshot) into plans, Add is by hand, and Ask AI finds ideas. Or tap Add or Ideas on any open part of a day. Import also has this trip's own email address: forward a booking there."
-              : "The + at the bottom adds a plan three ways: Import a booking (an email, a PDF, a screenshot), Add one by hand, or Ask AI for ideas. Or tap Add or Ideas on any open part of a day.",
-            // T9: the three buttons on a laptop, the bottom bar's + on a phone.
+              : "Add, at the bottom of the itinerary, adds a plan three ways: Import a booking (an email, a PDF, a screenshot), Add one by hand, or Ask AI for ideas. Or tap Add or Ideas on any open part of a day.",
+            // T9: the three buttons on a laptop, the floating Add on a phone.
             target: () => document.querySelector(wide ? '[data-tour="add"]' : '[data-tour="add-phone"]'),
           },
         ]
@@ -1086,6 +1087,19 @@ export default function TripPage({ sample }: { sample?: TripBundle } = {}) {
     ] as const
   );
 
+  const downloadMine = () => {
+    const mine = shownItems.filter((i) => (meId ? isGoing(i, meId, itemPeople) : true));
+    downloadIcs(`${trip.name}.ics`, icsForItems(trip, mine));
+    track("calendar downloaded", { scope: "trip", plans: mine.length });
+  };
+
+  // A phone's bottom bar keeps five (Mike's ask, 12/13): Explore in the middle, raised, two on each
+  // side, and People becomes Trip (People with the trip's settings). Add floats on the itinerary.
+  const BAR_CENTER: Tab = "explore";
+  const barLabel = (key: Tab, label: string) => (key === "people" ? "Trip" : label);
+  const barRest = sections.filter(([key]) => key !== BAR_CENTER);
+  const barCenter = sections.find(([key]) => key === BAR_CENTER);
+
   const peopleCard = (
     <PeopleCard
       trip={trip}
@@ -1162,13 +1176,10 @@ export default function TripPage({ sample }: { sample?: TripBundle } = {}) {
           <Button
             variant="glass"
             size="sm"
+            className="!hidden lg:!inline-flex"
             aria-label="Add your plans to your calendar"
             title="Add your plans to your calendar"
-            onClick={() => {
-              const mine = shownItems.filter((i) => (meId ? isGoing(i, meId, itemPeople) : true));
-              downloadIcs(`${trip.name}.ics`, icsForItems(trip, mine));
-              track("calendar downloaded", { scope: "trip", plans: mine.length });
-            }}
+            onClick={downloadMine}
           >
             <CalendarPlus /> <span className="hidden md:inline">Calendar</span>
           </Button>
@@ -1190,6 +1201,7 @@ export default function TripPage({ sample }: { sample?: TripBundle } = {}) {
           <Button
             variant="glass"
             size="sm"
+            className="!hidden lg:!inline-flex"
             aria-label="PDF itinerary"
             title="PDF itinerary"
             onClick={() => navigate(`/trips/${trip.id}/print`)}
@@ -1248,8 +1260,9 @@ export default function TripPage({ sample }: { sample?: TripBundle } = {}) {
           </div>
         </nav>
 
-        {/* On a phone the bottom bar covers the last 4.5rem (plus the home indicator), so the page ends above it. */}
-        <div className={`mx-auto max-w-6xl px-4 pb-[calc(4.5rem+env(safe-area-inset-bottom))] sm:px-6 lg:pb-0 ${overview ? "grid grid-cols-[minmax(0,1fr)_380px] gap-8" : ""}`}>
+        {/* On a phone the bottom bar covers the last 4.5rem (plus the home indicator), so the page ends above it;
+            on the itinerary the floating Add needs 4rem more. */}
+        <div className={`mx-auto max-w-6xl px-4 ${editable && tab === "itinerary" ? "pb-[calc(8.5rem+env(safe-area-inset-bottom))]" : "pb-[calc(4.5rem+env(safe-area-inset-bottom))]"} sm:px-6 lg:pb-0 ${overview ? "grid grid-cols-[minmax(0,1fr)_380px] gap-8" : ""}`}>
           <main className={overview || tab === "itinerary" ? "" : "hidden"}>
             <>
             {/* With Logistics (12/7), the travel summary moves there from the top of the itinerary. */}
@@ -1778,6 +1791,22 @@ export default function TripPage({ sample }: { sample?: TripBundle } = {}) {
             {wide && tab === "money" && <div>{moneyList("money-lines-title")}</div>}
             <div className={`space-y-4 ${overview || tab === "people" ? "" : "hidden"}`}>
             {peopleCard}
+            {/* Phone: People is the Trip page (12/13), with what the header can't fit. */}
+            {!wide && (
+              <TripMore
+                onSettings={editable ? () => {
+                  setSettingsOpen(true);
+                  track("trip settings opened", { from: "trip page" });
+                } : undefined}
+                onCalendar={downloadMine}
+                onPdf={sample ? undefined : () => navigate(`/trips/${trip.id}/print`)}
+                onTrash={sample ? undefined : () => {
+                  setTrashOpen(true);
+                  track("trash opened", { from: "trip page", count: trash.length });
+                }}
+                trashCount={trash.length}
+              />
+            )}
             {!editable && (
               <section className="glass-card-solid rounded-2xl p-4 text-sm text-muted-foreground">
                 You're a viewer on this trip: you see every plan and who's going, you can opt in or out, and you can log your own cost on plans where everyone pays their own. Ask an owner
@@ -1832,72 +1861,66 @@ export default function TripPage({ sample }: { sample?: TripBundle } = {}) {
         className="fixed inset-x-0 bottom-0 z-40 border-t border-foreground/10 bg-[#f4f0ea] pb-[env(safe-area-inset-bottom)] shadow-[0_-4px_16px_rgba(24,18,12,0.08)] lg:hidden"
       >
         <div className="mx-auto flex max-w-md" role="tablist">
-          {sections.slice(0, 2).map(([key, label, Icon]) => (
-            <button
-              key={key}
-              role="tab"
-              aria-selected={tab === key}
-              aria-label={key === "people" ? `People (${travelers.length})` : undefined}
-              onClick={() => pickTab(key)}
-              className="flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 pb-1 pt-1.5 text-foreground"
-            >
-              <span className={`relative grid h-7 w-14 place-items-center rounded-full transition-colors ${tab === key ? "bg-primary text-primary-foreground shadow-md" : ""}`}>
-                <Icon className="size-5" />
-                {/* The head count, drawn from an attribute so the tab's text stays just "People". */}
-                {key === "people" && (
-                  <span
-                    aria-hidden
-                    data-count={travelers.length}
-                    className={`absolute -top-1 right-1 min-w-4 rounded-full px-1 text-center text-[10px] font-bold leading-4 after:content-[attr(data-count)] ${tab === key ? "bg-white text-foreground" : "bg-foreground text-white"}`}
-                  />
-                )}
-              </span>
-              <span className={`font-display text-[11px] ${tab === key ? "font-bold" : "font-semibold"}`}>{label}</span>
-            </button>
-          ))}
-          {/* T9: the + adds a plan three ways (Import, Add, Ask AI), for Owners. */}
-          {editable && (
-            <button
-              type="button"
-              data-tour="add-phone"
-              aria-label="Add to the trip"
-              onClick={() => {
-                setChoosingAi(true);
-                track("add opened", { from: "bottom bar" });
-              }}
-              className="flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 pb-1 pt-1.5 text-foreground"
-            >
-              <span className="grid h-7 w-14 place-items-center rounded-full bg-primary text-primary-foreground shadow-md">
-                <Plus className="size-5" />
-              </span>
-              <span className="font-display text-[11px] font-semibold">Add</span>
-            </button>
+          {[...barRest.slice(0, 2), ...(barCenter ? [barCenter] : []), ...barRest.slice(2)].map(([key, label, Icon]) =>
+            key === BAR_CENTER ? (
+              <button
+                key={key}
+                role="tab"
+                aria-selected={tab === key}
+                data-testid="bar-center"
+                onClick={() => pickTab(key)}
+                className="flex min-h-14 flex-1 flex-col items-center justify-end gap-0.5 pb-1 text-foreground"
+              >
+                <span
+                  className={`-mt-6 grid size-14 place-items-center rounded-full border-4 border-[#f4f0ea] text-primary-foreground shadow-[0_6px_16px_rgba(140,112,84,0.45)] transition-colors ${
+                    tab === key ? "bg-foreground" : "bg-primary"
+                  }`}
+                >
+                  <Icon className="size-6" />
+                </span>
+                <span className={`font-display text-[11px] ${tab === key ? "font-bold" : "font-semibold"}`}>{label}</span>
+              </button>
+            ) : (
+              <button
+                key={key}
+                role="tab"
+                aria-selected={tab === key}
+                aria-label={key === "people" ? `Trip: people (${travelers.length}) and settings` : undefined}
+                onClick={() => pickTab(key)}
+                className="flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 pb-1 pt-1.5 text-foreground"
+              >
+                <span className={`relative grid h-7 w-14 place-items-center rounded-full transition-colors ${tab === key ? "bg-primary text-primary-foreground shadow-md" : ""}`}>
+                  <Icon className="size-5" />
+                  {/* The head count, drawn from an attribute so the tab's text stays just "Trip". */}
+                  {key === "people" && (
+                    <span
+                      aria-hidden
+                      data-count={travelers.length}
+                      className={`absolute -top-1 right-1 min-w-4 rounded-full px-1 text-center text-[10px] font-bold leading-4 after:content-[attr(data-count)] ${tab === key ? "bg-white text-foreground" : "bg-foreground text-white"}`}
+                    />
+                  )}
+                </span>
+                <span className={`font-display text-[11px] ${tab === key ? "font-bold" : "font-semibold"}`}>{barLabel(key, label)}</span>
+              </button>
+            ),
           )}
-          {sections.slice(2).map(([key, label, Icon]) => (
-            <button
-              key={key}
-              role="tab"
-              aria-selected={tab === key}
-              aria-label={key === "people" ? `People (${travelers.length})` : undefined}
-              onClick={() => pickTab(key)}
-              className="flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 pb-1 pt-1.5 text-foreground"
-            >
-              <span className={`relative grid h-7 w-14 place-items-center rounded-full transition-colors ${tab === key ? "bg-primary text-primary-foreground shadow-md" : ""}`}>
-                <Icon className="size-5" />
-                {/* The head count, drawn from an attribute so the tab's text stays just "People". */}
-                {key === "people" && (
-                  <span
-                    aria-hidden
-                    data-count={travelers.length}
-                    className={`absolute -top-1 right-1 min-w-4 rounded-full px-1 text-center text-[10px] font-bold leading-4 after:content-[attr(data-count)] ${tab === key ? "bg-white text-foreground" : "bg-foreground text-white"}`}
-                  />
-                )}
-              </span>
-              <span className={`font-display text-[11px] ${tab === key ? "font-bold" : "font-semibold"}`}>{label}</span>
-            </button>
-          ))}
         </div>
       </nav>
+      {/* T9: Add (Import, Add, Ask AI) floats above the bar on a phone's itinerary, for Owners (12/13). */}
+      {!wide && editable && tab === "itinerary" && (
+        <button
+          type="button"
+          data-tour="add-phone"
+          aria-label="Add to the trip"
+          onClick={() => {
+            setChoosingAi(true);
+            track("add opened", { from: "floating add" });
+          }}
+          className="fixed bottom-[calc(5rem+env(safe-area-inset-bottom))] right-4 z-40 inline-flex h-13 items-center gap-1.5 rounded-full bg-primary pl-4 pr-5 font-display text-base font-bold text-primary-foreground shadow-[0_8px_20px_rgba(140,112,84,0.45)] lg:hidden"
+        >
+          <Plus className="size-5" aria-hidden /> Add
+        </button>
+      )}
 
       {touring && (
         <Tour

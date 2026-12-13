@@ -4,7 +4,8 @@
 // claims a name through the group link on a phone; a third person adds themselves.
 const { chromium, devices } = require('playwright');
 const path = require('path');
-const { joinTrip, withEmail } = require('./helpers.cjs');
+const h = require('./helpers.cjs');
+const { joinTrip, withEmail } = h;
 const OUT = (process.env.E2E_SHOTS || path.join(__dirname, '..', '..', 'docs', 'screenshots'));
 const BASE = 'http://localhost:5173';
 const run = Math.random().toString(36).slice(2, 7);
@@ -145,7 +146,7 @@ async function addPlan(page, day, slot, f) {
   await op.waitForTimeout(400);
   await shot(op, 'plan-dialog-phone');
   await op.locator('dialog[open]').getByRole('button', { name: 'Done' }).click();
-  await op.getByRole('tab', { name: /People/ }).click();
+  await h.openPeople(op);
   await op.waitForTimeout(500);
   await shot(op, 'people-phone');
 
@@ -169,7 +170,7 @@ async function addPlan(page, day, slot, f) {
   await v.locator('#day-2027-02-06').scrollIntoViewIfNeeded();
   await v.waitForTimeout(500);
   await shot(v, 'viewer-trip-phone');
-  await v.getByRole('tab', { name: /People/ }).click();
+  await h.openPeople(v);
   result.vicSeesGroupLink = await v.getByText('Group link').count();
   await shot(v, 'viewer-people-phone');
 

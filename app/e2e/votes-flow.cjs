@@ -13,7 +13,7 @@ async function run(browser, label, opts, result) {
   const phone = label === 'phone';
   const o = h.watch(await (await h.context(browser, opts)).newPage(), `owner-${label}`);
   await h.startSkiTrip(o, `votes-owner-${label}`);
-  if (phone) await o.getByRole('tab', { name: /People/ }).click();
+  if (phone) await h.openPeople(o);
   await people(o).getByRole('button', { name: 'Add', exact: true }).click();
   await h.dlg(o).getByLabel('Name').fill('Julia');
   await h.dlg(o).getByRole('button', { name: 'Add to trip' }).click();

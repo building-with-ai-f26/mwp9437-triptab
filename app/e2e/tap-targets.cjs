@@ -54,7 +54,7 @@ const scan = (page, where) => page.evaluate((where) => {
     await h.dlg(p).getByRole('button', { name: 'Done' }).click();
     await h.openActions(p);
     small.push(...await scan(p, 'to do'));
-    await p.getByRole('tab', { name: /People/ }).click();
+    await h.openPeople(p);
     await p.locator('section[aria-labelledby="people-title"]').getByRole('button', { name: 'Add', exact: true }).click();
     await h.dlg(p).getByLabel('Name').fill('Julia');
     await h.dlg(p).getByLabel('Email (optional)').fill('julia@example.com').catch(() => {});

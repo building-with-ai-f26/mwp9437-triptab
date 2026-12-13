@@ -72,7 +72,7 @@ const row = (page, name) =>
     const p = h.watch(await pCtx.newPage(), 'owner-phone');
     await p.goto(tripUrl);
     await p.getByRole('heading', { name: 'Your Itinerary' }).waitFor();
-    await p.getByRole('tab', { name: /People/ }).click();
+    await h.openPeople(p);
     await row(p, 'Kim').waitFor();
     result.phoneOverflow = await h.overflowX(p);
     await h.shot(p, 'people-email-phone');

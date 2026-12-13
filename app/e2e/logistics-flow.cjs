@@ -70,7 +70,7 @@ async function run(browser, label, opts, result) {
         }),
   );
   await h.startSkiTrip(o, `logi-owner-${label}`);
-  if (phone) await o.getByRole('tab', { name: /People/ }).click();
+  if (phone) await h.openPeople(o);
   await people(o).getByRole('button', { name: 'Add', exact: true }).click();
   await h.dlg(o).getByLabel('Name').fill('Julia');
   // Julia is a Viewer: she answers, adds, votes and comments, but doesn't book or move the trip.
