@@ -94,6 +94,8 @@ import {
   type PaymentDraft,
   loadTrip,
   removeTraveler,
+  editPerson,
+  replacePlaceholder,
   resetLink,
   saveExpense,
   expenseIdForItem,
@@ -1098,6 +1100,15 @@ export default function TripPage({ sample }: { sample?: TripBundle } = {}) {
       }}
       onRemove={async (t) => {
         await removeTraveler(t.id);
+        await reload();
+      }}
+      onEditPerson={async (t, p) => {
+        await editPerson(t.id, p);
+        await reload();
+      }}
+      onReplace={async (t, w) => {
+        await replacePlaceholder(t.id, w.id);
+        track("placeholder replaced");
         await reload();
       }}
       tastes={tastes}

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { personTone } from "../../lib/initials";
 import { Link } from "react-router";
-import { Check, Copy, Link2, Mail, MessageSquare, RefreshCw, Settings2, Trash2, UserPlus, Wallet } from "lucide-react";
+import { Check, Copy, Link2, Mail, MessageSquare, Pencil, RefreshCw, Settings2, Trash2, UserCheck, UserPlus, Wallet } from "lucide-react";
 import { PayLine } from "./PayInfo";
 import { Button, DarkField, Dialog, Segmented } from "../ui";
 import { inviteUrl, sendInviteEmail, type PersonDraft, type TripTaste } from "../../lib/api";
@@ -39,6 +39,8 @@ export function PeopleCard({
   onAdd,
   onRole,
   onRemove,
+  onEditPerson,
+  onReplace,
   payReady = false,
   zelleReady = false,
   onEditMyPay,
@@ -54,6 +56,10 @@ export function PeopleCard({
   onAdd: () => void;
   onRole: (t: Traveler, role: Role) => Promise<void>;
   onRemove: (t: Traveler) => Promise<void>;
+  /** Owners: fix a not-yet-joined person's name, email or phone (12/13). */
+  onEditPerson?: (t: Traveler, p: { name: string; email: string; phone: string }) => Promise<void>;
+  /** Owners: hand a placeholder's spot (costs, plans, payments) to someone who joined (12/13). */
+  onReplace?: (placeholder: Traveler, withPerson: Traveler) => Promise<void>;
   /** The database has Venmo names (and maybe Zelle): show how each person is paid. */
   payReady?: boolean;
   /** The database has Zelle too: an Owner's button offers both (C20). */
@@ -92,6 +98,8 @@ export function PeopleCard({
     }
   };
   const joined = travelers.filter((t) => t.user_id).length;
+  const [editing, setEditing] = useState<Traveler | null>(null);
+  const [replacing, setReplacing] = useState<Traveler | null>(null);
 
   const run = async (fn: () => Promise<void>) => {
     setError(null);
@@ -251,6 +259,23 @@ export function PeopleCard({
                       <Wallet className="size-3" /> {payForLabel(t, zelleReady)}
                     </button>
                   )}
+                  {onEditPerson && (
+                    <button
+                      className="inline-flex h-8 items-center gap-1 rounded-full border border-white/50 bg-white/30 px-2.5 text-xs hover:bg-white/50"
+                      onClick={() => setEditing(t)}
+                    >
+                      <Pencil className="size-3" /> Edit
+                    </button>
+                  )}
+                  {/* A placeholder ("8th man") whose real person joined on their own: hand over the spot (12/13). */}
+                  {onReplace && travelers.some((o) => o.user_id) && (
+                    <button
+                      className="inline-flex h-8 items-center gap-1 rounded-full border border-white/50 bg-white/30 px-2.5 text-xs hover:bg-white/50"
+                      onClick={() => setReplacing(t)}
+                    >
+                      <UserCheck className="size-3" /> This is...
+                    </button>
+                  )}
                   <button
                     className="inline-flex h-8 items-center gap-1 rounded-full px-2.5 text-xs text-destructive hover:bg-destructive/10"
                     onClick={() => {
@@ -275,7 +300,166 @@ export function PeopleCard({
           {error}
         </p>
       )}
+      <Dialog open={Boolean(editing)} onClose={() => setEditing(null)} title={editing ? `Edit ${editing.name}` : "Edit"}>
+        {editing && onEditPerson && (
+          <EditPersonForm
+            key={editing.id}
+            person={editing}
+            onClose={() => setEditing(null)}
+            onSave={async (p) => {
+              await onEditPerson(editing, p);
+              setEditing(null);
+            }}
+          />
+        )}
+      </Dialog>
+      <Dialog open={Boolean(replacing)} onClose={() => setReplacing(null)} title={replacing ? `Who is ${replacing.name}?` : "Who is it?"}>
+        {replacing && onReplace && (
+          <ReplaceForm
+            key={replacing.id}
+            placeholder={replacing}
+            people={travelers.filter((o) => o.user_id && o.id !== replacing.id)}
+            onClose={() => setReplacing(null)}
+            onReplace={async (w) => {
+              await onReplace(replacing, w);
+              setReplacing(null);
+            }}
+          />
+        )}
+      </Dialog>
     </section>
+  );
+}
+
+/** Fix the name, email or phone of someone who hasn't joined: turn "8th man" into a real name. */
+function EditPersonForm({
+  person,
+  onClose,
+  onSave,
+}: {
+  person: Traveler;
+  onClose: () => void;
+  onSave: (p: { name: string; email: string; phone: string }) => Promise<void>;
+}) {
+  const [p, setP] = useState({ name: person.name, email: person.email ?? "", phone: person.phone ?? "" });
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  return (
+    <form
+      onSubmit={async (e) => {
+        e.preventDefault();
+        setBusy(true);
+        setError(null);
+        try {
+          await onSave(p);
+        } catch (err) {
+          setError((err as Error).message);
+        }
+        setBusy(false);
+      }}
+    >
+      <p className="mb-4 text-sm text-white/70">
+        They keep their place on plans and costs. Send them their invite and they join as this person.
+      </p>
+      <DarkField label="Name">
+        <input className="field-dark" value={p.name} onChange={(e) => setP({ ...p, name: e.target.value })} autoFocus />
+      </DarkField>
+      <div className="grid gap-x-2 sm:grid-cols-2">
+        <DarkField label="Email (optional)">
+          <input className="field-dark" type="email" inputMode="email" value={p.email} onChange={(e) => setP({ ...p, email: e.target.value })} />
+        </DarkField>
+        <DarkField label="Phone (optional)">
+          <input className="field-dark" type="tel" inputMode="tel" value={p.phone} onChange={(e) => setP({ ...p, phone: e.target.value })} />
+        </DarkField>
+      </div>
+      {error && (
+        <p role="alert" className="mb-3 rounded-xl bg-red-500/15 px-3 py-2 text-sm text-red-200">
+          {error}
+        </p>
+      )}
+      <div className="flex justify-end gap-2 pt-1">
+        <Button type="button" variant="light" onClick={onClose}>
+          Cancel
+        </Button>
+        <Button type="submit" disabled={busy}>
+          <Check /> {busy ? "Saving..." : "Save"}
+        </Button>
+      </div>
+    </form>
+  );
+}
+
+/** Pick the person who joined and is really this placeholder; their spot moves over in one step. */
+function ReplaceForm({
+  placeholder,
+  people,
+  onClose,
+  onReplace,
+}: {
+  placeholder: Traveler;
+  people: Traveler[];
+  onClose: () => void;
+  onReplace: (withPerson: Traveler) => Promise<void>;
+}) {
+  const [pick, setPick] = useState<string>("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const chosen = people.find((o) => o.id === pick) ?? null;
+  return (
+    <div>
+      <p className="mb-3 text-sm text-white/80">
+        Pick who joined in {placeholder.name}'s place. Everything {placeholder.name} had moves to them: their share of
+        costs, payments, plans, votes and packing. Then {placeholder.name} comes off the trip.
+      </p>
+      <ul className="mb-3 grid gap-1.5" role="radiogroup" aria-label={`Who is ${placeholder.name}?`}>
+        {people.map((o) => (
+          <li key={o.id}>
+            <button
+              type="button"
+              role="radio"
+              aria-checked={pick === o.id}
+              onClick={() => setPick(o.id)}
+              className={`flex min-h-11 w-full items-center gap-2 rounded-xl border px-3 text-left text-sm ${
+                pick === o.id ? "border-white bg-white/25 font-semibold" : "border-white/30 bg-white/5 hover:bg-white/10"
+              }`}
+            >
+              {pick === o.id ? <Check className="size-4" /> : <span className="size-4" />}
+              {o.name}
+            </button>
+          </li>
+        ))}
+      </ul>
+      <p className="mb-3 text-xs text-white/60">
+        Not here yet? Close this and tap Edit to put their name on the spot, then send them its invite.
+      </p>
+      {error && (
+        <p role="alert" className="mb-3 rounded-xl bg-red-500/15 px-3 py-2 text-sm text-red-200">
+          {error}
+        </p>
+      )}
+      <div className="flex justify-end gap-2 pt-1">
+        <Button type="button" variant="light" onClick={onClose}>
+          Cancel
+        </Button>
+        <Button
+          type="button"
+          disabled={!chosen || busy}
+          onClick={async () => {
+            if (!chosen) return;
+            setBusy(true);
+            setError(null);
+            try {
+              await onReplace(chosen);
+            } catch (err) {
+              setError((err as Error).message);
+            }
+            setBusy(false);
+          }}
+        >
+          <UserCheck /> {busy ? "Moving..." : chosen ? `Give it to ${chosen.name.split(/\s+/)[0]}` : "Pick someone"}
+        </Button>
+      </div>
+    </div>
   );
 }
 
@@ -478,7 +662,8 @@ function AddPersonForm({
     >
       <p className="mb-4 text-sm text-white/70">
         They're on the trip right away, so you can put them on plans and costs before they ever open TripTab. Add their
-        email and TripTab sends their invite, or send it later from the People list.
+        email and TripTab sends their invite, or send it later from the People list. Don't know who yet? Add a
+        placeholder like "8th person" and swap in the real person later.
       </p>
       {added.length > 0 && (
         <p className="mb-3 rounded-xl bg-green-500/15 px-3 py-2 text-sm text-green-200" data-testid="added-note">
