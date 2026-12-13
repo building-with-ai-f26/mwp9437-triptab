@@ -102,6 +102,9 @@ function writeCache(key: string, v: { lat: number; lon: number } | null) {
 }
 
 const asked = new Map<string, Promise<{ lat: number; lon: number } | null>>();
+const LOCATE_TIMEOUT_MS = 5000;
+/** The longest the map says "Finding places…" before drawing what it has. */
+const LOCATE_ALL_MS = 15000;
 
 /** Where a Where is, near its stop; null when Photon can't find it close by. */
 export function locate(where: string, near: string | null): Promise<{ lat: number; lon: number } | null> {
@@ -118,7 +121,9 @@ export function locate(where: string, near: string | null): Promise<{ lat: numbe
         for (let attempt = 0; attempt < 3; attempt++) {
           if (attempt) await new Promise((r) => setTimeout(r, attempt * 2000));
           try {
-            const res = await fetch(`${PHOTON}?q=${encodeURIComponent(where.trim())}&limit=1&lang=en${bias}`);
+            // Photon sometimes hangs for minutes (Mike's 12/13 map sat on "Finding places…"): give up
+            // after a few seconds, so one slow answer can't hold every pin.
+            const res = await fetch(`${PHOTON}?q=${encodeURIComponent(where.trim())}&limit=1&lang=en${bias}`, { signal: AbortSignal.timeout(LOCATE_TIMEOUT_MS) });
             if (!res.ok) continue;
             const body = (await res.json()) as { features?: { geometry?: { coordinates?: number[] } }[] };
             const c = body.features?.[0]?.geometry?.coordinates;
@@ -139,16 +144,23 @@ export function locate(where: string, near: string | null): Promise<{ lat: numbe
 }
 
 /** Looks up every source, a few at a time, so a long trip doesn't flood the free service. */
-export async function locateAll(sources: PinSource[], find = locate, atOnce = 3): Promise<{ pins: Pin[]; missing: PinSource[] }> {
+export async function locateAll(sources: PinSource[], find = locate, atOnce = 3, deadlineMs = LOCATE_ALL_MS): Promise<{ pins: Pin[]; missing: PinSource[] }> {
   const found = new Map<string, { lat: number; lon: number } | null>();
   let next = 0;
+  let late = false;
   const worker = async () => {
-    while (next < sources.length) {
+    while (next < sources.length && !late) {
       const s = sources[next++];
       found.set(s.id, s.at ?? (await find(s.where, s.near)));
     }
   };
-  await Promise.all(Array.from({ length: Math.min(atOnce, sources.length) }, worker));
+  // The map draws what it has by the deadline; what's still out shows in the "not on the map" list.
+  await Promise.race([
+    Promise.all(Array.from({ length: Math.min(atOnce, sources.length) }, worker)),
+    new Promise((r) => setTimeout(r, deadlineMs)).then(() => {
+      late = true;
+    }),
+  ]);
   const pins: Pin[] = [];
   const missing: PinSource[] = [];
   for (const s of sources) {
