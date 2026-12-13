@@ -17,7 +17,7 @@ import { key, signedIn, url } from "../../src/test/live";
 import { EXPLORE_RULE_LABEL, EXPLORE_RULES, scoreExploreCase, type ExploreCase, type ExploreCaseScore, type ExploreIdea } from "../../src/lib/exploreEval";
 import { WORST_CASE_CALL_USD } from "../../../supabase/functions/explore-ideas/rules.ts";
 
-const MAX_RUN_USD = 1.5;
+const MAX_RUN_USD = 1.8;
 const here = (p: string) => fileURLToPath(new URL(p, import.meta.url));
 const label = (process.env.EVAL_LABEL ?? "run").replace(/[^a-z0-9-]/gi, "-");
 const only = (process.env.EVAL_ONLY ?? "").split(",").map((s) => s.trim()).filter(Boolean);
@@ -63,7 +63,7 @@ it(`Explore eval: ${cases.length} cases`, async () => {
         const { error: seedError } = await owner.from("items").insert(c.plans.map((p) => ({ trip_id: tripId, status: "planned", end_day: null, ...p })));
         if (seedError) throw new Error(`Couldn't add ${c.id}'s plans: ${seedError.message}`);
       }
-      const r = await call({ trip_id: tripId, stop: c.stop ?? c.stops[0].name, category: c.category ?? null, test_run: true });
+      const r = await call({ trip_id: tripId, stop: c.stop ?? c.stops[0].name, category: c.category ?? null, ask: c.ask ?? null, test_run: true });
       const reply = r.status === 200 ? (r.body as unknown as Reply) : null;
       cost += reply?.usage.cost_usd ?? Number(r.body.cost_usd ?? 0);
       const score = reply

@@ -63,7 +63,7 @@ export interface ExploreResult {
 }
 
 /** Finds ideas for one stop: every kind, or more of one. Saved on the trip by the function. */
-export async function exploreIdeas(tripId: string, stop: string, category?: Category): Promise<ExploreResult> {
+export async function exploreIdeas(tripId: string, stop: string, category?: Category, ask?: string): Promise<ExploreResult> {
   let testRun = false;
   try {
     testRun = localStorage.getItem("triptab.test_run") === "1";
@@ -71,7 +71,7 @@ export async function exploreIdeas(tripId: string, stop: string, category?: Cate
     // storage can be unavailable
   }
   const { data, error } = await supabase.functions.invoke("explore-ideas", {
-    body: { trip_id: tripId, stop, category: category ?? null, test_run: testRun },
+    body: { trip_id: tripId, stop, category: category ?? null, ask: ask ?? null, test_run: testRun },
   });
   if (error) {
     let message = "Can't reach Explore right now. Check your connection and try again.";

@@ -1,4 +1,5 @@
-// Explore cards with Google's photo, stars and reviews, and the List | Map toggle (Mike's 12/12 ask),
+// Explore cards with Google's photo, stars and reviews, the map beside the list on desktop and a
+// List | Map toggle on phones, and the Ask TripTab AI box (Mike's 12/12 asks),
 // at 1280 and then 390 wide. Mike starts the ski trip; the script prints "SEED <trip id>" and waits
 // for ideas to appear on it (finding them costs an AI call, so copy a dev trip's saved ideas in with
 // SQL instead, then touch /tmp/explore-seeded).
@@ -33,8 +34,19 @@ async function check(page, r, label, phone) {
   r.overflow = await h.overflowX(page);
   await h.shot(page, `explore-places-${label}`);
 
-  await page.getByTestId('explore-view').getByRole('button', { name: 'Map' }).click();
+  r.askBox = await page.getByTestId('explore-ask').isVisible();
+  if (phone) {
+    await page.getByTestId('explore-view').getByRole('button', { name: 'Map' }).click();
+  } else {
+    // Desktop: the map sits beside the list, no toggle (Mike's 12/12 call, like Booking.com).
+    r.toggleHidden = !(await page.getByTestId('explore-view').isVisible());
+  }
   await page.getByTestId('explore-trip-map').waitFor({ timeout: 20_000 });
+  if (!phone) {
+    const cardBox = await page.getByTestId('idea-card').first().boundingBox();
+    const mapBox = await page.getByTestId('explore-trip-map').boundingBox();
+    r.mapBeside = Boolean(cardBox && mapBox && mapBox.x > cardBox.x + cardBox.width && mapBox.y < cardBox.y + cardBox.height);
+  }
   await page.locator('[data-testid="map-pin"][data-kind="idea"]').first().waitFor({ timeout: 60_000 });
   r.ideaPins = await page.locator('[data-testid="map-pin"][data-kind="idea"]').count();
   r.mapOverflow = await h.overflowX(page);
@@ -75,8 +87,8 @@ async function check(page, r, label, phone) {
     await p.getByRole('heading', { name: 'Your Itinerary' }).waitFor();
     await check(p, result.phone, 'phone', true);
     result.errors = h.errors.filter((e) => !/photon|CORS/i.test(e)).slice(0, 10);
-    const good = (r) => r.cards >= 6 && r.ratings >= 1 && r.photos >= 1 && r.reviewLinks >= 1 && r.overflow <= 0 && r.ideaPins >= 3 && r.mapOverflow <= 0 && r.jumpedBack;
-    if (!good(result.desktop) || !good(result.phone)) result.failure = 'a check failed';
+    const good = (r, phone) => (phone || (r.toggleHidden && r.mapBeside)) && r.askBox && r.cards >= 6 && r.ratings >= 1 && r.photos >= 1 && r.reviewLinks >= 1 && r.overflow <= 0 && r.ideaPins >= 3 && r.mapOverflow <= 0 && r.jumpedBack;
+    if (!good(result.desktop, false) || !good(result.phone, true)) result.failure = 'a check failed';
   } catch (e) {
     result.failure = e.message;
   } finally {
