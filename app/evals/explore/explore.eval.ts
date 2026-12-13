@@ -1,5 +1,5 @@
 /**
- * The Explore eval (12/12). Runs the 10 made-up cases in ./cases through the deployed explore-ideas
+ * The Explore eval (12/12). Runs the made-up cases in ./cases through the deployed explore-ideas
  * function on TripTab dev, each on its own throwaway trip (its stops and plans), as a throwaway Owner,
  * and scores each against five rules in code (src/lib/exploreEval.ts). Real calls, real cost: each is
  * logged in ai_calls as a test run. Results go to journal/evals/.
@@ -67,7 +67,7 @@ it(`Explore eval: ${cases.length} cases`, async () => {
       const reply = r.status === 200 ? (r.body as unknown as Reply) : null;
       cost += reply?.usage.cost_usd ?? Number(r.body.cost_usd ?? 0);
       const score = reply
-        ? scoreExploreCase(c, reply.ideas)
+        ? scoreExploreCase(c, reply.ideas, reply.note)
         : { id: c.id, pass: Object.fromEntries(EXPLORE_RULES.map((k) => [k, false])) as ExploreCaseScore["pass"], notes: [`HTTP ${r.status}: ${String(r.body.error ?? "")}${r.body.debug ? ` ${JSON.stringify(r.body.debug)}` : ""}`] };
       rows.push({ c, score, reply, status: r.status });
     } finally {

@@ -1,0 +1,12 @@
+{
+  "id": "13-ask-near-chalet",
+  "group": "normal",
+  "what": "Ask TripTab AI: a public sauna near the group's chalet, whose address is on the trip (Mike's 12/13 session)",
+  "trip": { "name": "Alps ski week", "start_date": "2027-02-04", "end_date": "2027-02-12" },
+  "stops": [{ "name": "Chamonix", "start_date": "2027-02-04", "end_date": "2027-02-12" }],
+  "plans": [
+    { "kind": "stay", "title": "Chalet Les Praz", "day": "2027-02-04", "part": "evening", "end_day": "2027-02-12", "location": "Route des Praz, 74400 Chamonix-Mont-Blanc, France" }
+  ],
+  "ask": "A sauna or spa open to the public near our chalet",
+  "expect": { "some": ["sauna", "spa", "thermal", "bath", "hammam", "pool"], "note_not": "(don't|do not|doesn't|does not)( currently)? (have|know)[^.]*(lodging|chalet|staying|location|address)" }
+}
