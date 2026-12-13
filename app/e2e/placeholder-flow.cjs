@@ -1,6 +1,6 @@
 // Placeholder people (Mike's ask, 12/13): an Owner adds "8th man" so a cost splits the right way,
-// renames the spot with Edit, and when the real friend joins on their own through the group link,
-// taps "This is..." on the placeholder's row and picks them. The placeholder's share of the cost
+// fills the spot with a new person's name and gets their invite; and when the real friend joined on
+// their own through the group link after the placeholder was added, hands the spot to them instead. The placeholder's share of the cost
 // moves to the friend and the placeholder comes off the trip. At 1280 and 390 wide, on TripTab dev.
 // Run with `npm run dev` going (and the 20261213170000_replace_placeholder migration on TripTab dev).
 // All made up.
@@ -49,16 +49,7 @@ async function run(browser, label, opts, result) {
   // That refusal is the database's 409 on purpose; it isn't an error of the flow.
   h.errors.splice(0, h.errors.length, ...h.errors.filter((e) => !/status of 409/.test(e)));
 
-  // Rename the spot.
-  await row().getByRole('button', { name: 'Edit' }).click();
-  await h.dlg(o).getByLabel('Name').fill('Eighth spot');
-  await h.shot(o, `placeholder-edit-${label}`);
-  await h.dlg(o).getByRole('button', { name: 'Save' }).click();
-  await h.dlg(o).waitFor({ state: 'detached' });
-  await people(o).getByText('Eighth spot').waitFor();
-  r.renamed = true;
-
-  // Jo joins on their own, with a new name.
+  // Jo joins on their own, with a new name, after the placeholder was added.
   const j = h.watch(await (await h.context(browser, h.DESKTOP)).newPage(), `jo-${label}`);
   await j.goto(groupUrl);
   await j.getByRole('button', { name: 'Not on the list? Add your name' }).click();
@@ -69,17 +60,32 @@ async function run(browser, label, opts, result) {
   await j.getByRole('heading', { name: 'Your Itinerary' }).waitFor();
   r.joBefore = await balance(j);
 
-  // Mike: "This is..." on the placeholder, pick Jo.
+  // Fill this spot: a new person's name and their invite. Only Jo (joined later) is offered as a merge.
   await o.goto(url);
   await o.getByRole('heading', { name: 'Your Itinerary' }).waitFor();
   await tab(o, /People/);
-  await row().getByRole('button', { name: 'This is...' }).click();
-  await h.dlg(o).getByRole('heading', { name: 'Who is Eighth spot?' }).waitFor();
-  r.offersMike = await h.dlg(o).getByRole('radio', { name: 'Mike' }).count();
-  await h.dlg(o).getByRole('radio', { name: 'Jo' }).click();
-  r.dialogOverflow = await h.overflowX(o);
+  await row().getByRole('button', { name: 'Fill this spot' }).click();
+  await h.dlg(o).getByRole('heading', { name: "Who's taking 8th man's spot?" }).waitFor();
+  const later = h.dlg(o).getByTestId('later-joiners');
+  r.laterJoiners = (await later.getByRole('button').allInnerTexts()).map((t) => t.trim());
+  await h.dlg(o).getByLabel('Name').fill('Eighth spot');
+  await h.dlg(o).getByLabel('Phone (optional)').fill('555 010 0199');
+  await h.shot(o, `placeholder-fill-${label}`);
+  r.fillOverflow = await h.overflowX(o);
+  await h.dlg(o).getByRole('button', { name: 'Save' }).click();
+  await h.dlg(o).getByTestId('spot-filled').waitFor();
+  r.inviteButtons = (await h.dlg(o).getByRole('button', { name: 'Copy invite' }).count()) + (await h.dlg(o).getByRole('link', { name: 'Text' }).count());
+  await h.shot(o, `placeholder-filled-${label}`);
+  await h.dlg(o).getByRole('button', { name: 'Done' }).click();
+  await h.dlg(o).waitFor({ state: 'detached' });
+  await people(o).getByText('Eighth spot').waitFor();
+  r.renamed = true;
+
+  // Jo turns out to be that person: hand the spot over.
+  await row().getByRole('button', { name: 'Fill this spot' }).click();
+  await h.dlg(o).getByTestId('later-joiners').getByRole('button', { name: 'Jo' }).click();
   await h.shot(o, `placeholder-replace-${label}`);
-  await h.dlg(o).getByRole('button', { name: 'Give it to Jo' }).click();
+  await h.dlg(o).getByRole('button', { name: 'Give the spot to Jo' }).click();
   await h.dlg(o).waitFor({ state: 'detached' });
   await people(o).getByText('Eighth spot').waitFor({ state: 'detached' });
   r.peopleAfter = (await people(o).locator('li p.truncate').allInnerTexts()).map((t) => t.trim());
@@ -101,9 +107,9 @@ async function run(browser, label, opts, result) {
     await run(browser, 'phone', h.PHONE, result);
     for (const [label, r] of Object.entries(result)) {
       const ok =
-        r.addHint && /This is\.\.\./.test(r.removeNote) && r.renamed &&
+        r.addHint && /Fill this spot/.test(r.removeNote) && r.renamed && r.laterJoiners.join() === 'Jo' && r.inviteButtons === 2 && r.fillOverflow <= 0 &&
         /\$45/.test(r.balanceBefore) && /\$45/.test(r.balanceAfter) && /\$45/.test(r.joAfter) && !/\$45/.test(r.joBefore) &&
-        r.peopleAfter.length === 2 && r.peopleAfter.some((n) => /^Jo/.test(n)) && r.overflow <= 0 && r.dialogOverflow <= 0;
+        r.peopleAfter.length === 2 && r.peopleAfter.some((n) => /^Jo/.test(n)) && r.overflow <= 0;
       if (!ok) result.failure = `${result.failure ? `${result.failure} | ` : ''}${label}: a check failed`;
     }
   } catch (e) {
