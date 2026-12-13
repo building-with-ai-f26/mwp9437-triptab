@@ -99,7 +99,6 @@ export function PeopleCard({
   };
   const joined = travelers.filter((t) => t.user_id).length;
   const [editing, setEditing] = useState<Traveler | null>(null);
-  const [replacing, setReplacing] = useState<Traveler | null>(null);
 
   const run = async (fn: () => Promise<void>) => {
     setError(null);
@@ -259,21 +258,13 @@ export function PeopleCard({
                       <Wallet className="size-3" /> {payForLabel(t, zelleReady)}
                     </button>
                   )}
+                  {/* Placeholders ("8th man", 12/13): fill the spot with whoever is taking it. */}
                   {onEditPerson && (
                     <button
                       className="inline-flex h-8 items-center gap-1 rounded-full border border-white/50 bg-white/30 px-2.5 text-xs hover:bg-white/50"
                       onClick={() => setEditing(t)}
                     >
-                      <Pencil className="size-3" /> Edit
-                    </button>
-                  )}
-                  {/* A placeholder ("8th man") whose real person joined on their own: hand over the spot (12/13). */}
-                  {onReplace && travelers.some((o) => o.user_id) && (
-                    <button
-                      className="inline-flex h-8 items-center gap-1 rounded-full border border-white/50 bg-white/30 px-2.5 text-xs hover:bg-white/50"
-                      onClick={() => setReplacing(t)}
-                    >
-                      <UserCheck className="size-3" /> This is...
+                      <Pencil className="size-3" /> Fill this spot
                     </button>
                   )}
                   <button
@@ -300,29 +291,29 @@ export function PeopleCard({
           {error}
         </p>
       )}
-      <Dialog open={Boolean(editing)} onClose={() => setEditing(null)} title={editing ? `Edit ${editing.name}` : "Edit"}>
+      <Dialog open={Boolean(editing)} onClose={() => setEditing(null)} title={editing ? `Who's taking ${editing.name}'s spot?` : "Fill this spot"}>
         {editing && onEditPerson && (
-          <EditPersonForm
+          <FillSpotForm
             key={editing.id}
+            trip={trip}
             person={editing}
+            inviteLink={link?.enabled ? inviteUrl(link.token, editing.id) : null}
+            // Only someone who joined after the placeholder was added can have been meant by it.
+            laterJoiners={onReplace ? travelers.filter((o) => o.user_id && o.id !== editing.id && o.created_at > editing.created_at) : []}
             onClose={() => setEditing(null)}
-            onSave={async (p) => {
+            onSave={async (p, sendEmail) => {
               await onEditPerson(editing, p);
-              setEditing(null);
+              if (!sendEmail) return null;
+              const r = await sendInviteEmail(trip.id, editing.id);
+              if (r.ok) {
+                track("invite emailed");
+                return `Invite emailed to ${p.email.trim()}.`;
+              }
+              return r.code === "not_set_up" ? "Send the invite yourself below." : r.error;
             }}
-          />
-        )}
-      </Dialog>
-      <Dialog open={Boolean(replacing)} onClose={() => setReplacing(null)} title={replacing ? `Who is ${replacing.name}?` : "Who is it?"}>
-        {replacing && onReplace && (
-          <ReplaceForm
-            key={replacing.id}
-            placeholder={replacing}
-            people={travelers.filter((o) => o.user_id && o.id !== replacing.id)}
-            onClose={() => setReplacing(null)}
             onReplace={async (w) => {
-              await onReplace(replacing, w);
-              setReplacing(null);
+              await onReplace!(editing, w);
+              setEditing(null);
             }}
           />
         )}
@@ -331,134 +322,169 @@ export function PeopleCard({
   );
 }
 
-/** Fix the name, email or phone of someone who hasn't joined: turn "8th man" into a real name. */
-function EditPersonForm({
+/**
+ * Fill a placeholder's spot (Mike's 12/13 review): a placeholder is naturally filled by someone
+ * new, so this leads with their name, email or phone and their invite. They keep the spot's place
+ * on plans and costs, and join as it. Only if someone joined on their own after the placeholder was
+ * added does it offer to hand the spot to them instead.
+ */
+function FillSpotForm({
+  trip,
   person,
+  inviteLink,
+  laterJoiners,
   onClose,
   onSave,
-}: {
-  person: Traveler;
-  onClose: () => void;
-  onSave: (p: { name: string; email: string; phone: string }) => Promise<void>;
-}) {
-  const [p, setP] = useState({ name: person.name, email: person.email ?? "", phone: person.phone ?? "" });
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  return (
-    <form
-      onSubmit={async (e) => {
-        e.preventDefault();
-        setBusy(true);
-        setError(null);
-        try {
-          await onSave(p);
-        } catch (err) {
-          setError((err as Error).message);
-        }
-        setBusy(false);
-      }}
-    >
-      <p className="mb-4 text-sm text-white/70">
-        They keep their place on plans and costs. Send them their invite and they join as this person.
-      </p>
-      <DarkField label="Name">
-        <input className="field-dark" value={p.name} onChange={(e) => setP({ ...p, name: e.target.value })} autoFocus />
-      </DarkField>
-      <div className="grid gap-x-2 sm:grid-cols-2">
-        <DarkField label="Email (optional)">
-          <input className="field-dark" type="email" inputMode="email" value={p.email} onChange={(e) => setP({ ...p, email: e.target.value })} />
-        </DarkField>
-        <DarkField label="Phone (optional)">
-          <input className="field-dark" type="tel" inputMode="tel" value={p.phone} onChange={(e) => setP({ ...p, phone: e.target.value })} />
-        </DarkField>
-      </div>
-      {error && (
-        <p role="alert" className="mb-3 rounded-xl bg-red-500/15 px-3 py-2 text-sm text-red-200">
-          {error}
-        </p>
-      )}
-      <div className="flex justify-end gap-2 pt-1">
-        <Button type="button" variant="light" onClick={onClose}>
-          Cancel
-        </Button>
-        <Button type="submit" disabled={busy}>
-          <Check /> {busy ? "Saving..." : "Save"}
-        </Button>
-      </div>
-    </form>
-  );
-}
-
-/** Pick the person who joined and is really this placeholder; their spot moves over in one step. */
-function ReplaceForm({
-  placeholder,
-  people,
-  onClose,
   onReplace,
 }: {
-  placeholder: Traveler;
-  people: Traveler[];
+  trip: Trip;
+  person: Traveler;
+  inviteLink: string | null;
+  laterJoiners: Traveler[];
   onClose: () => void;
+  /** Saves; with sendEmail, emails their invite too and says how that went. */
+  onSave: (p: { name: string; email: string; phone: string }, sendEmail: boolean) => Promise<string | null>;
   onReplace: (withPerson: Traveler) => Promise<void>;
 }) {
-  const [pick, setPick] = useState<string>("");
+  const [p, setP] = useState({ name: person.name, email: person.email ?? "", phone: person.phone ?? "" });
+  const [sendEmail, setSendEmail] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const chosen = people.find((o) => o.id === pick) ?? null;
+  const [saved, setSaved] = useState<{ name: string; note: string | null } | null>(null);
+  const [merging, setMerging] = useState<Traveler | null>(null);
+  const [copied, copy] = useCopy();
+  const btn = "inline-flex h-10 items-center gap-1.5 rounded-full border border-white/30 bg-white/10 px-3.5 text-sm hover:bg-white/20";
+
+  if (saved) {
+    return (
+      <div>
+        <p className="mb-3 rounded-xl bg-green-500/15 px-3 py-2 text-sm text-green-200" data-testid="spot-filled">
+          The spot is {saved.name}'s now.{saved.note ? ` ${saved.note}` : ""}
+        </p>
+        {inviteLink ? (
+          <>
+            <p className="mb-2 text-sm text-white/80">Send them their invite. They join as {saved.name}, already on the plans and costs.</p>
+            <div className="mb-4 flex flex-wrap gap-2">
+              <button type="button" className={btn} onClick={() => copy("fill", inviteLink)}>
+                {copied === "fill" ? <Check className="size-4" /> : <Copy className="size-4" />} {copied === "fill" ? "Copied" : "Copy invite"}
+              </button>
+              <a
+                className={`ph-no-capture ${btn}`}
+                href={`sms:${p.phone.trim()}?&body=${encodeURIComponent(inviteText(trip, inviteLink, saved.name))}`}
+              >
+                <MessageSquare className="size-4" /> Text
+              </a>
+            </div>
+          </>
+        ) : (
+          <p className="mb-4 text-sm text-white/70">Turn the group link on to send their invite.</p>
+        )}
+        <div className="flex justify-end">
+          <Button type="button" onClick={onClose}>
+            Done
+          </Button>
+        </div>
+      </div>
+    );
+  }
+
+  const canEmail = Boolean(inviteLink) && Boolean(p.email.trim());
   return (
     <div>
-      <p className="mb-3 text-sm text-white/80">
-        Pick who joined in {placeholder.name}'s place. Everything {placeholder.name} had moves to them: their share of
-        costs, payments, plans, votes and packing. Then {placeholder.name} comes off the trip.
-      </p>
-      <ul className="mb-3 grid gap-1.5" role="radiogroup" aria-label={`Who is ${placeholder.name}?`}>
-        {people.map((o) => (
-          <li key={o.id}>
-            <button
-              type="button"
-              role="radio"
-              aria-checked={pick === o.id}
-              onClick={() => setPick(o.id)}
-              className={`flex min-h-11 w-full items-center gap-2 rounded-xl border px-3 text-left text-sm ${
-                pick === o.id ? "border-white bg-white/25 font-semibold" : "border-white/30 bg-white/5 hover:bg-white/10"
-              }`}
-            >
-              {pick === o.id ? <Check className="size-4" /> : <span className="size-4" />}
-              {o.name}
-            </button>
-          </li>
-        ))}
-      </ul>
-      <p className="mb-3 text-xs text-white/60">
-        Not here yet? Close this and tap Edit to put their name on the spot, then send them its invite.
-      </p>
-      {error && (
-        <p role="alert" className="mb-3 rounded-xl bg-red-500/15 px-3 py-2 text-sm text-red-200">
-          {error}
+      <form
+        onSubmit={async (e) => {
+          e.preventDefault();
+          setBusy(true);
+          setError(null);
+          try {
+            const note = await onSave(p, canEmail && sendEmail);
+            setSaved({ name: p.name.trim(), note });
+          } catch (err) {
+            setError((err as Error).message);
+          }
+          setBusy(false);
+        }}
+      >
+        <p className="mb-4 text-sm text-white/70">
+          Put in the person taking this spot. They keep its place on plans and costs, and join as them from their invite.
         </p>
+        <DarkField label="Name">
+          <input className="field-dark" value={p.name} onChange={(e) => setP({ ...p, name: e.target.value })} autoFocus />
+        </DarkField>
+        <div className="grid gap-x-2 sm:grid-cols-2">
+          <div>
+            <DarkField label="Email (optional)">
+              <input className="field-dark" type="email" inputMode="email" value={p.email} onChange={(e) => setP({ ...p, email: e.target.value })} />
+            </DarkField>
+            {p.email.trim() && (
+              <label className="-mt-2 mb-3 flex items-center gap-2 text-xs text-white/80">
+                <input type="checkbox" checked={canEmail && sendEmail} disabled={!inviteLink} onChange={(e) => setSendEmail(e.target.checked)} />
+                {inviteLink ? "Email them their invite" : "Turn the group link on to email invites"}
+              </label>
+            )}
+          </div>
+          <DarkField label="Phone (optional)">
+            <input className="field-dark" type="tel" inputMode="tel" value={p.phone} onChange={(e) => setP({ ...p, phone: e.target.value })} />
+          </DarkField>
+        </div>
+        {error && (
+          <p role="alert" className="mb-3 rounded-xl bg-red-500/15 px-3 py-2 text-sm text-red-200">
+            {error}
+          </p>
+        )}
+        <div className="flex justify-end gap-2 pt-1">
+          <Button type="button" variant="light" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button type="submit" disabled={busy}>
+            <Check /> {busy ? "Saving..." : "Save"}
+          </Button>
+        </div>
+      </form>
+
+      {laterJoiners.length > 0 && (
+        <div className="mt-5 border-t border-white/15 pt-4" data-testid="later-joiners">
+          <p className="mb-2 text-sm font-semibold">Already joined under their own name?</p>
+          {merging ? (
+            <div className="rounded-xl bg-white/10 p-3">
+              <p className="mb-3 text-sm text-white/85">
+                {person.name}'s share of costs, payments, plans and votes moves to {merging.name}, and {person.name} comes off the trip.
+              </p>
+              <div className="flex justify-end gap-2">
+                <Button type="button" variant="light" size="sm" onClick={() => setMerging(null)}>
+                  Back
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  disabled={busy}
+                  onClick={async () => {
+                    setBusy(true);
+                    setError(null);
+                    try {
+                      await onReplace(merging);
+                    } catch (err) {
+                      setError((err as Error).message);
+                      setMerging(null);
+                    }
+                    setBusy(false);
+                  }}
+                >
+                  <UserCheck /> {busy ? "Moving..." : `Give the spot to ${merging.name.split(/\s+/)[0]}`}
+                </Button>
+              </div>
+            </div>
+          ) : (
+            <div className="flex flex-wrap gap-2">
+              {laterJoiners.map((o) => (
+                <button key={o.id} type="button" className={btn} onClick={() => setMerging(o)}>
+                  <UserCheck className="size-4" /> {o.name}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
       )}
-      <div className="flex justify-end gap-2 pt-1">
-        <Button type="button" variant="light" onClick={onClose}>
-          Cancel
-        </Button>
-        <Button
-          type="button"
-          disabled={!chosen || busy}
-          onClick={async () => {
-            if (!chosen) return;
-            setBusy(true);
-            setError(null);
-            try {
-              await onReplace(chosen);
-            } catch (err) {
-              setError((err as Error).message);
-            }
-            setBusy(false);
-          }}
-        >
-          <UserCheck /> {busy ? "Moving..." : chosen ? `Give it to ${chosen.name.split(/\s+/)[0]}` : "Pick someone"}
-        </Button>
-      </div>
     </div>
   );
 }
