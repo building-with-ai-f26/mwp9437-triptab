@@ -1,44 +1,37 @@
-# Sponsor Memo: Invest, Maintain, or Sunset
+# Sponsor Memo: TripTab
 
-Keep the finished memo to **one page**. Publish it here, link it from your Product Page, and submit in Icerynk.
+**From:** Mike Pezza · **Date:** December 14, 2026 · **Product:** [triptab.org](https://triptab.org), one place for a group trip's plan and its money
 
-**Due:** Monday, Dec 14, 2026 at noon, New York time  
-**Product:** [Project Name] ([Live URL](#))  
-**Builder:** [Your Name]
+## My call: continue
 
----
+Real money already moves through TripTab. Eight friends are planning a February ski trip in it: seven joined, $7,805 of shared costs sit on the trip, and four friends have paid me back through it, $3,246 in all (two logged their payment themselves, with no help from me). After paying, one said "that was quite easy." I want to keep building it past the course.
 
-## 1. Executive Call: `[INVEST / MAINTAIN / SUNSET]`
-*In 2–3 sentences, state your recommendation to a sponsor and the primary evidence behind your call.*
+## The gap
 
----
+Every group trip has an organizer who becomes the unpaid travel agent and debt collector. The plan lives in a Google Doc, the votes in a group chat, the money in Splitwise, and nothing ties a booking to who owes what. In TripTab, a booking lands on the plan and everyone's share updates.
 
-## 2. Real Usage & Evidence
-*Who actually used the product (outside of you), what job did they use it for, and what happened?*
+## Six weeks in
 
-- **Users & sessions (with PostHog evidence):** 
-- **What worked in their hands:** 
-- **Where they got stuck or what broke:** 
+- **Built:** live since November 18, about 164 merged pull requests: itinerary, splits in any currency, deposit and balance schedules, date poll and lodging votes, an Explore map, AI import of booking emails and AI trip ideas.
+- **Used:** 13 accounts, 5 trips from 3 organizers, 15 of 17 invited travelers joined, 16 people across 69 sessions in PostHog. $10,142 in costs tracked and $3,309 in payments recorded.
 
----
+## What I realistically need
 
-## 3. Total Cost of Ownership (TCO) & Unit Economics
-*Total what it actually cost to build and run over the 6-week sprint.*
+Not smarter AI. Claude Haiku 5.5 at low effort passes its 10-case evals at 9 or 10 of 10 per run (Explore 13 of 13) for about a cent a call. I need booking plumbing and real groups: affiliate links for lodging (Stay22, covering Booking.com, Expedia and Vrbo) and activities (Viator, GetYourGuide), a flight search API, a home-screen install for phones, and 2 or 3 spring treks of 10 to 40 people to test what my 8-person trip can't.
 
-| Cost Category | Actual Spend | Notes |
-| :--- | :--- | :--- |
-| **Coding Agent / Build Tokens** | `$` | |
-| **Runtime Inference / API Calls** | `$` | Avg `$___` per user task |
-| **Hosting & Infrastructure** | `$` | |
-| **Builder Hours** | `___ hrs` | |
-| **Total Sprint Cost** | **`$___` + `___ hrs`** | |
+## Costs
 
----
+**Invested so far:** $12 cash (the domain) and about 52 hours. My Claude Max plan ($100 a month, already paid and shared with other work) covered the coding agent and every API call: $6.98 at list price, $1.03 for 112 production calls and $5.95 for evals and tests. Google, Cloudflare, Supabase, Resend and PostHog all stayed on free tiers.
 
-## 4. What Broke (and How You Recovered)
-*Name the most important failure modes (deterministic bugs, model hallucinations, latency, security/ops issues) and what your tests/evals caught (or missed).*
+**Fixed, once real groups arrive:** about $50 a month: Supabase Pro $25, Cloudflare Workers Paid $5, Resend Pro $20, the domain $1. Three months: about $150 ($450 counting Claude Max).
 
----
+**Variable:** about $0.50 per active trip past the free tiers: roughly 20 Haiku 5.5 calls at $0.009 ($0.20) and 10 place searches at $0.032 ($0.32).
 
-## 5. Risks & Next 30 Days
-*If we **Invest** or **Maintain**, what are the top operational, security, or cost risks, and what is the concrete 30-day plan? If we **Sunset**, what did we learn and what should be archived?*
+## How it makes money
+
+Groups never pay. TripTab earns an affiliate fee when the group books lodging, activities, transit or restaurants from the plan. Published rates: Viator pays 8% on activities, and hotel programs about 4% (Expedia up to 4%). At 4%, a trip like ours ($7,805 on the books) returns about $300 against $0.50 of cost.
+
+## Where I need help
+
+- **Domain expertise:** someone who has run travel affiliate partnerships, on which programs pay for group bookings and how attribution works when one person books for eight.
+- **A meeting:** introductions to club and trip leaders across NYU beyond Stern (undergraduate clubs, Greek life, the other graduate schools). I know the Stern trek leaders and can run pilots there myself. Groups outside my network, at 10 to 40 people, test whether organizers who have never met me pick TripTab up, and give me the numbers an affiliate partner will ask for.

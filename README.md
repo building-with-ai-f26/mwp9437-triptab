@@ -21,7 +21,7 @@ Builds 1 and 2 are submitted; Build 3 (Advanced lane) is due Monday, November 23
 | [`AGENTS.md`](./AGENTS.md), [`CLAUDE.md`](./CLAUDE.md) | Local run commands, project structure, agent rules, Shipping and Ask me first. |
 | [`SECURITY.md`](./SECURITY.md), [`journal/security/`](./journal/security/) | The Build 3 security audit and its raw output. |
 | [`tests/`](./tests/) | Verification guidance. Build 4 offers Track A domain evals **or** Track B user replays; TripTab takes Track A (`app/evals/`). |
-| [`SPONSOR_MEMO.md`](./SPONSOR_MEMO.md) | One-page recommendation backed by actual usage, full costs, and risks. Due December 14 at noon. |
+| [`SPONSOR_MEMO.md`](./SPONSOR_MEMO.md) | One-page recommendation backed by actual usage, full costs, and risks. Due December 14 at 11:59 PM. |
 
 [Icerynk](https://www.icerynk.com/c/fa26-tech-gb-2160-dm2-f2/content) holds the assignment instructions and submissions.
 
