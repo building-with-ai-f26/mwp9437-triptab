@@ -34,4 +34,4 @@ Groups never pay. TripTab earns an affiliate fee when the group books lodging, a
 ## Where I need help
 
 - **Domain expertise:** someone who has run travel affiliate partnerships, on which programs pay for group bookings and how attribution works when one person books for eight.
-- **A meeting:** an introduction to Stern's club trek leaders, through the Office of Student Engagement or the club presidents. A spring pilot on 2 or 3 treks gives me groups at the size I'm targeting (MBA programs, Greek life, friend groups in their 20s) and the numbers an affiliate partner will ask for.
+- **A meeting:** introductions to club and trip leaders across NYU beyond Stern (undergraduate clubs, Greek life, the other graduate schools). I know the Stern trek leaders and can run pilots there myself. Groups outside my network, at 10 to 40 people, test whether organizers who have never met me pick TripTab up, and give me the numbers an affiliate partner will ask for.
