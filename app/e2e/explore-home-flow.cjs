@@ -13,6 +13,7 @@ async function check(page, r, label, phone) {
   await page.getByTestId('idea-distance').first().waitFor({ timeout: 30_000 });
   await page.waitForTimeout(5000); // each card's lookup comes back on its own
   r.distances = await page.getByTestId('idea-distance').allInnerTexts();
+  r.photos = await page.locator('[data-testid="idea-card"] [data-testid="place-photo"] img').count();
   r.overflow = await h.overflowX(page);
   await page.getByTestId('idea-distance').first().scrollIntoViewIfNeeded();
   await page.waitForTimeout(800);
