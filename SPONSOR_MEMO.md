@@ -29,7 +29,7 @@ Not smarter AI. Claude Haiku 5.5 at low effort passes its 10-case evals at 9 or 
 
 ## How it makes money
 
-Groups never pay. TripTab earns an affiliate fee when the group books lodging, activities, transit or restaurants from the plan. Third-party reports put a lodging affiliate's take at 25 to 30% of the booking site's commission, roughly 3 to 5% of spend; I have not confirmed rates with a partner. At 4%, a trip like ours ($7,805 on the books) returns about $300 against $0.50 of cost.
+Groups never pay. TripTab earns an affiliate fee when the group books lodging, activities, transit or restaurants from the plan. Published rates: Viator pays 8% on activities (its partner site), GetYourGuide about 8%, and hotel programs about 4% (Expedia's creator program says up to 4%; Booking.com pays 25 to 40% of its own commission). At 4%, a trip like ours ($7,805 on the books) returns about $300 against $0.50 of cost.
 
 ## Where I need help
 
