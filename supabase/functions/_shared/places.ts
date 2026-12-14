@@ -145,6 +145,11 @@ export const SEARCH_BIAS_METERS = 30000;
 // this needs no database change.
 export const RICH_FIELD_MASK = `${SEARCH_FIELD_MASK},places.rating,places.userRatingCount,places.priceLevel,places.photos`;
 export const RICH_DAILY_CAP = 16;
+// Explore cards past the 16 (Mike's call 12/13, "yes"): the place with its photo but no stars. Photos
+// are a Text Search Pro field, so this is the search pool's SKU (5,000 free a month), logged as
+// feature 'idea': 60 a day for Explore, inside the app's 150, so place search keeps at least 90.
+export const PHOTO_FIELD_MASK = `${SEARCH_FIELD_MASK},places.photos`;
+export const IDEA_PLAIN_DAILY_CAP = 60;
 export const RICH_LIST_COST_USD = 0.035;
 export const PHOTO_DAILY_CAP = 32;
 export const PHOTO_LIST_COST_USD = 0.007;
@@ -285,13 +290,13 @@ export async function findPlaces(
   near: { lat: number; lon: number } | null,
   key: string,
   doFetch: Fetch = fetch,
-  rich = false,
+  rich: boolean | "photo" = false,
 ): Promise<{ places: FoundPlace[]; result: LookupResult }> {
   try {
     const res = await doFetch(PLACES_URL, {
       method: "POST",
       signal: AbortSignal.timeout(PLACES_TIMEOUT_MS),
-      headers: { "Content-Type": "application/json", "X-Goog-Api-Key": key, "X-Goog-FieldMask": rich ? RICH_FIELD_MASK : SEARCH_FIELD_MASK },
+      headers: { "Content-Type": "application/json", "X-Goog-Api-Key": key, "X-Goog-FieldMask": rich === "photo" ? PHOTO_FIELD_MASK : rich ? RICH_FIELD_MASK : SEARCH_FIELD_MASK },
       body: JSON.stringify(searchBody(q, near)),
     });
     if (res.status === 429) return { places: [], result: "quota" };

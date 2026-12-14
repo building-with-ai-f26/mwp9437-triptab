@@ -1,7 +1,7 @@
 /** Find a place (Mike's 12/6 ask; supabase/functions/_shared/places.ts), offline with a fake fetch. Made-up places. */
 import { describe, expect, it } from "vitest";
 import {
-  findPlaces, parseFound, PLACES_FIELD_MASK, SEARCH_DAILY_CAP, SEARCH_FIELD_MASK, SEARCH_PERSON_CAP, searchAllowed, searchBody, searchNear, searchText,
+  findPlaces, IDEA_PLAIN_DAILY_CAP, parseFound, PHOTO_FIELD_MASK, PLACES_FIELD_MASK, RICH_FIELD_MASK, SEARCH_DAILY_CAP, SEARCH_FIELD_MASK, SEARCH_PERSON_CAP, searchAllowed, searchBody, searchNear, searchText,
 } from "../../../supabase/functions/_shared/places.ts";
 
 const REPLY = {
@@ -118,5 +118,22 @@ describe("rich results (Mike's call 12/7)", () => {
     expect(urls[0]).toContain("/media?maxWidthPx=480&skipHttpRedirect=true");
     expect(await photoUri("places/a/photos/b", "k", async () => new Response(JSON.stringify({ photoUri: "https://evil.example/x" })))).toEqual({ uri: null, result: "no_match" });
     expect(await photoUri("places/a/photos/b", "k", async () => new Response("{}", { status: 429 }))).toEqual({ uri: null, result: "quota" });
+  });
+
+  // Mike's 12/13 call: past the 16 rich lookups, Explore cards still get a photo (no stars), from the search pool.
+  it("asks for the photo but not the stars past the rich pool, within 60 a day", async () => {
+    const masks: string[] = [];
+    const grab = async (_u: string, init: RequestInit) => {
+      masks.push((init.headers as Record<string, string>)["X-Goog-FieldMask"]);
+      return new Response(JSON.stringify(REPLY));
+    };
+    await findPlaces("petit ours", null, "k", grab, "photo");
+    await findPlaces("petit ours", null, "k", grab, true);
+    expect(masks[0]).toBe(PHOTO_FIELD_MASK);
+    expect(masks[0]).toContain("places.photos");
+    expect(masks[0]).not.toMatch(/rating|priceLevel|userRatingCount/);
+    expect(masks[1]).toBe(RICH_FIELD_MASK);
+    expect(IDEA_PLAIN_DAILY_CAP).toBe(60);
+    expect(SEARCH_DAILY_CAP - IDEA_PLAIN_DAILY_CAP).toBeGreaterThanOrEqual(90);
   });
 });
