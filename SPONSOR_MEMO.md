@@ -4,7 +4,7 @@
 
 ## My call: continue
 
-Real money already moves through TripTab. Eight friends are planning a February ski trip in it: seven joined, $7,805 of shared costs sit on the trip, and $3,246 has been paid back through it, two of the four payments logged by friends with no help from me. After paying, one said "that was quite easy." I want to keep building it past the course.
+Real money already moves through TripTab. Eight friends are planning a February ski trip in it: seven joined, $7,805 of shared costs sit on the trip, and four friends have paid me back through it, $3,246 in all (two logged their payment themselves, with no help from me). After paying, one said "that was quite easy." I want to keep building it past the course.
 
 ## The gap
 
