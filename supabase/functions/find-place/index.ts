@@ -16,7 +16,7 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { nyDayStart } from "../plan-with-ai/rules.ts";
 import {
-  findPlaces, ideaPlace, PHOTO_DAILY_CAP, placeQuery, PHOTO_LIST_COST_USD, photoName, photoUri, RICH_DAILY_CAP, RICH_LIST_COST_USD, SEARCH_LIST_COST_USD, searchAllowed,
+  findPlaces, IDEA_PLAIN_DAILY_CAP, ideaPlace, PHOTO_DAILY_CAP, placeQuery, PHOTO_LIST_COST_USD, photoName, photoUri, RICH_DAILY_CAP, RICH_LIST_COST_USD, SEARCH_DAILY_CAP, SEARCH_LIST_COST_USD, searchAllowed,
   searchNear, searchText,
 } from "../_shared/places.ts";
 
@@ -89,13 +89,22 @@ Deno.serve(async (req) => {
     if (!key) return fail(503, "not_set_up", "Google isn't set up.");
     const rich = await today(RICH_LIST_COST_USD);
     if (rich.error) return fail(500, "error", "Couldn't check today's lookups.");
-    if ((rich.count ?? 0) >= RICH_DAILY_CAP) return fail(429, "rich_cap", "Google lookups are resting until tomorrow.");
+    // Past the 16 rich lookups: the photo without stars, from the search pool (Mike's call 12/13).
+    const isRich = (rich.count ?? 0) < RICH_DAILY_CAP;
+    if (!isRich) {
+      const [plain, all] = await Promise.all([
+        admin.from("places_calls").select("id", { count: "exact", head: true }).eq("feature", "idea").gte("created_at", since),
+        admin.from("places_calls").select("id", { count: "exact", head: true }).in("feature", ["search", "idea"]).gte("list_cost_usd", SEARCH_LIST_COST_USD).gte("created_at", since),
+      ]);
+      if (plain.error || all.error) return fail(500, "error", "Couldn't check today's lookups.");
+      if ((plain.count ?? 0) >= IDEA_PLAIN_DAILY_CAP || (all.count ?? 0) >= SEARCH_DAILY_CAP) return fail(429, "rich_cap", "Google lookups are resting until tomorrow.");
+    }
     const where = idea.location?.toLowerCase().includes(String(idea.stop).toLowerCase()) ? idea.location : [idea.location, idea.stop].filter(Boolean).join(", ");
     const q = searchText(placeQuery(idea.title, where).slice(0, 120)) ?? searchText(`${idea.title} ${idea.stop}`.slice(0, 120));
     if (!q) return json({ place: null });
-    const found = await findPlaces(q, null, key, fetch, true);
+    const found = await findPlaces(q, null, key, fetch, isRich ? true : "photo");
     await admin.from("places_calls").insert({
-      trip_id: tripId, user_id: user.id, feature: "search", result: found.result, list_cost_usd: RICH_LIST_COST_USD, test_run: body.test_run === true,
+      trip_id: tripId, user_id: user.id, feature: isRich ? "search" : "idea", result: found.result, list_cost_usd: isRich ? RICH_LIST_COST_USD : SEARCH_LIST_COST_USD, test_run: body.test_run === true,
     });
     if (found.result === "error" || found.result === "quota") return fail(502, "error", "Google didn't answer.");
     return json({ place: ideaPlace(idea.title, found.places) });
@@ -108,7 +117,8 @@ Deno.serve(async (req) => {
 
   // Searches, not photos: both SKUs' rows count toward the 150 and the 30.
   const [all, mine, rich] = await Promise.all([
-    admin.from("places_calls").select("id", { count: "exact", head: true }).eq("feature", "search").gte("list_cost_usd", SEARCH_LIST_COST_USD).gte("created_at", since),
+    // Explore's photo lookups (feature 'idea') count toward the app's 150, not toward a person's 30.
+    admin.from("places_calls").select("id", { count: "exact", head: true }).in("feature", ["search", "idea"]).gte("list_cost_usd", SEARCH_LIST_COST_USD).gte("created_at", since),
     admin.from("places_calls").select("id", { count: "exact", head: true }).eq("feature", "search").gte("list_cost_usd", SEARCH_LIST_COST_USD).eq("user_id", user.id).gte("created_at", since),
     today(RICH_LIST_COST_USD),
   ]);
