@@ -82,9 +82,11 @@ export function venmoNote(tripName: string): string {
   return ["TripTab", tripName.trim()].filter(Boolean).join(" · ");
 }
 
-/** Spaces go as %20, never "+": Venmo shows a "+" as it is (Mike's 11/19 review). */
+/** Spaces in the note go as no-break spaces (%C2%A0). Venmo's own hand-off from venmo.com to its phone app
+ *  turns a plain space, even one sent as %20, into a "+" that the app then shows as it is: Mike's friends saw
+ *  "TripTab+·+Chamonix+++Andorra" (12/19). A no-break space looks the same and comes through, like the "·" does. */
 export function venmoLink(handle: string, cents: number, note: string): string {
-  const q = { txn: "pay", audience: "private", recipients: handle, amount: (cents / 100).toFixed(2), note };
+  const q = { txn: "pay", audience: "private", recipients: handle, amount: (cents / 100).toFixed(2), note: note.replace(/\s+/g, "\u00a0") };
   return `https://venmo.com/?${Object.entries(q).map(([k, v]) => `${k}=${encodeURIComponent(v)}`).join("&")}`;
 }
 
