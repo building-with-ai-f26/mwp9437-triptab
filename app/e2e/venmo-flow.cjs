@@ -48,6 +48,8 @@ async function run(browser, label, opts, result) {
   r.lines = (await d.getByTestId('transfer').allInnerTexts()).map((t) => t.replace(/\s+/g, ' ').trim());
   const jordanLink = new URL(await toJordan.getByRole('link', { name: 'Pay with Venmo' }).getAttribute('href'));
   r.jordan = { recipients: jordanLink.searchParams.get('recipients'), amount: jordanLink.searchParams.get('amount') };
+  // No plain spaces in the note: Venmo's app shows them as "+" (12/19). No-break spaces instead.
+  r.noteClean = !/\+|%20/.test(jordanLink.search) && /^TripTab\u00a0·\u00a0/.test(jordanLink.searchParams.get('note') ?? '');
   r.samHasNoVenmoAtFirst = (await toSam.getByRole('link', { name: 'Pay with Venmo' }).count()) === 0;
   await toSam.getByRole('button', { name: "Add Sam's Venmo" }).click();
   await toSam.getByLabel("Sam's Venmo username").fill('no');
@@ -71,7 +73,7 @@ async function run(browser, label, opts, result) {
     for (const [label, r] of Object.entries(result)) {
       const ok =
         r.lines.some((t) => /You.*Jordan.*\$40/.test(t)) && r.lines.some((t) => /You.*Sam.*\$10/.test(t)) &&
-        r.jordan.recipients === 'jordan-tt' && r.jordan.amount === '40.00' && r.samHasNoVenmoAtFirst &&
+        r.jordan.recipients === 'jordan-tt' && r.jordan.amount === '40.00' && r.noteClean && r.samHasNoVenmoAtFirst &&
         /5 to 30/.test(r.shortRefused) && r.sam.recipients === 'sam-tt' && r.sam.amount === '10.00' && r.overflow <= 0;
       if (!ok) result.failure = `${label}: a check failed`;
     }

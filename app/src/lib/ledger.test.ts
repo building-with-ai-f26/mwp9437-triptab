@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bookedLabel, coveringLineOf, evenParts, goingList, peopleMatchingBills, groupExpenses, isGoing, myNumbers, myShareOf, ownLineOf, ownProgress, settle, statusFor, venmoLink } from "./ledger";
+import { bookedLabel, coveringLineOf, evenParts, goingList, peopleMatchingBills, groupExpenses, isGoing, myNumbers, myShareOf, ownLineOf, ownProgress, settle, statusFor, venmoLink, venmoNote } from "./ledger";
 import type { ExpenseRow, ItemPerson, Payment } from "./api";
 import type { Traveler } from "./model";
 
@@ -122,10 +122,17 @@ describe("recorded payments", () => {
   it("Pay with Venmo fills in the person, the amount and a note", () => {
     const url = new URL(venmoLink("mike-p", 3850, "TripTab: Euro ski trip"));
     expect(url.origin).toBe("https://venmo.com");
-    expect(Object.fromEntries(url.searchParams)).toEqual({ txn: "pay", audience: "private", recipients: "mike-p", amount: "38.50", note: "TripTab: Euro ski trip" });
-    // Venmo shows a "+" as it is, so spaces must go as %20 (Mike's 11/19 review).
+    expect(Object.fromEntries(url.searchParams)).toEqual({ txn: "pay", audience: "private", recipients: "mike-p", amount: "38.50", note: "TripTab:\u00a0Euro\u00a0ski\u00a0trip" });
+    // Venmo's app shows a "+" for any plain space, so spaces go as no-break spaces (12/19).
     expect(url.search).not.toContain("+");
-    expect(url.search).toContain("TripTab%3A%20Euro%20ski%20trip");
+    expect(url.search).not.toContain("%20");
+    expect(url.search).toContain("TripTab%3A%C2%A0Euro%C2%A0ski%C2%A0trip");
+  });
+
+  it("a trip name with a + in it keeps its + and no plain spaces", () => {
+    const url = new URL(venmoLink("mike-p", 95047, venmoNote("Chamonix + Andorra")));
+    expect(url.searchParams.get("note")).toBe("TripTab\u00a0·\u00a0Chamonix\u00a0+\u00a0Andorra");
+    expect(url.search).toContain("note=TripTab%C2%A0%C2%B7%C2%A0Chamonix%C2%A0%2B%C2%A0Andorra");
   });
 });
 
