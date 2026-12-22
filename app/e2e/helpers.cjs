@@ -20,7 +20,8 @@ const PHONE = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isM
 const errors = [];
 
 async function context(browser, opts) {
-  const ctx = await browser.newContext(opts);
+  // Against a built copy (E2E_BASE), the home screen app's service worker would answer before a flow's faked replies.
+  const ctx = await browser.newContext({ serviceWorkers: 'block', ...opts });
   await ctx.addInitScript(() => {
     try { localStorage.setItem('triptab.test_run', '1'); } catch {}
     // The flows check other things; tour-flow checks Show me around itself.

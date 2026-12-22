@@ -1,8 +1,10 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import type { Session, User } from "@supabase/supabase-js";
-import { arrivedFromOAuth, isConfigured, supabase, supabaseKey, supabaseUrl } from "./supabase";
+import { arrivedFromOAuth, isConfigured, storedUser, supabase, supabaseKey, supabaseUrl } from "./supabase";
 import { identify, track } from "./analytics";
 import { emailStillUnproven, wrongPasswordMessage } from "./signIn";
+import { clearSaved, SAVED_AFTER_MS } from "./saved";
+import { keepAppForOffline } from "./homeScreen";
 
 interface AuthState {
   user: User | null;
@@ -48,6 +50,9 @@ export function nameOf(user: User | null): string {
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
+  // Signed in, but the session can't be renewed without a connection (12/22): enough to open the
+  // saved copy of the last trip. A real session takes over as soon as there is one.
+  const [offlineUser, setOfflineUser] = useState<User | null>(null);
   const [ready, setReady] = useState(!isConfigured);
   const [googleEnabled, setGoogleEnabled] = useState(false);
   const [signInOptionsKnown, setSignInOptionsKnown] = useState(!isConfigured);
@@ -64,9 +69,29 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (!isConfigured) return;
+    /** The client's answer. "Nobody" while the session is still on the device means it couldn't be renewed. */
+    const apply = (s: Session | null, signedOut = false) => {
+      const kept = s || signedOut ? null : storedUser();
+      setSession(s);
+      setOfflineUser(kept);
+      identify(s?.user.id ?? kept?.id ?? null);
+      if (s) {
+        clearSaved(s.user.id);
+        keepAppForOffline();
+      } else if (!kept) clearSaved();
+    };
+    // Renewing a session retries for a while with no connection: don't hold the app on a spinner.
+    const openAnyway = () => {
+      const kept = storedUser();
+      if (!kept) return;
+      setOfflineUser(kept);
+      setReady(true);
+    };
+    const timer = navigator.onLine ? window.setTimeout(openAnyway, SAVED_AFTER_MS) : undefined;
+    if (!navigator.onLine) openAnyway();
     supabase.auth.getSession().then(({ data }) => {
-      setSession(data.session);
-      identify(data.session?.user.id ?? null);
+      window.clearTimeout(timer);
+      apply(data.session);
       setReady(true);
       // Back from Google: count it like any sign-in, or as a sign-up when the account is brand new.
       const u = data.session?.user;
@@ -77,11 +102,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         track(isNew ? "signed up" : "signed in", { method: "google" });
       }
     });
-    const { data } = supabase.auth.onAuthStateChange((_event, s) => {
-      setSession(s);
-      identify(s?.user.id ?? null);
-    });
-    return () => data.subscription.unsubscribe();
+    const { data } = supabase.auth.onAuthStateChange((event, s) => apply(s, event === "SIGNED_OUT"));
+    return () => {
+      window.clearTimeout(timer);
+      data.subscription.unsubscribe();
+    };
   }, []);
 
   const signIn = async (email: string, password: string) => {
@@ -175,13 +200,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   const signOut = async () => {
-    await supabase.auth.signOut();
+    // First, so nothing of the trip stays on a shared phone whatever happens next.
+    clearSaved();
+    const { error } = await supabase.auth.signOut();
+    // With no connection that leaves you signed in; this signs this device out regardless.
+    if (error) await supabase.auth.signOut({ scope: "local" });
   };
 
   return (
     <AuthContext.Provider
       value={{
-        user: session?.user ?? null,
+        user: session?.user ?? offlineUser,
         ready,
         signUp,
         signIn,
