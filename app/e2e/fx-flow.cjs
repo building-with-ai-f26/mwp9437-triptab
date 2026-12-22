@@ -45,7 +45,7 @@ async function run(browser, label, opts, result) {
   await fx.getByLabel('What the card charged for Chalet').fill('7700');
   await fx.getByRole('button', { name: 'Save' }).click();
   await p.getByTestId('fx-pending').first().waitFor({ state: 'detached' });
-  r.spend = (await p.getByText(/^Trip spend /).first().innerText()).trim();
+  r.spend = (await p.locator('section[aria-labelledby="money-title"]').innerText()).replace(/\s+/g, ' ').match(/Trip spend \S+/)?.[0];
 
   // A dinner confirmed in pounds, then the estimate kept.
   if (label === 'phone') await p.getByRole('tab', { name: /Itinerary/ }).click();
