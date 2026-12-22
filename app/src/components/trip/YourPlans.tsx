@@ -58,7 +58,7 @@ export function YourPlans({
         type="button"
         onClick={() => setOpen(true)}
         data-testid="your-plans"
-        className="glass-card-solid mt-4 flex w-full items-center gap-3 rounded-2xl p-4 text-left sm:mt-6"
+        className="surface mt-4 flex w-full items-center gap-3 rounded-2xl p-4 text-left sm:mt-6"
       >
         <span className="min-w-0 flex-1">
           <span className="block font-display text-lg font-semibold text-foreground">

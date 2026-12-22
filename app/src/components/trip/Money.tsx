@@ -662,14 +662,14 @@ export function TravelCard({
   const mine = travel.filter((f) => meId && isGoing(f, meId, itemPeople));
   if (compact && travel.length === 0 && !onStops) return null;
   const stopsButton = onStops && (
-    <Button variant="glass" size="sm" onClick={onStops}>
+    <Button variant="quiet" size="sm" onClick={onStops}>
       <MapPin /> Stops and dates
     </Button>
   );
 
   const seeEveryone = (
     <>
-      <Button variant="glass" size="sm" onClick={() => setEveryone(true)} disabled={travel.length === 0}>
+      <Button variant="quiet" size="sm" onClick={() => setEveryone(true)} disabled={travel.length === 0}>
         See everyone's
       </Button>
       <Dialog open={everyone} onClose={() => setEveryone(false)} title="Everyone's travel and lodging">
@@ -691,7 +691,7 @@ export function TravelCard({
 
   if (compact && mine.length === 0) {
     return (
-      <section className="glass-card-solid mt-4 flex flex-wrap items-center justify-between gap-2 rounded-2xl px-4 py-2" aria-labelledby="travel-title">
+      <section className="surface mt-4 flex flex-wrap items-center justify-between gap-2 rounded-2xl px-4 py-2" aria-labelledby="travel-title">
         <h2 id="travel-title" className="flex min-w-0 items-center gap-2 text-sm font-semibold">
           <Luggage className="size-4 shrink-0 text-primary" />
           <span className="truncate">
@@ -716,7 +716,7 @@ export function TravelCard({
       : "none yet";
 
   return (
-    <section className={`glass-card-solid rounded-2xl ${shut ? "px-4 py-2" : "p-4"} ${compact || collapsible ? "mt-4" : ""}`} aria-labelledby="travel-title">
+    <section className={`surface rounded-2xl ${shut ? "px-4 py-2" : "p-4"} ${compact || collapsible ? "mt-4" : ""}`} aria-labelledby="travel-title">
       {collapsible ? (
         <div className={`flex flex-wrap items-center justify-between gap-2 ${shut ? "" : "mb-2"}`}>
           <h2 id="travel-title" className="min-w-0 flex-1">
@@ -828,7 +828,7 @@ export function EveryonesTravel({
   // Dark in the dialog; light on a glass card (12/12).
   const tone = dark
     ? { card: "bg-white/5", hover: "hover:bg-white/10", text: "text-white", sub: "text-white/75", icon: "text-white/80" }
-    : { card: "bg-white/50", hover: "hover:bg-white/70", text: "text-foreground", sub: "text-muted-foreground", icon: "text-primary" };
+    : { card: "bg-[#f7f4ef]", hover: "hover:bg-[#efe9e0]", text: "text-foreground", sub: "text-muted-foreground", icon: "text-primary" };
   const name = (t: Traveler) => (t.id === meId ? "You" : t.name);
   // You first, then the trip's order.
   const ordered = [...travelers].sort((a, b) => (a.id === meId ? -1 : b.id === meId ? 1 : 0));

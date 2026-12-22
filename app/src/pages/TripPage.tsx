@@ -1524,7 +1524,7 @@ export default function TripPage({ sample }: { sample?: TripBundle } = {}) {
           <aside
             className={`pb-16 pt-4 sm:pt-6 ${
               overview
-                ? "sticky top-32 max-h-[calc(100dvh-8rem)] space-y-4 self-start overflow-y-auto"
+                ? "sticky top-28 max-h-[calc(100dvh-7rem)] space-y-4 self-start overflow-y-auto"
                 : wide && tab === "money"
                   ? "grid grid-cols-[380px_minmax(0,1fr)] items-start gap-8"
                   : wide && tab === "logistics"
@@ -1777,6 +1777,36 @@ export default function TripPage({ sample }: { sample?: TripBundle } = {}) {
                 )}
               </div>
             )}
+            {/* Money first: it is what most people open the trip for (12/22). */}
+            <div className={`space-y-4 ${overview || tab === "money" ? "" : "hidden"}`}>
+              <MoneyCard
+                travelers={travelers}
+                expenses={expenses}
+                balances={balances}
+                transfers={transfers}
+                meId={meId}
+                canEdit={editable}
+                payments={payments}
+                comingUpCents={(planPayments ?? []).filter((r) => !r.paid).reduce((n, r) => n + r.amount_cents, 0)}
+                lineCount={lineCount}
+                onShowAll={overview ? () => {
+                  pickTab("money");
+                  track("money list opened", { lines: lineCount });
+                } : undefined}
+                onAdd={() => setExpenseTarget({ kind: "general" })}
+                onSettleFx={async (e, cents) => {
+                  await settleFx(e.id, cents);
+                  track("fx settled", { kept: cents == null, currency: e.currency });
+                  await reload();
+                }}
+                onSettle={() => {
+                  setSettling(true);
+                  track("settle up viewed", { transfers: transfers.length, people: travelers.length });
+                }}
+              />
+              {!wide && moneyList("money-lines-title")}
+            </div>
+            {wide && tab === "money" && <div>{moneyList("money-lines-title")}</div>}
             {/* Actions: a card on Overview, and the Actions page under Logistics (Mike's call, 12/12). */}
             <div className={overview || tab === "todo" || (tab === "logistics" && logiPage === "actions") ? (!overview && wide && tab === "logistics" ? "mx-auto max-w-2xl" : "") : "hidden"}>
               <ActionsCard
@@ -1808,7 +1838,8 @@ export default function TripPage({ sample }: { sample?: TripBundle } = {}) {
                   await reload();
                 }}
               />
-              {packing && (
+              {/* Tips and packing have their own page under Logistics, so Overview stays short (12/22). */}
+              {packing && !(overview && logistics) && (
                 <div className="mt-4">
                   <PackingCards
                     bundle={packing}
@@ -1843,35 +1874,6 @@ export default function TripPage({ sample }: { sample?: TripBundle } = {}) {
               )}
             </div>
             {overview && travelCard}
-            <div className={`space-y-4 ${overview || tab === "money" ? "" : "hidden"}`}>
-              <MoneyCard
-                travelers={travelers}
-                expenses={expenses}
-                balances={balances}
-                transfers={transfers}
-                meId={meId}
-                canEdit={editable}
-                payments={payments}
-                comingUpCents={(planPayments ?? []).filter((r) => !r.paid).reduce((n, r) => n + r.amount_cents, 0)}
-                lineCount={lineCount}
-                onShowAll={overview ? () => {
-                  pickTab("money");
-                  track("money list opened", { lines: lineCount });
-                } : undefined}
-                onAdd={() => setExpenseTarget({ kind: "general" })}
-                onSettleFx={async (e, cents) => {
-                  await settleFx(e.id, cents);
-                  track("fx settled", { kept: cents == null, currency: e.currency });
-                  await reload();
-                }}
-                onSettle={() => {
-                  setSettling(true);
-                  track("settle up viewed", { transfers: transfers.length, people: travelers.length });
-                }}
-              />
-              {!wide && moneyList("money-lines-title")}
-            </div>
-            {wide && tab === "money" && <div>{moneyList("money-lines-title")}</div>}
             <div className={`space-y-4 ${overview || tab === "people" ? "" : "hidden"}`}>
             {peopleCard}
             {/* Phone: People is the Trip page (12/13), with what the header can't fit. */}
@@ -1891,7 +1893,7 @@ export default function TripPage({ sample }: { sample?: TripBundle } = {}) {
               />
             )}
             {!editable && (
-              <section className="glass-card-solid rounded-2xl p-4 text-sm text-muted-foreground">
+              <section className="surface rounded-2xl p-4 text-sm text-muted-foreground">
                 You're a viewer on this trip: you see every plan and who's going, you can opt in or out, and you can log your own cost on plans where everyone pays their own. Ask an owner
                 if you need to add or change something.
               </section>

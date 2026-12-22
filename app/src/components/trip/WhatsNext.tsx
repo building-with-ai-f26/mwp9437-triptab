@@ -101,7 +101,7 @@ export function WhatsNext({
   const shown = lines.slice(0, compact && !more ? 1 : 3);
   const hidden = Math.min(lines.length, 3) - shown.length;
   return (
-    <section aria-labelledby="whats-next-title" className={`glass-card-solid mt-4 rounded-2xl sm:mt-6 ${compact ? "px-4 py-2" : "p-4"}`} data-testid="whats-next">
+    <section aria-labelledby="whats-next-title" className={`surface mt-4 rounded-2xl sm:mt-6 ${compact ? "px-4 py-2" : "p-4"}`} data-testid="whats-next">
       <div className="flex items-center justify-between gap-2">
         <h2 id="whats-next-title" className="font-display text-lg font-semibold">
           What's next
