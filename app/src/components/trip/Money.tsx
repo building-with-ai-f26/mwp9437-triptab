@@ -430,6 +430,7 @@ export function MoneyCard({
 
       <p className="label-luxury mt-3 text-[11px] text-muted-foreground">Your balance</p>
       <p
+        data-testid="my-balance"
         className={`font-display text-[2rem] font-bold leading-tight tabular-nums ${mine.balance > 0 ? "text-green-800" : mine.balance < 0 ? "text-red-700" : ""}`}
       >
         {mine.balance > 0 ? `You're owed ${dollars(mine.balance)}` : mine.balance < 0 ? `You owe ${dollars(-mine.balance)}` : "You're even"}

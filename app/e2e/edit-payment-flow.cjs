@@ -10,7 +10,7 @@ const h = require('./helpers.cjs');
 
 const money = (page) => page.locator('section[aria-labelledby="money-title"]');
 const lines = (page) => page.locator('section[aria-labelledby="money-lines-title"]');
-const balance = async (page) => (await money(page).locator('.font-display.text-2xl').innerText()).trim();
+const balance = async (page) => (await money(page).getByTestId('my-balance').innerText()).trim();
 
 (async () => {
   const browser = await chromium.launch({ args: ['--disable-blink-features=AutomationControlled'] });

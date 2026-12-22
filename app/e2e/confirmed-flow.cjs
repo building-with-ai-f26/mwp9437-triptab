@@ -48,7 +48,7 @@ async function run(browser, label, opts, result) {
   r.carAfter = (await car.innerText()).replace(/\s+/g, ' ');
   // Paid: the status is locked until the cost is undone.
   await car.click();
-  await h.dlg(p).getByText('Confirmed and paid. Undo the confirmation to change its status.').waitFor();
+  await h.dlg(p).getByText('Paid. Undo the confirmation to change its status.').waitFor();
   r.paidLocked = (await h.dlg(p).getByRole('group', { name: 'Status' }).count()) === 0;
   await h.dlg(p).getByRole('button', { name: 'Close' }).click();
   r.legend = (await p.getByTestId('legend').innerText()).replace(/\s+/g, ' ');

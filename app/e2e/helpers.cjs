@@ -19,8 +19,16 @@ const DESKTOP = {
 const PHONE = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, userAgent: devices['iPhone 13'].userAgent };
 const errors = [];
 
-async function context(browser, opts) {
+/** A plan opens to read, with Edit a tap away (12/22). The flows check the form, so by default an
+ *  Owner's Edit is tapped as soon as it shows; pass { readView: true } to see what a person sees. */
+async function context(browser, opts, { readView = false } = {}) {
   const ctx = await browser.newContext(opts);
+  if (!readView) {
+    await ctx.addInitScript(() => {
+      const tap = () => document.querySelector('dialog[open] [data-testid="plan-edit"]')?.click();
+      new MutationObserver(tap).observe(document, { childList: true, subtree: true, attributes: true, attributeFilter: ['open'] });
+    });
+  }
   await ctx.addInitScript(() => {
     try { localStorage.setItem('triptab.test_run', '1'); } catch {}
     // The flows check other things; tour-flow checks Show me around itself.

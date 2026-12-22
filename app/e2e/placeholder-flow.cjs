@@ -9,7 +9,7 @@ const h = require('./helpers.cjs');
 
 const people = (page) => page.locator('section[aria-labelledby="people-title"]');
 const money = (page) => page.locator('section[aria-labelledby="money-title"]');
-const balance = async (page) => (await money(page).locator('.font-display.text-2xl').innerText()).trim();
+const balance = async (page) => (await money(page).getByTestId('my-balance').innerText()).trim();
 
 async function run(browser, label, opts, result) {
   const r = (result[label] = {});
