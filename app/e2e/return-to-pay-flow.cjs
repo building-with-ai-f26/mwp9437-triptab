@@ -2,7 +2,7 @@
 // a device that remembers nothing, by a personal invite whose spot is taken:
 //  - the invite says the spot is taken and leads with Sign in, with no name box; signing in opens the trip;
 //  - Show me around doesn't start again: "seen" is kept with the account;
-//  - "You owe Mike" opens Settle up, with Money behind it;
+//  - "You owe Mike" opens Settle up, with Money behind it and what's owed above the pay-you-back question;
 //  - someone new can still join from that invite; someone already on the trip goes straight to it;
 //    and an account that isn't on the trip is told so, and isn't joined without a tap.
 // Run with `npm run dev` going.
@@ -72,6 +72,8 @@ async function run(browser, label, opts, result) {
   await h.dlg(n).getByRole('heading', { name: 'Settle up' }).waitFor();
   await h.dlg(n).getByTestId('transfer').first().waitFor();
   r.settleOpens = (await h.dlg(n).getByTestId('transfer').first().innerText()).replace(/\s+/g, ' ').trim();
+  // What Vic owes comes before "How should people pay you back?".
+  r.owedFirst = (await h.dlg(n).getByTestId('transfer').first().boundingBox()).y < (await h.dlg(n).getByTestId('ask-my-pay').boundingBox()).y;
   r.settleOverflow = await h.overflowX(n);
   await h.shot(n, `return-settle-up-${label}`);
   await h.dlg(n).getByRole('button', { name: 'Done' }).click();
@@ -126,7 +128,7 @@ async function run(browser, label, opts, result) {
     await run(browser, 'phone', h.PHONE, result);
     for (const [label, r] of Object.entries(result)) {
       const ok = /for Vic, and that spot is taken/.test(r.says) && r.noNameBox && r.inviteOverflow <= 0 && r.tourAgain === 0 &&
-        /\$100/.test(r.settleOpens) && r.settleOverflow <= 0 && r.moneyBehind && r.straightThrough && r.newPersonJoins &&
+        /\$100/.test(r.settleOpens) && r.owedFirst && r.settleOverflow <= 0 && r.moneyBehind && r.straightThrough && r.newPersonJoins &&
         r.notJoinedUnasked && r.otherOverflow <= 0 && r.noDuplicate;
       if (!ok) result.failure = `${label}: a check failed`;
     }

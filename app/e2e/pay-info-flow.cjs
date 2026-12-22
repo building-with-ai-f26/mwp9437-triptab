@@ -18,7 +18,7 @@ async function run(browser, label, opts, result) {
   // ---------- The Owner starts a trip and adds Vic with a guess at his Venmo ----------
   const o = h.watch(await (await h.context(browser, opts)).newPage(), `owner-${label}`);
   await h.startSkiTrip(o, `pay-${label}`);
-  await tab(o, 'People');
+  await h.openPeople(o);
   await people(o).getByRole('button', { name: 'Add', exact: true }).click();
   let d = h.dlg(o);
   await d.getByLabel('Name').fill('Vic');
@@ -67,7 +67,7 @@ async function run(browser, label, opts, result) {
   // ---------- The Owner: Vic's row is locked to him ----------
   await o.reload();
   await o.getByRole('heading', { name: 'Your Itinerary' }).waitFor();
-  await tab(o, 'People');
+  await h.openPeople(o);
   const vicRow = people(o).locator('li').filter({ hasText: 'Vic' });
   r.vicLine = (await vicRow.getByTestId('pay-line').innerText()).trim();
   // The lock is a button that says what it means (Mike's 11/19 review: tapping it did nothing).
