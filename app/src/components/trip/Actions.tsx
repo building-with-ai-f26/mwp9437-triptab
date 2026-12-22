@@ -105,7 +105,7 @@ export function ActionsCard({
         />
         <div className="min-w-0 flex-1">
           <p className={`text-[15px] leading-snug ${a.done ? "text-muted-foreground line-through" : "font-semibold"}`}>{a.title}</p>
-          <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] text-muted-foreground">
+          <div className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-[13px] text-muted-foreground">
             {who >= 0 && (
               <span
                 className="grid size-6 shrink-0 place-items-center rounded-full text-[10px] font-bold text-foreground"
@@ -118,7 +118,7 @@ export function ActionsCard({
             {canEdit ? (
               <select
                 aria-label={`Who has "${a.title}"`}
-                className="h-8 max-w-40 rounded-full border border-foreground/20 bg-white px-2.5 text-[13px] text-foreground"
+                className="h-8 max-w-40 rounded-full border border-foreground/20 bg-white pl-2 pr-0.5 text-[13px] text-foreground"
                 value={a.assignee ?? ""}
                 onChange={(e) => run(() => onAssign(a, e.target.value || null))}
               >
@@ -137,7 +137,7 @@ export function ActionsCard({
             )}
             {a.due_day && (
               <span className={`inline-flex items-center gap-1 ${late ? "font-semibold text-red-800" : ""}`}>
-                <CalendarDays className="size-3.5" aria-hidden /> {late ? "was due" : "by"} {longDay(a.due_day)}
+                <CalendarDays className="hidden size-3.5 sm:block" aria-hidden /> {late ? "was due" : "by"} {longDay(a.due_day)}
               </span>
             )}
           </div>
