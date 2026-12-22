@@ -16,7 +16,6 @@ import {
   partOfTime,
   PAY_MODE_LABEL,
   SPILL_DAYS,
-  STATUS_LABEL,
   togglePart,
   tripDays,
   dayChip,
@@ -36,7 +35,7 @@ import { foreignLabel, toUsdCents, withoutPricedLine } from "../../lib/rates";
 import { CurrencySelect } from "./Currency";
 import { useUsdRate } from "../../lib/useUsdRate";
 import type { ItemInput } from "../../lib/api";
-import { whenText, type TimelineDay } from "../../lib/timeline";
+import type { TimelineDay } from "../../lib/timeline";
 import { PickSlot } from "./PickSlot";
 import { repeatable, repeatOnDays, splitDays, type RepeatCost } from "../../lib/repeat";
 import { PlaceInput } from "../PlaceInput";
@@ -45,6 +44,8 @@ import { BookTable } from "./BookTable";
 import { TravelWhen } from "./TravelWhen";
 import { travelPlacement, type TravelWhenValue } from "../../lib/travelTimes";
 import { searchAddresses, type AddressPlace } from "../../lib/places";
+import { PlanView } from "./PlanView";
+import { track } from "../../lib/analytics";
 import { planPrice, type PaidTotal } from "../../lib/schedule";
 
 export interface ItemDialogState {
@@ -110,6 +111,9 @@ export function ItemDialog({
   onAddMany,
   onSplit,
   weekDays,
+  view,
+  by = null,
+  price = null,
 }: {
   state: ItemDialogState | null;
   trip: Trip;
@@ -153,7 +157,20 @@ export function ItemDialog({
   onAddMany?: (plans: { input: ItemInput; paid: PaidNow | undefined }[]) => Promise<void>;
   /** T6: an existing activity or meal over several days, split into one plan per day. */
   onSplit?: (item: Item) => Promise<void>;
+  /** An existing plan opens to read first (12/22): its who's in and its cost, without the settings. */
+  view?: { going: ReactNode; cost: ReactNode };
+  /** "Suggested by Sam", when it's known. */
+  by?: string | null;
+  /** Its price as on its card. */
+  price?: string | null;
 }) {
+  // Which plan is being edited: a tap on a plan's card opens it to read, and Edit opens the form.
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const openId = state?.item?.id ?? null;
+  useEffect(() => {
+    if (!openId) setEditingId(null);
+  }, [openId]);
+  const editing = canEdit && openId !== null && editingId === openId;
   // Closing (Done, the X, Escape or a tap outside) asks the form first: it saves what's pending,
   // or keeps the dialog open once to show what needs fixing.
   const closer = useRef<(() => Promise<boolean>) | null>(null);
@@ -164,12 +181,16 @@ export function ItemDialog({
     <Dialog
       open={state !== null}
       onClose={requestClose}
-      title={state?.item ? (canEdit ? "Edit plan" : state.item.title) : state?.kind === "stay" ? "Add a stay" : "Add a plan"}
+      title={state?.item ? (editing ? "Edit plan" : state.item.title) : state?.kind === "stay" ? "Add a stay" : "Add a plan"}
     >
       {state && (
         <ItemForm
           key={state.item?.id ?? `${state.day}-${state.part}-${state.kind}`}
-          {...{ state, trip, weekDays, travelers, meId, canEdit, stopOn, lodgingOn, hasCost, scheduleCents, paidTotal, confirmsItself, onImport, onAskAi, onSeeAlternatives, onConfirmCost, onClose, onSave, onDelete, onAddMany, onSplit }}
+          {...{ state, trip, weekDays, travelers, meId, canEdit, stopOn, lodgingOn, hasCost, scheduleCents, paidTotal, confirmsItself, onImport, onAskAi, onSeeAlternatives, onConfirmCost, onClose, onSave, onDelete, onAddMany, onSplit, view, by, price, editing }}
+          onEdit={() => {
+            setEditingId(openId);
+            track("plan edit opened", { kind: state.item?.kind });
+          }}
           goingExtras={state.item ? extras : undefined}
           costExtras={state.item ? costExtras : undefined}
           onRequestClose={requestClose}
@@ -208,6 +229,11 @@ function ItemForm({
   onAskAi,
   onSeeAlternatives,
   onConfirmCost,
+  view,
+  by,
+  price,
+  editing,
+  onEdit,
 }: {
   state: ItemDialogState;
   trip: Trip;
@@ -242,6 +268,12 @@ function ItemForm({
   /** An existing plan: Ask AI for others like it on the same day and part (12/7). */
   onSeeAlternatives?: (seed: AltSeed) => void;
   onConfirmCost?: () => void;
+  view?: { going: ReactNode; cost: ReactNode };
+  by: string | null;
+  price: string | null;
+  /** The form; otherwise an existing plan is shown to read. */
+  editing: boolean;
+  onEdit: () => void;
 }) {
   const it = state.item;
   const [kind, setKind] = useState<ItemKind>(it?.kind ?? state.kind);
@@ -526,52 +558,20 @@ function ItemForm({
       ? `about ${dollars(estCents)}${!isStay && costType === "per_person" ? " a person" : ""}`
       : "none yet";
 
-  if (!canEdit && it) {
+  if (it && !editing) {
     return (
-      <div className="space-y-3 text-sm text-white/85">
-        <p>
-          <span className="label-luxury block text-white/55">When</span>
-          {whenText(it)}
-        </p>
-        <p>
-          <span className="label-luxury block text-white/55">Status</span>
-          {STATUS_LABEL[it.status]}
-          {it.est_cents != null && it.status !== "confirmed" ? `, about ${dollars(it.est_cents)}` : ""}
-        </p>
-        <p>
-          <span className="label-luxury block text-white/55">Who pays</span>
-          {PAY_MODE_LABEL[it.pay_mode]}
-        </p>
-        {it.location && (
-          <p>
-            <span className="label-luxury block text-white/55">Where</span>
-            {it.location}
-          </p>
-        )}
-        {it.kind === "meal" && <BookTable name={it.title} location={it.location} near={stopOn?.(it.day) ?? null} />}
-        {it.link && (
-          <p>
-            <span className="label-luxury block text-white/55">Link</span>
-            <a
-              href={it.link}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 font-semibold text-white underline underline-offset-4"
-            >
-              {linkHost(it.link)} <ExternalLink className="size-3.5" />
-            </a>
-          </p>
-        )}
-        {it.notes && (
-          <p className="whitespace-pre-line">
-            <span className="label-luxury block text-white/55">Notes</span>
-            {it.notes}
-          </p>
-        )}
-        <p className="text-xs text-white/70">Only the trip's owners can change plans.</p>
-        {goingExtras}
-        {costExtras}
-      </div>
+      <PlanView
+        item={it}
+        paid={hasCost}
+        by={by}
+        price={price}
+        near={stopOn?.(it.day) ?? null}
+        going={view?.going}
+        cost={view?.cost}
+        onEdit={canEdit ? onEdit : undefined}
+        onConfirmCost={canEdit ? onConfirmCost : undefined}
+        onSeeAlternatives={canEdit && onSeeAlternatives ? () => onSeeAlternatives({ title: it.title, location: it.location, kind: it.kind, day: it.day, part: it.part }) : undefined}
+      />
     );
   }
 
@@ -863,7 +863,7 @@ function ItemForm({
                         setRun(run.from, run.to);
                       }}
                       className={`min-h-9 rounded-full px-3.5 text-sm transition-colors ${
-                        on ? "bg-primary font-semibold text-white" : "border border-white/15 bg-white/5 text-white/80 hover:bg-white/15"
+                        on ? "bg-primary font-semibold text-primary-foreground" : "border border-white/15 bg-white/5 text-white/80 hover:bg-white/15"
                       }`}
                     >
                       {PART_LABEL[p]}
@@ -983,7 +983,7 @@ function ItemForm({
                             disabled={base}
                             onClick={() => setMoreDays((all) => (all.includes(d) ? all.filter((x) => x !== d) : [...all, d]))}
                             className={`flex min-h-11 min-w-11 flex-col items-center justify-center rounded-xl px-1.5 text-[11px] leading-tight transition-colors ${
-                              on ? "bg-primary font-semibold text-white" : "border border-white/15 bg-white/5 text-white/80 hover:bg-white/15"
+                              on ? "bg-primary font-semibold text-primary-foreground" : "border border-white/15 bg-white/5 text-white/80 hover:bg-white/15"
                             } ${base ? "opacity-90" : ""}`}
                           >
                             <span>{chip.weekday}</span>
@@ -1090,7 +1090,7 @@ function ItemForm({
       {/* Confirmed means it's happening; its cost can come later (C21, Mike's call 11/20). A plan whose
           cost is in stays Confirmed until that's undone. */}
       {paidNow ? null : it?.status === "confirmed" && hasCost ? (
-        <p className="mb-3 text-sm text-white/70">Confirmed and paid. Undo the confirmation to change its status.</p>
+        <p className="mb-3 text-sm text-white/70">Paid. Undo the confirmation to change its status.</p>
       ) : (
         <DarkField
           group
@@ -1126,7 +1126,7 @@ function ItemForm({
           summary={
             it
               ? it.status === "confirmed" && hasCost
-                ? "Confirmed and paid"
+                ? "Paid"
                 : `${PAY_MODE_LABEL[it.pay_mode]} · ${costSummary}`
               : `${costSummary}${!paidNow ? ` · ${PAY_MODE_LABEL[payMode]}` : ""}`
           }

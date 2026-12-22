@@ -112,7 +112,7 @@ export function YourPlans({
                       disabled={busy === item.id}
                       onClick={() => set(item, !going)}
                       className={`min-h-11 w-[4.5rem] shrink-0 rounded-full text-sm font-semibold transition-colors ${
-                        going ? "border border-white/30 text-white" : "bg-white/90 text-foreground"
+                        going ? "border border-white/30 text-white" : "bg-primary text-primary-foreground"
                       }`}
                     >
                       {going ? "Drop" : "Join"}

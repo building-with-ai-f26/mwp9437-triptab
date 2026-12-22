@@ -118,7 +118,7 @@ export function PlaceInput<P extends Place = Place>({
           id={listId}
           role="listbox"
           aria-label={`Places for ${label.toLowerCase()}`}
-          className="absolute inset-x-0 top-full z-30 mt-1 overflow-hidden rounded-2xl border border-border bg-white/95 py-1 text-foreground shadow-lg backdrop-blur"
+          className="absolute inset-x-0 top-full z-30 mt-1 overflow-hidden rounded-2xl border border-border bg-paper py-1 text-foreground shadow-lg backdrop-blur"
         >
           {keepTyped && value.trim().length >= 6 && (
             <li

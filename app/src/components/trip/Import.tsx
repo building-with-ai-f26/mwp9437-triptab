@@ -542,7 +542,7 @@ export function ImportDialog({
                                 patch(i, { part: PARTS[run.from], end_part: run.to > run.from ? PARTS[run.to] : null });
                               }}
                               className={`min-h-9 rounded-full px-3 text-sm transition-colors ${
-                                on ? "bg-primary font-semibold text-white" : "border border-white/15 bg-white/5 text-white/80 hover:bg-white/15"
+                                on ? "bg-primary font-semibold text-primary-foreground" : "border border-white/15 bg-white/5 text-white/80 hover:bg-white/15"
                               }`}
                             >
                               {PART_LABEL[p]}

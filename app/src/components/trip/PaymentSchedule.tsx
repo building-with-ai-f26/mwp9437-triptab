@@ -212,7 +212,7 @@ export function PaymentSchedule({
         </div>
       )}
       {canEdit && !open && balance.kind === "unknown" && (
-        <div className="space-y-2 rounded-xl bg-black/20 p-3" data-testid="balance-unknown">
+        <div className="space-y-2 rounded-xl bg-white/5 p-3" data-testid="balance-unknown">
           <p className="text-xs text-white/70">
             This booking is priced in {balance.currency}. Add payment {balance.position + 1}'s {balance.currency} amount and TripTab works out what's left to pay.
           </p>
@@ -306,7 +306,7 @@ function PaymentForm({
   const ok = cents != null && !Number.isNaN(cents) && cents > 0 && Boolean(payer) && !(chargedCents != null && (Number.isNaN(chargedCents) || chargedCents <= 0));
 
   return (
-    <div role="group" aria-label={submit === "Add payment" ? "New payment" : "Edit payment"} className="mt-2 space-y-2 rounded-xl bg-black/20 p-3" data-testid="payment-form">
+    <div role="group" aria-label={submit === "Add payment" ? "New payment" : "Edit payment"} className="mt-2 space-y-2 rounded-xl bg-white/5 p-3" data-testid="payment-form">
       <Segmented
         label="This payment is"
         value={paid ? "paid" : "due"}
@@ -394,7 +394,7 @@ function ChargedPrompt({ estimate, label, busy, onCancel, onSave }: { estimate: 
   const [v, setV] = useState(centsText(estimate));
   const c = typedCents(v);
   return (
-    <div role="group" aria-label="Mark paid" className="mt-2 space-y-2 rounded-xl bg-black/20 p-3">
+    <div role="group" aria-label="Mark paid" className="mt-2 space-y-2 rounded-xl bg-white/5 p-3">
       <DarkField label={`What did your card charge for ${label}? (USD)`}>
         <input className="field-dark" inputMode="decimal" value={v} onChange={(e) => setV(e.target.value)} aria-label="Card charged" />
       </DarkField>
