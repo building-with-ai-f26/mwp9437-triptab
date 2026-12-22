@@ -330,7 +330,7 @@ interface Drag {
 function ConfirmedBadge({ paid, className = "" }: { paid: boolean; className?: string }) {
   return (
     <span
-      className={`flex h-5 items-center gap-0.5 rounded-full bg-green-500/20 px-1.5 text-2xs font-bold text-green-700 ${className}`}
+      className={`flex h-5 items-center gap-0.5 rounded-full bg-green-500/20 px-1.5 text-2xs font-bold text-green-800 ${className}`}
       role="img"
       aria-label={paid ? "Confirmed and paid" : "Confirmed"}
       title={paid ? "Confirmed and paid" : "Confirmed"}

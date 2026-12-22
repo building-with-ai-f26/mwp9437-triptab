@@ -42,7 +42,7 @@ export function WeekView({ days, actions }: { days: TimelineDay[]; actions: Time
             {/* The same Confirmed and Paid marks as the day view (DESIGN.md: the week view draws the same). */}
             {confirmed && (!placed || placed.first) && (
               <span
-                className="ml-auto flex h-4 shrink-0 items-center gap-0.5 rounded-full bg-green-500/20 px-1 text-2xs font-bold text-green-700"
+                className="ml-auto flex h-4 shrink-0 items-center gap-0.5 rounded-full bg-green-500/20 px-1 text-2xs font-bold text-green-800"
                 role="img"
                 aria-label={paid ? "Confirmed and paid" : "Confirmed"}
                 title={paid ? "Confirmed and paid" : "Confirmed"}
