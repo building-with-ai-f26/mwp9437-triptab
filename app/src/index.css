@@ -27,7 +27,15 @@
   --color-sage: hsl(155 20% 55%);
   --color-destructive: hsl(0 72% 51%);
 
-  --tracking-luxury: 0.15em;
+  /* Small text (12/22): nothing under 12px but initials in a circle. text-xs is every meta line,
+     13px, up from Tailwind's 12; text-2xs is for tags, tab names and the week's narrow columns. */
+  --text-xs: 0.8125rem;
+  --text-xs--line-height: calc(1.125 / 0.8125);
+  --text-2xs: 0.75rem;
+  --text-2xs--line-height: calc(1 / 0.75);
+
+  /* 0.1em at 12px takes about the room 0.15em took at 11px. */
+  --tracking-luxury: 0.1em;
 
   --animate-kenburns: kenburns 25s ease-in-out infinite;
   @keyframes kenburns {
@@ -120,14 +128,12 @@
 
 /* Dark readable glass for dialogs. Spring's mobile fix: no backdrop-filter inside dialogs
    (it breaks on mobile WebKit), so the dialog version is fully opaque from the start. */
-/* The sticky top bar and day strip: glass, but solid enough that what scrolls under them never
-   reads through the trip's title (11/16). */
+/* The sticky top bar and day strip. Solid since 12/22: at 92% a plan's title still showed faintly
+   through them while it scrolled under. A hairline marks the edge. */
 @utility glass-bar {
   position: relative;
-  background: rgba(246, 241, 233, 0.92);
-  backdrop-filter: blur(20px) saturate(1.3);
-  -webkit-backdrop-filter: blur(20px) saturate(1.3);
-  border: 1px solid rgba(255, 255, 255, 0.35);
+  background: rgb(246, 241, 233);
+  border: 1px solid color-mix(in oklab, var(--color-foreground) 12%, transparent);
   box-shadow: 0 4px 20px rgba(0, 0, 0, 0.06);
 }
 
@@ -181,7 +187,7 @@
 }
 
 @utility label-luxury {
-  font-size: 10px;
+  font-size: var(--text-2xs);
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: var(--tracking-luxury);
@@ -309,6 +315,13 @@
   label:has(> input[type="checkbox"]),
   label:has(> input[type="radio"]) {
     min-height: 44px;
+  }
+  /* iPhone Safari zooms the whole page when a field under 16px takes focus, and doesn't zoom back
+     (12/22). Every field and dropdown is 16px here, whatever size its own classes give it. */
+  select,
+  textarea,
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]) {
+    font-size: 16px;
   }
 }
 

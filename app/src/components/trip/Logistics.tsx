@@ -330,7 +330,7 @@ function MonthGrid({ month, cell, gridProps }: { month: string; cell: (day: stri
       <h3 className="mb-1 text-sm font-bold">{label}</h3>
       <div className="grid grid-cols-7 gap-1 text-center" role="group" aria-label={label} {...gridProps}>
         {WEEKDAYS.map((w, i) => (
-          <span key={i} aria-hidden className="text-[11px] font-semibold text-muted-foreground">
+          <span key={i} aria-hidden className="text-2xs font-semibold text-muted-foreground">
             {w}
           </span>
         ))}
@@ -376,7 +376,7 @@ function HeatLegend() {
     </span>
   );
   return (
-    <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-muted-foreground" data-testid="heat-legend">
+    <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-2xs text-muted-foreground" data-testid="heat-legend">
       {sw("bg-[#d5e5dd]", "a few")}
       {sw("bg-[#9fc2b3]", "half")}
       {sw("bg-[#4a7a66]", "most")}
@@ -637,7 +637,7 @@ function MarkCalendar({
                 }`}
               >
                 {Number(d.slice(8))}
-                <span className="mt-0.5 text-[11px] font-bold">{free > 0 ? free : ""}</span>
+                <span className="mt-0.5 text-2xs font-bold">{free > 0 ? free : ""}</span>
                 {on && (
                   <span aria-hidden className="absolute -right-1 -top-1 grid size-4 place-items-center rounded-full bg-[#c08a2e] text-white shadow">
                     <Check className="size-2.5" strokeWidth={4} />
@@ -791,7 +791,7 @@ function GroupResults({
                   } ${inRange ? "outline-2 outline-offset-1 outline-primary" : ""}`}
                 >
                   {Number(d.slice(8))}
-                  <span className="mt-0.5 text-[11px] font-bold">{free || ""}</span>
+                  <span className="mt-0.5 text-2xs font-bold">{free || ""}</span>
                   {note && <span aria-hidden className="absolute right-1 top-1 size-1.5 rounded-full bg-gold-dark" />}
                 </button>
               );
@@ -1443,12 +1443,12 @@ const ROW_LABEL: Record<LogisticsPage, string> = { dates: "Dates", transit: "Tra
 function StateChip({ state }: { state: RowState }) {
   if (state === "set")
     return (
-      <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-green-100 px-2 py-0.5 text-[11px] font-semibold text-green-900">
+      <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-green-100 px-2 py-0.5 text-2xs font-semibold text-green-900">
         <Check className="size-3" /> Set
       </span>
     );
-  if (state === "you") return <span className="shrink-0 rounded-full bg-gold-light px-2 py-0.5 text-[11px] font-semibold text-gold-dark">Needs you</span>;
-  return <span className="shrink-0 rounded-full bg-white/70 px-2 py-0.5 text-[11px] font-semibold text-muted-foreground">Open</span>;
+  if (state === "you") return <span className="shrink-0 rounded-full bg-gold-light px-2 py-0.5 text-2xs font-semibold text-gold-dark">Needs you</span>;
+  return <span className="shrink-0 rounded-full bg-white/70 px-2 py-0.5 text-2xs font-semibold text-muted-foreground">Open</span>;
 }
 
 export function LogisticsRows({ rows, onOpen }: { rows: { page: LogisticsPage; summary: RowSummary }[]; onOpen: (p: LogisticsPage) => void }) {
@@ -1607,7 +1607,7 @@ function StayPeople({ stay, travelers, itemPeople, meId }: { stay: Item; travele
         <span
           key={t.id}
           title={name(t)}
-          className="grid size-7 place-items-center rounded-full bg-[#efe6da] text-[10px] font-bold tracking-tight text-foreground"
+          className="grid size-7 place-items-center rounded-full bg-[#efe6da] text-[11px] font-bold tracking-tight text-foreground"
           style={{ background: personTone(travelers.findIndex((x) => x.id === t.id)) ?? undefined }}
         >
           {initials(t.name)}

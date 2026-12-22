@@ -70,7 +70,7 @@ async function run(browser, label, opts, result) {
   const tripId = url.match(/trips\/([0-9a-f-]{36})/)[1];
 
   // 1. A ski day on seven days: Sat 2/6, then six more ticked.
-  const d = await addOnDays(p, '2027-02-06', 'Add to morning', 'Ski day', null, ['Sun, Feb 7', 'Mon, Feb 8', 'Tue, Feb 9', 'Wed, Feb 10', 'Thu, Feb 11', 'Fri, Feb 12']);
+  const d = await addOnDays(p, '2027-02-06', 'Add to morning', 'Ski day', null, ['Sun 2/7', 'Mon 2/8', 'Tue 2/9', 'Wed 2/10', 'Thu 2/11', 'Fri 2/12']);
   r.summary = (await d.getByRole('button', { name: /Times, or more days/ }).innerText()).replace(/\s+/g, ' ');
   await d.getByTestId('more-days').scrollIntoViewIfNeeded();
   await h.shot(p, `repeat-more-days-${label}`);
@@ -101,7 +101,7 @@ async function run(browser, label, opts, result) {
   await h.shot(p, `repeat-cards-${label}`);
 
   // 2. Three days not in a row: Fri 2/5, Sun 2/7, Wed 2/10.
-  const d2 = await addOnDays(p, '2027-02-05', 'Add to evening', 'Fondue night', 'Meal', ['Sun, Feb 7', 'Wed, Feb 10']);
+  const d2 = await addOnDays(p, '2027-02-05', 'Add to evening', 'Fondue night', 'Meal', ['Sun 2/7', 'Wed 2/10']);
   await d2.getByRole('button', { name: 'Add to trip' }).click();
   await p.locator('dialog[open]').waitFor({ state: 'detached' });
   await first(p, '2027-02-10', 'Fondue night').first().waitFor();

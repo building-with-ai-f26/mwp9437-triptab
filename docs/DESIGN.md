@@ -34,8 +34,10 @@ Spring also defined a `.dark` palette; it was never switched on in the app, so t
 From [spring `index.css`](https://github.com/mwp9437/triptab-RETIRED/blob/main/src/index.css) (the Google Fonts `@import`, the `body` and `h1`..`h6` rules, `.font-display`, `.tracking-luxury`) and `tailwind.config.ts` (`fontFamily`).
 
 - **Schibsted Grotesk** (Google Fonts, 400 to 900, with true italics) for everything: headings, body, inputs and buttons (Mike's call, 12/12, replacing spring's Playfair Display and DM Sans, which read as generic). Headings (`h1` to `h4` and `.font-display`) use it bold with `letter-spacing: -0.01em`. Headings that set the mood are italic: "Plan it. Split it. Live it." on the landing page, "Your Itinerary" and "My Trips".
-- **Small uppercase labels:** `text-[10px] uppercase tracking-luxury` where `tracking-luxury` is `letter-spacing: 0.15em`. Used for the date under each day title and the section labels in the sidebar (`Dashboard.tsx`).
+- **Small uppercase labels:** `label-luxury`, 12px uppercase with `letter-spacing: 0.1em` (10px at 0.15em until 12/22). Used for the date under each day title and the section labels in the sidebar (`Dashboard.tsx`).
 - Sizes: landing headline `text-3xl sm:text-4xl md:text-5xl font-bold italic`; page title `font-display font-bold text-lg`; item titles `font-body text-sm` (medium weight when solid, italic when suggested); meta lines `text-xs text-muted-foreground`.
+- **Small text has a floor (12/22):** `text-xs` is 13px and carries every meta line; `text-2xs` is 12px, for tags, tab names and the week's narrow columns. Only initials in a circle and counts on a badge go to 11px. On a phone every field and dropdown is 16px, so iPhone Safari doesn't zoom the page. `app/e2e/readable-flow.cjs` checks all of it.
+- **Names for Voice Control and screen readers (12/22):** a control's spoken name holds the words you see on it ("Fri 1/15: 2 plans"), and a plan card has no `aria-label`, so all of it is read.
 
 ## 3. Glass recipes
 
@@ -45,7 +47,8 @@ All from the `@layer utilities` block in [spring `index.css`](https://github.com
 | --- | --- | --- | --- | --- | --- |
 | `.glass` | white 8% | `blur(8px) saturate(1.3)` | white 15% | inset top highlight white 20% | Small chips: day chips, icon buttons, the day-number tile |
 | `.glass-dark` | black 12% | `blur(8px) saturate(1.3)` | white 8% | inset white 10% | Dark chips (rare) |
-| `.glass-card` | white 12% | `blur(12px) saturate(1.4) brightness(1.05)` | white 25% | `0 8px 32px rgba(0,0,0,.08)` plus inset highlights | Sticky header, sticky day-chip bar, landing entry cards, trip cards |
+| `.glass-card` | white 12% | `blur(12px) saturate(1.4) brightness(1.05)` | white 25% | `0 8px 32px rgba(0,0,0,.08)` plus inset highlights | Landing entry cards, trip cards |
+| `.glass-bar` | solid rgb(246,241,233) (92% with a blur until 12/22, when titles still showed through) | none | hairline, foreground 12% | `0 4px 20px rgba(0,0,0,.06)` | Sticky header, sticky day strip |
 | `.glass-card-solid` | white 25% | `blur(16px) saturate(1.4) brightness(1.05)` | white 30% | same as `.glass-card` | Sidebar cards (the readable layer); itinerary items were glass until 11/19 and are opaque white now (section 7) |
 | `.glass-card-readable` | rgb(30,30,30) at 88% | `blur(20px) saturate(1.3)` | white 15% | `0 8px 32px rgba(0,0,0,.3)` | Dialogs and drawers: dark glass with white text |
 
@@ -77,7 +80,7 @@ All four transition `all 0.3s cubic-bezier(0.4, 0, 0.2, 1)`.
 From `Dashboard.tsx` (the "Left: Itinerary" column).
 
 - **Layout:** two columns at `lg` (1024px) and up: the itinerary on the left (`flex-1`) and a 380px glass sidebar on the right with actions and money. On phones, a three-way tab toggle (Schedule, Details, Expenses) sits under the header: `flex-1 py-2 rounded-xl text-sm font-display font-semibold`, the active tab as `glass-card shadow-md`.
-- **Sticky header:** `glass-card`, `border-b border-white/15`, trip name in `font-display font-bold`.
+- **Sticky header:** `glass-bar` (spring: `glass-card`), trip name in `font-display font-bold`.
 - **Day chips:** a sticky, horizontally scrolling row (`sticky top-0 z-30 glass-card overflow-x-auto`). Each chip is `glass rounded-2xl min-w-[36px] sm:min-w-[40px]` with the weekday in bold over the date number; tapping scrolls to that day. **Rebuild:** the chip shows the actual day, "Thu" over "2/5", per the vision (spring showed only "T" over "5").
 - **Day header:** a 40px `glass rounded-2xl` tile with the day number in brown bold, then the day title in semibold and the date as a small uppercase `tracking-luxury` label, then a round glass `+` button.
 - **Items:** indented 52px from the day header, over a vertical hairline (`absolute left-4 w-px bg-border/40`). Each item is a `glass-card-solid rounded-2xl p-3.5` card with a 4px left stripe colored by kind (indigo transport, rose activity, gold meal, sage free time). Height scales with duration (56 to 140px). A meta line under the title shows a clock with the times and a pin with the place.

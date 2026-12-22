@@ -205,7 +205,7 @@ export default function Join() {
                       {/* The tag sits under the name, so a name is never cut to "Mi..." on a phone (11/23 review). */}
                       <span className="max-w-full truncate">{p.name}</span>
                       {p.claimed && (
-                        <span className="flex items-center gap-0.5 text-[11px] text-white/80">
+                        <span className="flex items-center gap-0.5 text-xs text-white/80">
                           <Check className="size-3" /> {user ? "Joined" : "Joined · Sign in"}
                         </span>
                       )}

@@ -864,7 +864,7 @@ export function EveryonesTravel({
                             <span
                               key={t.id}
                               title={name(t)}
-                              className="grid size-7 place-items-center rounded-full bg-[#efe6da] text-[10px] font-bold tracking-tight text-foreground"
+                              className="grid size-7 place-items-center rounded-full bg-[#efe6da] text-[11px] font-bold tracking-tight text-foreground"
                               style={{ background: personTone(travelers.findIndex((x) => x.id === t.id)) ?? undefined }}
                             >
                               {initials(t.name)}

@@ -144,7 +144,7 @@ async function measure(page, screen) {
     await h.dlg(p).getByRole('button', { name: 'Close' }).click();
     if (label === 'phone') {
       for (const t of ['Money', 'Logistics', 'People']) {
-        await p.getByRole('tab', { name: new RegExp(t) }).click();
+        await p.getByRole('tab', { name: t === 'People' ? /People|Trip/ : new RegExp(t) }).click();
         await p.evaluate(() => window.scrollTo(0, 0));
         low += await measure(p, `${label}: ${t} tab`);
       }

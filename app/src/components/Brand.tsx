@@ -15,7 +15,7 @@ export function Brand({ light = false, home = true }: { light?: boolean; home?: 
       <span>
         <span className={`block font-display text-lg font-bold leading-tight sm:text-xl ${light ? "text-white" : "text-foreground"}`}>
           TripTab
-        </span>
+        </span>{" "}
         <span className={`label-luxury block leading-tight ${light ? "text-white" : "text-muted-foreground"}`}>
           Group trips, settled
         </span>
@@ -23,11 +23,11 @@ export function Brand({ light = false, home = true }: { light?: boolean; home?: 
     </>
   );
   return home ? (
-    <Link to="/" className="flex items-center gap-2.5" aria-label="TripTab home">
+    <Link to="/" className="flex items-center gap-2.5" aria-label="TripTab, group trips, settled: home">
       {mark}
     </Link>
   ) : (
-    <div className="flex items-center gap-2.5" aria-label="TripTab">
+    <div className="flex items-center gap-2.5">
       {mark}
     </div>
   );

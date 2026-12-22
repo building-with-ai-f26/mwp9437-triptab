@@ -365,7 +365,7 @@ export function ImportDialog({
                       />
                       <span>
                         {q}
-                        <span className="block text-[11px] text-white/55">{park[i] ? "Goes on your To do list" : "Not added: handled here, or skipped"}</span>
+                        <span className="block text-xs text-white/55">{park[i] ? "Goes on your To do list" : "Not added: handled here, or skipped"}</span>
                       </span>
                     </label>
                   </li>
@@ -378,7 +378,7 @@ export function ImportDialog({
             {drafts.map((d, i) => {
               const problems = d.keep ? draftProblems(d, trip) : [];
               const flag = (field: string) =>
-                d.unsure.includes(field) ? <span className="ml-1.5 rounded-full bg-amber-400/20 px-1.5 text-[10px] font-bold normal-case tracking-normal text-amber-200">check this</span> : null;
+                d.unsure.includes(field) ? <span className="ml-1.5 rounded-full bg-amber-400/20 px-1.5 text-2xs font-bold normal-case tracking-normal text-amber-200">check this</span> : null;
               const checkouts = d.day ? tripDays(addDays(d.day, 1), addDays(trip.end_date, 1)) : [];
               return (
                 <li

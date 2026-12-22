@@ -35,14 +35,16 @@ export function WeekView({ days, actions }: { days: TimelineDay[]; actions: Time
         onClick={() => actions.onOpen(item)}
         title={item.title}
       >
-        <span className="line-clamp-2 text-xs font-medium leading-snug">{item.title}</span>
+        <span className="line-clamp-2 text-2xs font-medium leading-snug">{item.title}</span>
         {(price || confirmed) && (
-          <span className="flex items-center gap-1 text-[11px] text-muted-foreground">
+          <span className="flex items-center gap-1 text-2xs text-muted-foreground">
             {price && <span className={`truncate ${confirmed ? "font-semibold text-foreground" : ""}`}>{price}</span>}
             {/* The same Confirmed and Paid marks as the day view (DESIGN.md: the week view draws the same). */}
             {confirmed && (!placed || placed.first) && (
               <span
-                className="ml-auto flex h-4 shrink-0 items-center gap-0.5 rounded-full bg-green-500/20 px-1 text-[10px] font-bold text-green-700"
+                className="ml-auto flex h-4 shrink-0 items-center gap-0.5 rounded-full bg-green-500/20 px-1 text-2xs font-bold text-green-700"
+                role="img"
+                aria-label={paid ? "Confirmed and paid" : "Confirmed"}
                 title={paid ? "Confirmed and paid" : "Confirmed"}
                 data-testid={paid ? "badge-paid" : "badge-confirmed"}
               >
@@ -52,7 +54,7 @@ export function WeekView({ days, actions }: { days: TimelineDay[]; actions: Time
             )}
           </span>
         )}
-        {placed?.label && <span className="hidden truncate text-[11px] text-foreground/75 sm:block">{placed.label}</span>}
+        {placed?.label && <span className="hidden truncate text-2xs text-foreground/75 sm:block">{placed.label}</span>}
       </button>
     );
   };
@@ -93,13 +95,13 @@ export function WeekView({ days, actions }: { days: TimelineDay[]; actions: Time
             <div key={d.date} className="min-w-0 border-b border-l border-white/30 px-1.5 py-2 text-center" style={{ gridColumn: di + 2, gridRow: 1 }}>
               <p className="font-display text-xs font-bold text-foreground">{d.chip.weekday}</p>
               <p className="text-sm font-semibold">{d.chip.date}</p>
-              <p className="truncate text-[11px] text-muted-foreground">{d.title}</p>
+              <p className="truncate text-2xs text-muted-foreground">{d.title}</p>
             </div>
           ))}
 
           {/* One row per part; a plan running across parts is one chip over those rows (T5). */}
           {PARTS.map((part, i) => (
-            <div key={`label-${part}`} className="label-luxury border-b border-white/30 px-2 pt-2.5 text-foreground" style={{ gridColumn: 1, gridRow: i + 2 }}>
+            <div key={`label-${part}`} className="label-luxury border-b border-white/30 px-1.5 pt-2.5 !tracking-normal text-foreground" style={{ gridColumn: 1, gridRow: i + 2 }}>
               {PART_LABEL[part]}
             </div>
           ))}
@@ -162,7 +164,7 @@ export function WeekView({ days, actions }: { days: TimelineDay[]; actions: Time
             });
           })}
 
-          <div className="label-luxury px-2 pt-2.5 text-foreground" style={{ gridColumn: 1, gridRow: PARTS.length + 2 }}>
+          <div className="label-luxury px-1.5 pt-2.5 !tracking-normal text-foreground" style={{ gridColumn: 1, gridRow: PARTS.length + 2 }}>
             Stay
           </div>
           {week.map((d, di) => {
@@ -179,7 +181,7 @@ export function WeekView({ days, actions }: { days: TimelineDay[]; actions: Time
                     onClick={() => actions.onOpen(s.item)}
                     title={s.item.title}
                   >
-                    <span className="line-clamp-2 text-xs font-medium leading-snug">{s.item.title}</span>
+                    <span className="line-clamp-2 text-2xs font-medium leading-snug">{s.item.title}</span>
                   </button>
                 ))}
                 {d.overnight.map((i) => (
@@ -192,7 +194,7 @@ export function WeekView({ days, actions }: { days: TimelineDay[]; actions: Time
                     onClick={() => actions.onOpen(i)}
                     title={`Overnight: ${i.title}${actions.aboard?.(i).everyone ? ", no stay needed" : ""}`}
                   >
-                    <span className="line-clamp-2 text-xs font-medium leading-snug">{i.title}</span>
+                    <span className="line-clamp-2 text-2xs font-medium leading-snug">{i.title}</span>
                   </button>
                 ))}
               </div>
