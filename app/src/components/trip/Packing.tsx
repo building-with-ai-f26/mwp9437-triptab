@@ -113,7 +113,7 @@ export function PackingCards({
 
   const aiButton = (label: string) =>
     canEdit && !sample ? (
-      <Button type="button" variant="glass" size="sm" onClick={suggest} disabled={busy} data-testid="guide-ai">
+      <Button type="button" variant="quiet" size="sm" onClick={suggest} disabled={busy} data-testid="guide-ai">
         <Sparkles /> {busy ? "Working on it..." : label}
       </Button>
     ) : null;
@@ -131,7 +131,7 @@ export function PackingCards({
 
   return (
     <div className="space-y-4">
-      <section className="glass-card-solid rounded-2xl p-4" aria-labelledby="tips-title" data-testid="tips-card">
+      <section className="surface rounded-2xl p-4 sm:p-5" aria-labelledby="tips-title" data-testid="tips-card">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 id="tips-title" className="flex items-center gap-2 font-display text-lg font-bold">
             <Lightbulb className="size-4 text-primary" /> Local tips
@@ -149,7 +149,7 @@ export function PackingCards({
         ) : (
           <div className="mt-2 space-y-3">
             {tips.map((p) => (
-              <article key={p.place} className="rounded-2xl bg-white/40 p-3" data-testid="tips-place">
+              <article key={p.place} className="rounded-2xl bg-[#f7f4ef] p-3" data-testid="tips-place">
                 <h3 className="font-display text-base font-bold">{p.place}</h3>
                 <dl className="mt-1 space-y-1.5 text-sm">
                   <Tip icon={<Car />} label="Getting around">{p.getting_around}</Tip>
@@ -171,7 +171,7 @@ export function PackingCards({
         )}
       </section>
 
-      <section className="glass-card-solid rounded-2xl p-4" aria-labelledby="packing-title" data-testid="packing-card">
+      <section className="surface rounded-2xl p-4 sm:p-5" aria-labelledby="packing-title" data-testid="packing-card">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 id="packing-title" className="flex items-center gap-2 font-display text-lg font-bold">
             <Backpack className="size-4 text-primary" /> {sample && meId ? `${who}'s packing list` : "Your packing list"}
@@ -185,14 +185,14 @@ export function PackingCards({
         </p>
 
         {open.length > 0 && (
-          <div className="mb-3 rounded-2xl bg-white/40 p-3" data-testid="packing-suggested">
+          <div className="mb-3 rounded-2xl bg-[#f7f4ef] p-3" data-testid="packing-suggested">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h3 className="text-xs font-bold uppercase tracking-wide text-muted-foreground">Suggested for everyone ({open.length})</h3>
+              <h3 className="text-[13px] font-bold text-foreground">Suggested for everyone ({open.length})</h3>
               {!readOnly && open.length > 1 && (
                 <Button
                   type="button"
                   size="sm"
-                  variant="glass"
+                  variant="quiet"
                   disabled={busy}
                   onClick={() => run(() => onAdd(open.map((i) => ({ text: i.text, category: i.category, kind: "personal" as const }))))}
                 >
@@ -212,7 +212,7 @@ export function PackingCards({
                       <Button
                         type="button"
                         size="sm"
-                        variant="glass"
+                        variant="quiet"
                         className="!h-11"
                         disabled={busy}
                         onClick={() => run(() => onAdd([{ text: i.text, category: i.category, kind: "personal" }]))}
@@ -239,7 +239,7 @@ export function PackingCards({
         )}
 
         {!readOnly && (
-          <form onSubmit={add} className="mb-2 space-y-2 rounded-2xl bg-white/30 p-2.5">
+          <form onSubmit={add} className="mb-2 space-y-2 border-b border-foreground/10 pb-3">
             <div className="flex gap-2">
               <input
                 className="field min-w-0 flex-1"
@@ -282,7 +282,7 @@ export function PackingCards({
           if (!lines.length) return null;
           return (
             <div key={c} className="mt-2" data-testid={`packing-${c}`}>
-              <h3 className="text-xs font-bold uppercase tracking-wide text-muted-foreground">{CATEGORY_LABEL[c]}</h3>
+              <h3 className="text-[13px] font-bold text-foreground">{CATEGORY_LABEL[c]}</h3>
               <ul className="divide-y divide-foreground/10">
                 {lines.map((i) => {
                   const done = ticked(i.id);
@@ -306,7 +306,7 @@ export function PackingCards({
                           type="button"
                           disabled={busy}
                           onClick={() => run(() => onAdd([{ text: i.text, category: i.category, kind: "suggestion" }]))}
-                          className="grid size-9 shrink-0 place-items-center rounded-full text-muted-foreground hover:bg-white/50 hover:text-foreground"
+                          className="grid size-9 shrink-0 place-items-center rounded-full text-muted-foreground hover:bg-foreground/5 hover:text-foreground"
                           aria-label={`Suggest ${i.text} to everyone`}
                           title="Suggest to everyone"
                         >
@@ -324,7 +324,7 @@ export function PackingCards({
 
         {group.length > 0 && (
           <div className="mt-3 border-t border-foreground/10 pt-2" data-testid="packing-group">
-            <h3 className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-muted-foreground">
+            <h3 className="flex items-center gap-1.5 text-[13px] font-bold text-foreground">
               <Users className="size-3.5" /> For the group
             </h3>
             <ul className="divide-y divide-foreground/10">
