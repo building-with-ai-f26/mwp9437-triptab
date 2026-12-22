@@ -1766,6 +1766,7 @@ export default function TripPage({ sample }: { sample?: TripBundle } = {}) {
                 travelers={travelers}
                 expenses={expenses}
                 balances={balances}
+                transfers={transfers}
                 meId={meId}
                 canEdit={editable}
                 payments={payments}

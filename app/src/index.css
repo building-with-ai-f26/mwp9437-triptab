@@ -118,6 +118,15 @@
   transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
+/* The itinerary's opaque white, for a whole card (12/22): Money, Actions, People and Overview sit on
+   the same surface as a plan's card, so the photo never shows through what you're reading. */
+@utility surface {
+  position: relative;
+  background: #fff;
+  border: 1px solid rgba(0, 0, 0, 0.07);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
+}
+
 /* Dark readable glass for dialogs. Spring's mobile fix: no backdrop-filter inside dialogs
    (it breaks on mobile WebKit), so the dialog version is fully opaque from the start. */
 /* The sticky top bar and day strip: glass, but solid enough that what scrolls under them never

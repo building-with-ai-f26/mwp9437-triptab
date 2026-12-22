@@ -1,12 +1,14 @@
 import { useEffect, useRef, type ButtonHTMLAttributes, type ReactNode } from "react";
 import { X } from "lucide-react";
 
-type Variant = "primary" | "glass" | "dark" | "ghost" | "light" | "danger";
+type Variant = "primary" | "quiet" | "glass" | "dark" | "ghost" | "light" | "danger";
 
 const VARIANTS: Record<Variant, string> = {
   // Brown pill: spring's primary button (brown, shadow, display-type label) in the header pills' shape.
   primary:
     "bg-primary text-primary-foreground hover:bg-gold-dark shadow-lg shadow-primary/20 font-display font-semibold",
+  // On a white surface: outlined, so the one brown button stays the main thing to do (12/22).
+  quiet: "border border-foreground/20 bg-white font-semibold text-foreground hover:bg-foreground/5",
   glass: "glass border-white/20 text-foreground hover:bg-white/30",
   dark: "bg-foreground text-background hover:bg-foreground/80",
   ghost: "text-muted-foreground hover:text-foreground hover:bg-white/20",
