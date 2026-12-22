@@ -110,13 +110,13 @@ export function PeopleCard({
   };
 
   return (
-    <section className="glass-card-solid rounded-2xl p-4" aria-labelledby="people-title">
+    <section className="surface rounded-2xl p-4 sm:p-5" aria-labelledby="people-title">
       <div className="mb-3 flex items-center justify-between gap-2">
         <div>
           <h2 id="people-title" className="font-display text-lg font-bold">
             People
           </h2>
-          <p className="text-xs text-muted-foreground">
+          <p className="text-sm text-muted-foreground">
             {travelers.length} on the trip, {joined} joined
           </p>
         </div>
@@ -138,7 +138,7 @@ export function PeopleCard({
           const taste = shared ? tastesSummary(shared.cuisines, shared.activities) : null;
           const url = link?.enabled ? inviteUrl(link.token, t.id) : null;
           return (
-            <li key={t.id} className="py-2.5">
+            <li key={t.id} className="py-3.5">
               <div className="flex items-center gap-2.5">
                 {/* Each person's own color, the same as on the itinerary's cards (12/7); dashed until they join. */}
                 <span
@@ -151,10 +151,10 @@ export function PeopleCard({
                   {initials(t.name)}
                 </span>
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-medium">
+                  <p className="truncate text-[15px] font-semibold">
                     {t.name} {me && <span className="font-normal text-muted-foreground">(you)</span>}
                   </p>
-                  <p className="text-xs text-muted-foreground">
+                  <p className="text-[13px] text-muted-foreground">
                     {t.user_id ? (
                       <span className="inline-flex items-center gap-1 font-medium text-green-900">
                         <Check className="size-3" /> Joined
@@ -175,7 +175,7 @@ export function PeopleCard({
                 {canEdit && !me ? (
                   <select
                     aria-label={`${t.name}'s role`}
-                    className="h-9 rounded-full border border-white/50 bg-white/40 px-2.5 text-xs font-medium"
+                    className="h-9 rounded-full border border-foreground/20 bg-white px-2.5 text-[13px] font-medium"
                     value={t.role}
                     onChange={(e) => run(() => onRole(t, e.target.value as Role))}
                   >
@@ -183,7 +183,7 @@ export function PeopleCard({
                     <option value="viewer">Viewer</option>
                   </select>
                 ) : (
-                  <span className="rounded-full bg-white/80 px-2.5 py-0.5 text-xs font-semibold text-gold-dark">
+                  <span className="rounded-full bg-[#f7f4ef] px-2.5 py-1 text-[13px] font-semibold text-gold-dark">
                     {ROLE_LABEL[t.role]}
                   </span>
                 )}
@@ -192,7 +192,7 @@ export function PeopleCard({
                 <div className="mt-2 pl-11">
                   <button
                     type="button"
-                    className="inline-flex h-8 items-center gap-1 rounded-full border border-white/50 bg-white/30 px-2.5 text-xs hover:bg-white/50"
+                    className="inline-flex h-9 items-center gap-1.5 rounded-full border border-foreground/20 bg-white px-3 text-[13px] font-medium hover:bg-foreground/5"
                     onClick={onEditMyPay}
                   >
                     <Wallet className="size-3" /> {t.venmo || t.zelle ? "Edit how people pay you" : "Add how people pay you"}
@@ -207,7 +207,7 @@ export function PeopleCard({
                 <div className="mt-2 pl-11">
                   <button
                     type="button"
-                    className="inline-flex h-8 items-center gap-1 rounded-full border border-white/50 bg-white/30 px-2.5 text-xs hover:bg-white/50"
+                    className="inline-flex h-9 items-center gap-1.5 rounded-full border border-foreground/20 bg-white px-3 text-[13px] font-medium hover:bg-foreground/5"
                     onClick={() => onVenmoFor(t)}
                   >
                     <Wallet className="size-3" /> {payForLabel(t, zelleReady)}
@@ -215,11 +215,11 @@ export function PeopleCard({
                 </div>
               )}
               {canEdit && !t.user_id && (
-                <div className="mt-2 flex flex-wrap gap-1.5 pl-11">
+                <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1.5 pl-11">
                   {url ? (
                     <>
                       <button
-                        className="inline-flex h-8 items-center gap-1 rounded-full border border-white/50 bg-white/30 px-2.5 text-xs hover:bg-white/50"
+                        className="inline-flex h-9 items-center gap-1.5 rounded-full border border-foreground/20 bg-white px-3 text-[13px] font-medium hover:bg-foreground/5"
                         onClick={() => {
                           copy(t.id, url);
                           track("group link copied", { kind: "personal" });
@@ -230,7 +230,7 @@ export function PeopleCard({
                       </button>
                       {/* ph-no-capture: the link's token stays out of PostHog's replays and clicks (analytics.ts). */}
                       <a
-                        className="ph-no-capture inline-flex h-8 items-center gap-1 rounded-full border border-white/50 bg-white/30 px-2.5 text-xs hover:bg-white/50"
+                        className="ph-no-capture inline-flex h-9 items-center gap-1.5 rounded-full border border-foreground/20 bg-white px-3 text-[13px] font-medium hover:bg-foreground/5"
                         href={`sms:${t.phone ?? ""}?&body=${encodeURIComponent(inviteText(trip, url, t.name))}`}
                         onClick={() => track("group link texted", { kind: "personal" })}
                       >
@@ -238,7 +238,7 @@ export function PeopleCard({
                       </a>
                       {t.email && (
                         <button
-                          className="inline-flex h-8 items-center gap-1 rounded-full border border-white/50 bg-white/30 px-2.5 text-xs hover:bg-white/50 disabled:opacity-60"
+                          className="inline-flex h-9 items-center gap-1.5 rounded-full border border-foreground/20 bg-white px-3 text-[13px] font-medium hover:bg-foreground/5 disabled:opacity-60"
                           disabled={emailing === t.id || emailed[t.id]}
                           onClick={() => emailInvite(t, url)}
                         >
@@ -252,7 +252,7 @@ export function PeopleCard({
                   )}
                   {payReady && !t.pay_locked && onVenmoFor && (
                     <button
-                      className="inline-flex h-8 items-center gap-1 rounded-full border border-white/50 bg-white/30 px-2.5 text-xs hover:bg-white/50"
+                      className="inline-flex h-9 items-center gap-1.5 rounded-full px-1.5 text-[13px] font-medium text-foreground underline decoration-foreground/30 underline-offset-4 hover:bg-foreground/5"
                       onClick={() => onVenmoFor(t)}
                     >
                       <Wallet className="size-3" /> {payForLabel(t, zelleReady)}
@@ -261,14 +261,14 @@ export function PeopleCard({
                   {/* Placeholders ("8th man", 12/13): fill the spot with whoever is taking it. */}
                   {onEditPerson && (
                     <button
-                      className="inline-flex h-8 items-center gap-1 rounded-full border border-white/50 bg-white/30 px-2.5 text-xs hover:bg-white/50"
+                      className="inline-flex h-9 items-center gap-1.5 rounded-full px-1.5 text-[13px] font-medium text-foreground underline decoration-foreground/30 underline-offset-4 hover:bg-foreground/5"
                       onClick={() => setEditing(t)}
                     >
                       <Pencil className="size-3" /> Fill this spot
                     </button>
                   )}
                   <button
-                    className="inline-flex h-8 items-center gap-1 rounded-full px-2.5 text-xs text-destructive hover:bg-destructive/10"
+                    className="inline-flex h-9 items-center gap-1.5 rounded-full px-1.5 text-[13px] font-medium text-destructive hover:bg-destructive/10"
                     onClick={() => {
                       if (window.confirm(`Take ${t.name} off the trip?`)) run(() => onRemove(t));
                     }}
@@ -517,7 +517,7 @@ function GroupLinkSection({
   };
 
   return (
-    <section className="mb-3 rounded-xl border border-white/50 bg-white/40 p-3" aria-labelledby="link-title">
+    <section className="mb-3 rounded-2xl bg-[#f7f4ef] p-3" aria-labelledby="link-title">
       <div className="flex items-center justify-between gap-2">
         <h3 id="link-title" className="flex items-center gap-1.5 text-sm font-semibold">
           <Link2 className="size-4 text-primary" /> Group link
@@ -526,7 +526,7 @@ function GroupLinkSection({
           type="button"
           aria-expanded={settings}
           onClick={() => setSettings((v) => !v)}
-          className="inline-flex h-8 items-center gap-1 rounded-full px-2.5 text-xs font-medium text-foreground hover:bg-white/50"
+          className="inline-flex h-8 items-center gap-1 rounded-full px-2.5 text-xs font-medium text-foreground hover:bg-foreground/5"
         >
           <Settings2 className="size-3.5" /> Link settings
         </button>
@@ -539,7 +539,7 @@ function GroupLinkSection({
         <>
           <div className="mb-2 flex items-center gap-2">
             {/* ph-no-capture: the link's token stays out of PostHog's replays and clicks (analytics.ts). */}
-            <code className="ph-no-capture min-w-0 flex-1 truncate rounded-xl bg-white/40 px-3 py-2 text-xs">{url}</code>
+            <code className="ph-no-capture min-w-0 flex-1 truncate rounded-xl border border-foreground/15 bg-white px-3 py-2 text-xs">{url}</code>
             <Button
               size="sm"
               onClick={() => {
@@ -552,14 +552,14 @@ function GroupLinkSection({
           </div>
           <a
             href={`sms:?&body=${encodeURIComponent(inviteText(trip, url))}`}
-            className="ph-no-capture inline-flex h-8 items-center gap-1 rounded-full border border-white/50 bg-white/30 px-3 text-xs hover:bg-white/50"
+            className="ph-no-capture inline-flex h-9 items-center gap-1.5 rounded-full border border-foreground/20 bg-white px-3 text-[13px] font-medium hover:bg-foreground/5"
             onClick={() => track("group link texted", { kind: "group" })}
           >
             <MessageSquare className="size-3" /> Text it to the group
           </a>
         </>
       ) : (
-        <p className="rounded-xl bg-white/30 px-3 py-2 text-sm">The link is off. Nobody new can join with it.</p>
+        <p className="rounded-xl bg-white px-3 py-2 text-sm">The link is off. Nobody new can join with it.</p>
       )}
 
       {settings && (
@@ -575,11 +575,11 @@ function GroupLinkSection({
       <p className="mt-1.5 text-xs text-muted-foreground">{ROLE_HELP[link.default_role]}</p>
 
       <div className="mt-3 flex flex-wrap gap-2 border-t border-foreground/10 pt-3">
-        <Button variant="glass" size="sm" onClick={() => run(() => onChange({ enabled: !link.enabled }))}>
+        <Button variant="quiet" size="sm" onClick={() => run(() => onChange({ enabled: !link.enabled }))}>
           {link.enabled ? "Turn link off" : "Turn link on"}
         </Button>
         <Button
-          variant="glass"
+          variant="quiet"
           size="sm"
           onClick={() => {
             if (window.confirm("Make a new link? The old one stops working; people already on the trip stay on it.")) {
