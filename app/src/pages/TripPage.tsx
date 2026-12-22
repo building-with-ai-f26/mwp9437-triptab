@@ -37,7 +37,7 @@ import { moneyLines } from "../lib/moneyLines";
 import { useWide } from "../lib/useWide";
 import { Tour, type TourStep } from "../components/trip/Tour";
 import { HelpButton, HelpFooter, useHelp } from "../components/Help";
-import { markTourSeen, tourSeen } from "../lib/tour";
+import { markTourSeen, tourSeenByAccount, tourSeenHere } from "../lib/tour";
 import { goingBadge, personTone } from "../lib/initials";
 import { PaidCheckDialog, RecordPaymentDialog, SettleDialog } from "../components/trip/Payments";
 import { clearHandoff, noteHandoff, openHandoff, readHandoff, type Handoff } from "../lib/handoff";
@@ -211,7 +211,7 @@ export default function TripPage({ sample }: { sample?: TripBundle } = {}) {
     window.scrollTo({ top: scrollOf.current[tab] ?? 0 });
   }, [tab]);
   const help = useHelp();
-  // Show me around (the 11/17 pod notes): once per device, the first time a trip opens.
+  // Show me around (the 11/17 pod notes): once per person, the first time a trip opens.
   const [touring, setTouring] = useState(false);
   const [dialog, setDialog] = useState<ItemDialogState | null>(null);
   // Plans save as you go: "plan updated" goes to PostHog once per open dialog, not once per pause.
@@ -381,14 +381,15 @@ export default function TripPage({ sample }: { sample?: TripBundle } = {}) {
     }
   }, [bundle, id, user, reload]);
 
-  // The guide starts on its own the first time a trip opens on this device, once nothing else is
-  // open (a review of plans from a description, the how-you-get-paid step after joining).
+  // The guide starts on its own the first time a person opens a trip, once nothing else is open (a
+  // review of plans from a description, the how-you-get-paid step after joining).
+  const accountSawTour = tourSeenByAccount(user);
   useEffect(() => {
-    if (!loaded || sample || tourSeen()) return;
+    if (!loaded || sample || accountSawTour || tourSeenHere()) return;
     let tries = 0;
     const timer = window.setInterval(() => {
       tries += 1;
-      if (tries > 120 || tourSeen()) return window.clearInterval(timer);
+      if (tries > 120 || tourSeenHere()) return window.clearInterval(timer);
       if (document.querySelector("dialog[open]")) return;
       window.clearInterval(timer);
       setTab("overview");
@@ -396,7 +397,7 @@ export default function TripPage({ sample }: { sample?: TripBundle } = {}) {
       track("tour started", { auto: true });
     }, 1000);
     return () => window.clearInterval(timer);
-  }, [loaded, sample]);
+  }, [loaded, sample, accountSawTour]);
 
   // T2: on plans where everyone pays their own, the status you see is yours (statusFor). Display
   // only: dialogs and saves always read the stored plan (openItem finds it in bundle.items).
@@ -449,6 +450,10 @@ export default function TripPage({ sample }: { sample?: TripBundle } = {}) {
   const expenseByItem = new Map(expenses.filter((e) => e.item_id && !e.own).map((e) => [e.item_id as string, e]));
   const { balances, transfers } = settle(expenses, travelers, payments ?? []);
   const handoff = sample || !paymentsReady ? null : openHandoff(handoffRaw, meId, transfers);
+  const openSettleUp = (from: "money" | "what's next") => {
+    setSettling(true);
+    track("settle up viewed", { transfers: transfers.length, people: travelers.length, from });
+  };
   const forgetHandoff = () => {
     clearHandoff(trip.id);
     setHandoffRaw(null);
@@ -1278,7 +1283,11 @@ export default function TripPage({ sample }: { sample?: TripBundle } = {}) {
                 transfers={transfers}
                 onJump={jump}
                 onOpen={openPlan}
-                onMoney={() => setTab("money")}
+                onSettle={() => {
+                  // Money sits behind it, so closing Settle up shows what the balance is made of.
+                  pickTab("money");
+                  openSettleUp("what's next");
+                }}
               />
             )}
             {meId && travelers.length > 1 && items.length > 0 && (
@@ -1781,10 +1790,7 @@ export default function TripPage({ sample }: { sample?: TripBundle } = {}) {
                   track("fx settled", { kept: cents == null, currency: e.currency });
                   await reload();
                 }}
-                onSettle={() => {
-                  setSettling(true);
-                  track("settle up viewed", { transfers: transfers.length, people: travelers.length });
-                }}
+                onSettle={() => openSettleUp("money")}
               />
               {!wide && moneyList("money-lines-title")}
             </div>
@@ -1929,7 +1935,7 @@ export default function TripPage({ sample }: { sample?: TripBundle } = {}) {
           onTab={(t) => setTab(wide ? "overview" : t)}
           onClose={(finished, step) => {
             setTouring(false);
-            markTourSeen();
+            markTourSeen(user);
             setTab("overview");
             track(finished ? "tour finished" : "tour skipped", { step: step + 1, steps: tourSteps.length - (logistics ? 1 : 0) });
           }}
