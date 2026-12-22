@@ -71,6 +71,7 @@ import {
   confirmItem,
   logOwnLine,
   deleteAction,
+  restoreAction,
   deleteTrip,
   extendTrip,
   deleteExpense,
@@ -327,21 +328,25 @@ export default function TripPage({ sample }: { sample?: TripBundle } = {}) {
       .then(setTrash)
       .catch(() => setTrash([]));
   }, [bundle, id, sample]);
-  /** After a delete: a note with Undo, which puts it back as it was. */
-  const deletedNote = (what: string, trashId: string) =>
+  /** After something goes: a note with Undo, which puts it back as it was. */
+  const undoNote = (text: string, what: string, putBack: () => Promise<unknown>) =>
     setMoveNote({
-      text: `Deleted ${what}. It's in Recently deleted for 30 days.`,
+      text,
       undo: async () => {
         setMoveNote({ text: `Putting ${what} back...` });
         try {
-          await restoreTrash(trashId);
-          track("trash restored", { from: "undo" });
+          await putBack();
           setMoveNote({ text: `Put ${what} back.` });
           await reload();
         } catch (e) {
           setMoveNote({ text: `Couldn't put it back: ${(e as Error).message}` });
         }
       },
+    });
+  const deletedNote = (what: string, trashId: string) =>
+    undoNote(`Deleted ${what}. It's in Recently deleted for 30 days.`, what, async () => {
+      await restoreTrash(trashId);
+      track("trash restored", { from: "undo" });
     });
   // Live updates: reload when anyone on the trip changes something.
   const loaded = Boolean(bundle);
@@ -1556,9 +1561,15 @@ export default function TripPage({ sample }: { sample?: TripBundle } = {}) {
                     await reload();
                   }}
                   onClear={async () => {
+                    const was = logistics.poll;
                     await clearDatePoll(trip.id);
                     track("dates poll cleared");
                     await reload();
+                    if (was)
+                      undoNote("Stopped asking. The trip keeps its dates, and everyone's answers are kept.", "the calendar", async () => {
+                        await setDatePoll(trip.id, was.from_day, was.to_day, was.nights);
+                        track("dates poll restored");
+                      });
                   }}
                   onDays={async (days) => {
                     if (!meId) return;
@@ -1722,8 +1733,13 @@ export default function TripPage({ sample }: { sample?: TripBundle } = {}) {
                   await reload();
                 }}
                 onDelete={async (a) => {
+                  const payment = (planPayments ?? []).find((r) => r.action_id === a.id);
                   await deleteAction(a.id);
                   await reload();
+                  undoNote(`Deleted ${a.title}.`, a.title, async () => {
+                    await restoreAction(a, payment?.id);
+                    track("action item restored");
+                  });
                 }}
               />
               {packing && (

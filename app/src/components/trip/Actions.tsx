@@ -29,6 +29,7 @@ export function ActionsCard({
   onAdd: (title: string, assignee: string | null, dueDay: string | null) => Promise<void>;
   onDone: (a: ActionItem, done: boolean) => Promise<void>;
   onAssign: (a: ActionItem, assignee: string | null) => Promise<void>;
+  /** Deletes at once: the trip page's note offers Undo. */
   onDelete: (a: ActionItem) => Promise<void>;
 }) {
   const [title, setTitle] = useState("");
@@ -129,9 +130,7 @@ export function ActionsCard({
         {canEdit && (
           <button
             type="button"
-            onClick={() => {
-              if (window.confirm(`Delete "${a.title}"?`)) run(() => onDelete(a));
-            }}
+            onClick={() => run(() => onDelete(a))}
             className="grid size-9 shrink-0 place-items-center rounded-full text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
             aria-label={`Delete ${a.title}`}
           >

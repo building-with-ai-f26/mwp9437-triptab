@@ -241,9 +241,9 @@ function probe(page, req) {
   await report.screenshot({ path: `${h.OUT}/rls-refused-api.png`, fullPage: true });
 
   // 4. Clean up: A deletes the trip in the app (Stops and dates in Travel and lodging, Delete trip).
-  a.on('dialog', (d) => d.accept());
   await a.getByRole('button', { name: 'Stops and dates' }).click();
   await h.dlg(a).getByRole('button', { name: 'Delete trip' }).click();
+  await h.answerSheet(a, 'Delete trip');
   await a.waitForURL(/\/trips$/);
   const gone = await probe(a, { path: `/rest/v1/trips?id=eq.${trip}&select=id`, token: A.token });
   out.tripDeleted = Array.isArray(gone.body) && gone.body.length === 0;

@@ -90,8 +90,8 @@ const balance = async (page) => (await money(page).locator('.font-display.text-2
     // No X on the row (Mike's 12/12 review): delete is inside Edit payment.
     result.rowRemoveButtons = await lines(o).getByRole('button', { name: /Remove the/ }).count();
     await lines(o).getByRole('button', { name: /Edit the \$100 payment from Vic/ }).click();
-    o.once('dialog', (d) => d.accept());
     await h.dlg(o).getByRole('button', { name: 'Delete payment' }).click();
+    await h.answerSheet(o, 'Delete payment');
     await lines(o).getByTestId('payment').waitFor({ state: 'detached' });
     result.ownerAfterRemove = await balance(o);
     result.ownerOverflow = await h.overflowX(o);

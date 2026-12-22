@@ -88,7 +88,8 @@ const SECTIONS: { id: string; title: string; body: ReactNode }[] = [
         <li>
           <b>Recently deleted:</b> deleted something by mistake? Tap Undo on the note that comes up, or find it for 30 days
           in Recently deleted: at the bottom of the trip for plans, payments and costs, and at the bottom of My trips for
-          whole trips. Restore puts it back as it was, with its bill, payments and who's in.
+          whole trips. Restore puts it back as it was, with its bill, payments and who's in. A deleted to-do has Undo on
+          its note, but isn't kept in Recently deleted.
         </li>
       </ul>
     ),

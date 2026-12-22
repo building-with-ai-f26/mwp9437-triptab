@@ -83,11 +83,11 @@ const balance = async (page) => (await money(page).locator('.font-display.text-2
     await lines(o).getByRole('button', { name: /Edit the \$100 payment from Vic/ }).click();
     await h.dlg(o).getByRole('heading', { name: 'Edit payment' }).waitFor();
     await h.shot(o, 'edit-payment-delete-phone');
-    o.once('dialog', (d) => d.dismiss());
     await h.dlg(o).getByRole('button', { name: 'Delete payment' }).click();
+    await h.answerSheet(o, 'Cancel');
     result.cancelKeeps = await h.dlg(o).getByRole('heading', { name: 'Edit payment' }).isVisible();
-    o.once('dialog', (d) => { result.confirmText = d.message(); d.accept(); });
     await h.dlg(o).getByRole('button', { name: 'Delete payment' }).click();
+    result.confirmText = await h.answerSheet(o, 'Delete payment');
     await h.dlg(o).waitFor({ state: 'detached' });
     await lines(o).getByTestId('payment').waitFor({ state: 'detached' });
     const note = o.getByTestId('move-note');

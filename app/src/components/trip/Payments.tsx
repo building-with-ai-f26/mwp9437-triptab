@@ -12,6 +12,7 @@ import type { Transfer } from "../../types";
 import { markPayAsked, payAsked } from "../../lib/firstVisit";
 import { track } from "../../lib/analytics";
 import type { Handoff, HandoffMethod } from "../../lib/handoff";
+import { confirmFirst } from "../../lib/confirm";
 
 /**
  * Recorded payments (Build 3, the 11/17 pod feedback): Settle up with Pay with Venmo and Record it
@@ -438,7 +439,13 @@ function PaymentForm({
   const remove = async () => {
     if (!onDelete) return;
     const cents = prefill.cents ?? 0;
-    if (!window.confirm(`Delete this ${dollars(cents)} payment? Balances go back to before it. It waits in Recently deleted for 30 days.`)) return;
+    const yes = await confirmFirst({
+      title: `Delete this ${dollars(cents)} payment?`,
+      body: "Balances go back to before it. It waits in Recently deleted for 30 days.",
+      action: "Delete payment",
+      danger: true,
+    });
+    if (!yes) return;
     setBusy(true);
     setError(null);
     try {
