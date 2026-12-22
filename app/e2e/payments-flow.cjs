@@ -58,7 +58,7 @@ const balance = async (page) => (await money(page).getByTestId('my-balance').inn
     result.transfer = (await row.innerText()).replace(/\s+/g, ' ');
     const venmo = row.getByRole('link', { name: 'Pay with Venmo' });
     const href = new URL(await venmo.getAttribute('href'));
-    result.venmoLink = { host: href.host, recipients: href.searchParams.get('recipients'), amount: href.searchParams.get('amount'), note: href.searchParams.get('note') };
+    result.venmoLink = { host: href.host, recipients: href.searchParams.get('recipients'), amount: href.searchParams.get('amount'), note: href.searchParams.get('note').replace(/\u00a0/g, ' ') };
     // Venmo shows a + as it is, so spaces go as %20 (Mike's 11/19 review).
     result.venmoNoPlus = !href.search.includes('+');
     result.opensElsewhere = (await venmo.getAttribute('target')) === '_blank';
@@ -80,11 +80,11 @@ const balance = async (page) => (await money(page).getByTestId('my-balance').inn
     await lines(o).getByTestId('payment').first().waitFor();
     result.ownerSees = (await lines(o).getByTestId('payment').first().innerText()).replace(/\s+/g, ' ');
     result.ownerAfter = await balance(o);
-    // The chips show any mix: payments off leaves the deposit, and back on brings the payment back.
-    await lines(o).getByRole('button', { name: /^Payments/ }).click();
+    // The filter shows one kind at a time: Other leaves the deposit, and All brings the payment back.
+    await lines(o).getByRole('radio', { name: /^Other/ }).click();
     await lines(o).getByTestId('payment').waitFor({ state: 'detached' });
     result.withoutPayments = (await lines(o).locator('[data-testid="money-lines"] > li').allInnerTexts()).map((t) => t.replace(/\s+/g, ' '));
-    await lines(o).getByRole('button', { name: /^Payments/ }).click();
+    await lines(o).getByRole('radio', { name: /^All/ }).click();
     await lines(o).getByTestId('payment').waitFor();
     await h.shot(o, 'payments-list-desktop');
     // No X on the row (Mike's 12/12 review): delete is inside Edit payment.

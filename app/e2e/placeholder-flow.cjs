@@ -21,7 +21,7 @@ async function run(browser, label, opts, result) {
   const url = await h.startSkiTrip(o, `ph-owner-${label}`);
 
   // The placeholder.
-  await tab(o, /People/);
+  if (phone) await h.openPeople(o);
   await people(o).getByRole('button', { name: 'Add', exact: true }).click();
   r.addHint = await h.dlg(o).getByText(/Add a\s+placeholder/).isVisible();
   await h.dlg(o).getByLabel('Name').fill('8th man');
@@ -41,7 +41,7 @@ async function run(browser, label, opts, result) {
   r.balanceBefore = await balance(o);
 
   // Remove is blocked, and says what to do instead.
-  await tab(o, /People/);
+  if (phone) await h.openPeople(o);
   const row = () => people(o).locator('li').filter({ hasText: /8th man|Eighth spot/ });
   o.once('dialog', (x) => x.accept());
   await row().getByRole('button', { name: 'Remove' }).click();
@@ -63,7 +63,7 @@ async function run(browser, label, opts, result) {
   // Fill this spot: a new person's name and their invite. Only Jo (joined later) is offered as a merge.
   await o.goto(url);
   await o.getByRole('heading', { name: 'Your Itinerary' }).waitFor();
-  await tab(o, /People/);
+  if (phone) await h.openPeople(o);
   await row().getByRole('button', { name: 'Fill this spot' }).click();
   await h.dlg(o).getByRole('heading', { name: "Who's taking 8th man's spot?" }).waitFor();
   const later = h.dlg(o).getByTestId('later-joiners');

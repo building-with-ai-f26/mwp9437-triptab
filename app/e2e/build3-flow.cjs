@@ -2,7 +2,7 @@
 // flight, settle up, and a viewer's own view (their share, opting out). Run with the dev server
 // up (npm run dev): node e2e/build3-flow.cjs. Events are tagged test_run in PostHog.
 const path = require('path');
-const { joinTrip, withEmail, openCost, openTravel } = require('./helpers.cjs');
+const { autoEdit, joinTrip, withEmail, openCost, openTravel } = require('./helpers.cjs');
 const { chromium, devices } = require('playwright');
 const OUT = (process.env.E2E_SHOTS || path.join(__dirname, '..', '..', 'docs', 'screenshots'));
 const BASE = 'http://localhost:5173';
@@ -13,6 +13,7 @@ const DESKTOP_UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36
 const PHONE = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, userAgent: devices['iPhone 13'].userAgent };
 
 async function prep(ctx) {
+  await autoEdit(ctx);
   await ctx.addInitScript(() => {
     try { localStorage.setItem('triptab.test_run', '1'); } catch {}
     try { localStorage.setItem('triptab.tour_seen', '1'); } catch {}

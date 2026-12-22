@@ -25,7 +25,7 @@ async function run(browser, label, opts, result) {
   await h.dlg(p).getByRole('radio', { name: 'Planned' }).click();
   await h.dlg(p).getByRole('button', { name: 'Close' }).click();
   await card(p, '2027-02-06', 'Christening').getByTestId('badge-confirmed').waitFor({ state: 'detached' });
-  r.backToPlanned = (await card(p, '2027-02-06', 'Christening').innerText()).includes('PLANNED');
+  r.backToPlanned = (await card(p, '2027-02-06', 'Christening').innerText()).includes('Planned');
 
   // A car rental: Confirmed before its price is known, with an estimate.
   await h.addPlan(p, '2027-02-05', 'Add to day', { title: 'Car rental pickup', kind: 'Transport', status: 'Confirmed', est: '45' });
