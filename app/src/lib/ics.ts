@@ -3,7 +3,7 @@
  * in their part of the day; stays run all day from check-in to check-out. Times are "floating"
  * (no time zone), so 9 AM in Chamonix shows as 9 AM wherever the phone is.
  */
-import { KIND_LABEL, PART_LABEL, STATUS_LABEL, type DayPart, type Item, type Trip } from "./model";
+import { addDays, KIND_LABEL, PART_LABEL, STATUS_LABEL, type DayPart, type Item, type ItemKind, type ItemStatus, type Trip } from "./model";
 
 const PART_TIMES: Record<DayPart, [string, string]> = {
   morning: ["090000", "120000"],
@@ -81,6 +81,29 @@ export function icsForItems(trip: Pick<Trip, "name">, items: Item[], stamp = new
   }
   lines.push("END:VCALENDAR");
   return lines.map(fold).join("\r\n") + "\r\n";
+}
+
+/** What to leave out of a calendar file, and the days to keep; an empty choice keeps everything. */
+export interface CalendarPick {
+  offKinds: ItemKind[];
+  offStatuses: ItemStatus[];
+  /** First and last day, inclusive. */
+  from: string;
+  to: string;
+}
+
+/** Whether any of a plan falls on these days. A stay counts by its nights, so checking out on the first day isn't in. */
+function onDays(item: Item, from: string, to: string): boolean {
+  const end = item.end_day && item.end_day > item.day ? item.end_day : item.day;
+  const last = item.kind === "stay" && end > item.day ? addDays(end, -1) : end;
+  return item.day <= to && last >= from;
+}
+
+/** The plans a calendar pick keeps. One that runs past the picked days is kept whole. */
+export function pickForCalendar(items: Item[], pick: CalendarPick): Item[] {
+  return items.filter(
+    (i) => !pick.offKinds.includes(i.kind) && !pick.offStatuses.includes(i.status) && onDays(i, pick.from, pick.to),
+  );
 }
 
 /** Starts a download of an .ics file in the browser. */

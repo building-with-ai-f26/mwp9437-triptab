@@ -23,6 +23,7 @@ import {
   addLodging, bookLodging, clearDatePoll, daysBetween, loadLogistics, lookupListing, type ListingShot, removeLodging, setComment, setDatePoll, setMyDays, setVote as setLodgingVote, stopsForStretch, unbookLodging, updateLodging,
   type LogisticsBundle,
 } from "../lib/logistics";
+import { CalendarDialog } from "../components/trip/CalendarDialog";
 import { TripSettingsDialog } from "../components/trip/TripSettings";
 import { DayBlock, DayChips, useActiveDay, type TimelineActions } from "../components/trip/Timeline";
 import { MovePlans } from "../components/trip/MovePlans";
@@ -243,6 +244,7 @@ export default function TripPage({ sample }: { sample?: TripBundle } = {}) {
   const [view, setView] = useState<"days" | "week" | "map">("days");
   const [mapDay, setMapDay] = useState<string | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [calendarOpen, setCalendarOpen] = useState(false);
   const [importing, setImporting] = useState(false);
   // Email-in (11/20): the email whose plans are open on import's review.
   const [reviewingInbox, setReviewingInbox] = useState<InboxItem | null>(null);
@@ -1242,11 +1244,8 @@ export default function TripPage({ sample }: { sample?: TripBundle } = {}) {
     ] as const
   );
 
-  const downloadMine = () => {
-    const mine = shownItems.filter((i) => (meId ? isGoing(i, meId, itemPeople) : true));
-    downloadIcs(`${trip.name}.ics`, icsForItems(trip, mine));
-    track("calendar downloaded", { scope: "trip", plans: mine.length });
-  };
+  // Your plans, with your own status on them: what the calendar dialog chooses from.
+  const myPlans = shownItems.filter((i) => (meId ? isGoing(i, meId, itemPeople) : true));
 
   // A phone's bottom bar keeps five (Mike's ask, 12/13): Explore in the middle, raised, two on each
   // side, and People becomes Trip (People with the trip's settings). Add floats on the itinerary.
@@ -1336,7 +1335,7 @@ export default function TripPage({ sample }: { sample?: TripBundle } = {}) {
             className="!hidden lg:!inline-flex"
             aria-label="Add your plans to your calendar"
             title="Add your plans to your calendar"
-            onClick={downloadMine}
+            onClick={() => setCalendarOpen(true)}
           >
             <CalendarPlus /> <span className="hidden md:inline">Calendar</span>
           </Button>
@@ -1981,7 +1980,7 @@ export default function TripPage({ sample }: { sample?: TripBundle } = {}) {
                   setSettingsOpen(true);
                   track("trip settings opened", { from: "trip page" });
                 } : undefined}
-                onCalendar={downloadMine}
+                onCalendar={() => setCalendarOpen(true)}
                 onPdf={readOnly ? undefined : () => navigate(`/trips/${trip.id}/print`)}
                 onTrash={readOnly ? undefined : () => {
                   setTrashOpen(true);
@@ -2525,6 +2524,17 @@ export default function TripPage({ sample }: { sample?: TripBundle } = {}) {
           await purgeTrash(e.id);
           track("trash purged", { kind: e.kind });
           setTrash((t) => t.filter((x) => x.id !== e.id));
+        }}
+      />
+      <CalendarDialog
+        open={calendarOpen}
+        trip={trip}
+        items={myPlans}
+        onClose={() => setCalendarOpen(false)}
+        onDownload={(picked) => {
+          downloadIcs(`${trip.name}.ics`, icsForItems(trip, picked));
+          track("calendar downloaded", { scope: "trip", plans: picked.length, filtered: picked.length < myPlans.length });
+          setCalendarOpen(false);
         }}
       />
       <TripSettingsDialog
