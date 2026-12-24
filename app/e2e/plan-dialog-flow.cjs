@@ -47,7 +47,7 @@ async function run(browser, label, opts, result) {
   await d.getByLabel('Ends at (optional)').fill('16:00');
   r.timesPickParts = await pressed(d);
   // Three days, as three plans (T6, 11/24): Sat plus Sun and Mon ticked in More days.
-  for (const m of ['Sun, Feb 7', 'Mon, Feb 8']) await d.getByTestId('more-days').getByRole('button', { name: m }).click();
+  for (const m of ['Sun 2/7', 'Mon 2/8']) await d.getByTestId('more-days').getByRole('button', { name: m }).click();
   await cost.click();
   await d.getByLabel(/Estimated/).fill('60');
   await d.getByRole('radio', { name: 'Per person' }).click();

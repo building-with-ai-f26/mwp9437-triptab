@@ -129,11 +129,11 @@ export function DayChips({ days, active, onPick }: { days: TimelineDay[]; active
     <nav
       ref={ref}
       aria-label="Days"
-      className="glass-bar sticky top-14 z-30 -mx-4 flex gap-4 overflow-x-auto border-x-0 border-t-0 border-b border-white/10 px-4 pb-2 pt-1.5 sm:top-16 sm:mx-0 sm:gap-5 sm:rounded-2xl sm:border sm:px-3 lg:top-28"
+      className="glass-bar sticky top-14 z-30 -mx-4 flex gap-4 overflow-x-auto border-x-0 border-t-0 px-4 pb-2 pt-1.5 sm:top-16 sm:mx-0 sm:gap-5 sm:rounded-2xl sm:border sm:px-3 lg:top-28"
     >
       {groups.map((g, gi) => (
         <div key={`${g.title}-${gi}`} className="flex shrink-0 flex-col gap-1">
-          <span className="truncate px-1 text-[11px] font-semibold text-foreground/70">{g.title || "\u00a0"}</span>
+          <span className="truncate px-1 text-xs font-semibold text-foreground">{g.title || "\u00a0"}</span>
           <div className="flex gap-1.5">
             {g.days.map((d) => (
               <DayChip key={d.date} day={d} on={d.date === active} onPick={onPick} />
@@ -156,12 +156,13 @@ function DayChip({ day, on, onPick }: { day: TimelineDay; on: boolean; onPick: (
       data-over={isOver || undefined}
       onClick={() => onPick(day.date)}
       aria-current={on ? "date" : undefined}
-      aria-label={`${longDay(day.date)}: ${daySummary(day).toLowerCase()}`}
+      // Opens with the words on the chip, so "Tap Fri" works in Voice Control (12/22).
+      aria-label={`${day.chip.weekday} ${day.chip.date}: ${daySummary(day).toLowerCase()}`}
       className={`flex min-w-[48px] shrink-0 flex-col items-center rounded-2xl px-2 pb-1.5 pt-1 transition-colors ${
         on ? "bg-primary text-primary-foreground shadow-md shadow-primary/25" : "glass hover:bg-primary/15"
       } ${isOver ? "ring-2 ring-primary ring-offset-2 ring-offset-white/60" : ""}`}
     >
-      <span className={`font-display text-xs font-bold ${on ? "text-white" : "text-foreground"}`}>{day.chip.weekday}</span>
+      <span className={`font-display text-xs font-bold ${on ? "text-white" : "text-foreground"}`}>{day.chip.weekday}</span>{" "}
       <span className="text-sm font-semibold">{day.chip.date}</span>
       {/* Morning, day, evening, night: filled where something's planned, a ring where it's open. */}
       <span className="mt-1 flex gap-[3px]" aria-hidden data-testid="part-dots">
@@ -190,7 +191,6 @@ function ContinuedCard({ item, label, actions, tall = false }: { item: Item; lab
       data-out={out}
       data-continued="true"
       onClick={() => open(actions, item)}
-      aria-label={`${item.title}, ${label ?? "continues"}`}
     >
       {/* The title first, its "Day 2 of 7 · 9:00 AM to 3:00 PM" under it, so a narrow lane (a plan
           side by side) never squeezes the title out (Mike's 12/7 Chamonix screenshot). */}
@@ -198,7 +198,7 @@ function ContinuedCard({ item, label, actions, tall = false }: { item: Item; lab
         <CornerDownRight className="mt-0.5 size-3.5 shrink-0 opacity-60" aria-hidden />
         <div className="min-w-0 flex-1">
           <p className="line-clamp-2 break-words text-sm">{item.title}</p>
-          {label && <p className="text-[11px] text-foreground/75">{label}</p>}
+          {label ? <p className="text-xs text-foreground/75">{label}</p> : <span className="sr-only">continues</span>}
         </div>
       </div>
     </button>
@@ -330,7 +330,9 @@ interface Drag {
 function ConfirmedBadge({ paid, className = "" }: { paid: boolean; className?: string }) {
   return (
     <span
-      className={`flex h-5 items-center gap-0.5 rounded-full bg-green-500/20 px-1.5 text-[10px] font-bold text-green-700 ${className}`}
+      className={`flex h-5 items-center gap-0.5 rounded-full bg-green-500/20 px-1.5 text-2xs font-bold text-green-800 ${className}`}
+      role="img"
+      aria-label={paid ? "Confirmed and paid" : "Confirmed"}
       title={paid ? "Confirmed and paid" : "Confirmed"}
       data-testid={paid ? "badge-paid" : "badge-confirmed"}
     >
@@ -345,20 +347,20 @@ function GoingFaces({ badge, colorOf }: { badge: GoingBadge; colorOf?: (id: stri
   return (
     <span className="ml-auto flex items-center" role="img" aria-label={badge.label} title={badge.label} data-testid="going">
       {badge.everyone ? (
-        <span className="text-[11px] font-medium text-foreground/75">Everyone</span>
+        <span className="text-xs font-medium text-foreground/75">Everyone</span>
       ) : (
         <span className="flex -space-x-0.5">
           {badge.shown.map((p) => (
             <span
               key={p.id}
-              className="grid size-6 place-items-center rounded-full bg-[#efe6da] text-[10px] font-bold tracking-tight text-foreground ring-2 ring-white"
+              className="grid size-6 place-items-center rounded-full bg-[#efe6da] text-[11px] font-bold tracking-tight text-foreground ring-2 ring-white"
               style={colorOf?.(p.id) ? { background: colorOf(p.id)! } : undefined}
             >
               {p.initials}
             </span>
           ))}
           {badge.more > 0 && (
-            <span className="grid h-6 min-w-6 place-items-center rounded-full bg-[#e9e7e3] px-1 text-[10px] font-bold text-foreground ring-2 ring-white">
+            <span className="grid h-6 min-w-6 place-items-center rounded-full bg-[#e9e7e3] px-1 text-[11px] font-bold text-foreground ring-2 ring-white">
               +{badge.more}
             </span>
           )}
@@ -372,13 +374,13 @@ function GoingFaces({ badge, colorOf }: { badge: GoingBadge; colorOf?: (id: stri
 function StatusWord({ item, paid, by }: { item: Item; paid: boolean; by: string | null }) {
   if (item.status === "confirmed")
     return (
-      <span className="inline-flex items-center gap-1 text-[12px] font-semibold text-green-700" data-testid="status-word">
+      <span className="inline-flex items-center gap-1 text-xs font-semibold text-green-700" data-testid="status-word">
         <Check className="size-3" strokeWidth={3} aria-hidden />
         {paid ? "Paid" : "Confirmed"}
       </span>
     );
   return (
-    <span className="inline-flex items-center gap-1.5 text-[12px] font-medium text-foreground/80" data-testid="status-label">
+    <span className="inline-flex items-center gap-1.5 text-xs font-medium text-foreground/80" data-testid="status-label">
       <span
         aria-hidden
         className={`inline-block h-2.5 w-3 rounded-[3px] border-[1.5px] ${item.status === "suggested" ? "border-dotted border-foreground/60" : "border-foreground/55 bg-white"}`}
@@ -404,6 +406,8 @@ function CardButton({ item, placed, actions, drag, tall = false }: { item: Item;
   const footer = true;
   const paid = confirmed && (actions.paid?.(item) ?? true);
 
+  // No aria-label: a screen reader reads the card itself, place, price and times included, and
+  // Voice Control answers to any words on it (12/22).
   return (
     <button
       type="button"
@@ -423,7 +427,6 @@ function CardButton({ item, placed, actions, drag, tall = false }: { item: Item;
       data-out={out}
       data-draggable={drag ? "true" : undefined}
       onClick={() => open(actions, item)}
-      aria-label={`${item.title}, ${STATUS_LABEL[item.status]}${out ? ", you're out" : ""}${going ? `. ${going.label}` : ""}`}
     >
       {/* One grid, two layouts (the card measures itself, so the same plan reads right in the
           narrow Overview column and the wide Itinerary tab):
@@ -451,19 +454,25 @@ function CardButton({ item, placed, actions, drag, tall = false }: { item: Item;
               {price && (
                 <span className={`whitespace-nowrap ${confirmed ? "font-semibold text-foreground" : "text-muted-foreground"}`}>{price}</span>
               )}
-              {confirmed && <ConfirmedBadge paid={paid} className="shrink-0" />}
+              {/* The status line below says Paid or Confirmed, so this mark is for the eye only. */}
+              {confirmed && (
+                <span aria-hidden className="shrink-0">
+                  <ConfirmedBadge paid={paid} />
+                </span>
+              )}
             </div>
           )}
           {footer && (
-            <div className="col-start-1 row-start-3 flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 pt-0.5 text-xs text-muted-foreground @2xl:col-start-2 @2xl:row-span-2 @2xl:row-start-1 @2xl:self-center @2xl:pt-0">
+            <div className="col-start-1 row-start-3 flex min-w-0 flex-wrap items-center gap-x-2 @2xl:gap-x-3 gap-y-1 pt-0.5 text-xs text-muted-foreground @2xl:col-start-2 @2xl:row-span-2 @2xl:row-start-1 @2xl:self-center @2xl:pt-0">
               <StatusWord item={item} paid={paid} by={item.status === "suggested" ? (actions.suggestedBy?.(item) ?? null) : null} />
-              {placed?.label && <span className="text-[11px] font-medium text-foreground/80">{placed.label}</span>}
-              {out && <span className="text-[11px]">{item.kind === "flight" ? "Not your flight" : "You're out"}</span>}
-              {note && <span className="text-[11px] text-foreground/75">{note}</span>}
+              {placed?.label && <span className="text-xs font-medium text-foreground/80">{placed.label}</span>}
+              {out && <span>{item.kind === "flight" ? "Not your flight" : "You're out"}</span>}
+              {note && <span className="text-foreground/75">{note}</span>}
               {votes && votes.count > 0 && (
                 <span
-                  className={`inline-flex items-center gap-1 rounded-full px-1.5 py-0.5 text-[11px] font-semibold ${votes.mine ? "bg-primary text-primary-foreground" : "bg-[#efe6da] text-foreground"}`}
+                  className={`inline-flex items-center gap-1 rounded-full px-1.5 py-0.5 text-2xs font-semibold ${votes.mine ? "bg-primary text-primary-foreground" : "bg-[#efe6da] text-foreground"}`}
                   data-testid="votes"
+                  role="img"
                   aria-label={`${votes.count} ${votes.count === 1 ? "person wants" : "people want"} this${votes.mine ? ", you included" : ""}`}
                 >
                   <ThumbsUp className="size-3" aria-hidden /> {votes.count}
@@ -497,11 +506,10 @@ function StayRow({ stay, actions }: { stay: StayOnDay; actions: TimelineActions 
         data-status={item.status}
         data-band="true"
         onClick={() => open(actions, item)}
-        aria-label={`${stay.label}: ${item.title}`}
       >
         <span className="flex items-center gap-2 text-xs">
           <BedDouble className="size-3.5 shrink-0 text-primary" aria-hidden />
-          <span className="label-luxury shrink-0 text-[11px] text-foreground/70">{stay.label}</span>
+          <span className="label-luxury shrink-0 text-foreground/70">{stay.label}</span>
           <span className="truncate font-medium text-foreground">{item.title}</span>
         </span>
       </button>
@@ -513,7 +521,7 @@ function StayRow({ stay, actions }: { stay: StayOnDay; actions: TimelineActions 
           {suggested ? <Sparkles className="size-4 text-primary" /> : <BedDouble className="size-4 text-primary" />}
         </span>
         <div className="min-w-0 flex-1">
-          <p className="label-luxury text-[11px] text-foreground/70">{stay.label}</p>
+          <p className="label-luxury text-foreground/70">{stay.label}</p>
           <p className={`truncate text-sm ${"font-medium"}`}>{item.title}</p>
           {item.location && (
             <p className="flex items-center gap-1 truncate text-xs text-muted-foreground">
@@ -521,7 +529,7 @@ function StayRow({ stay, actions }: { stay: StayOnDay; actions: TimelineActions 
             </p>
           )}
           {!stay.checkout && actions.schedule?.(item) && (
-            <p className="text-[11px] text-foreground/75" data-testid="schedule-note">
+            <p className="text-xs text-foreground/75" data-testid="schedule-note">
               {actions.schedule(item)}
             </p>
           )}
@@ -556,7 +564,7 @@ function OvernightRow({ item, actions }: { item: Item; actions: TimelineActions 
           <Icon className="size-4 text-indigo" />
         </span>
         <div className="min-w-0 flex-1">
-          <p className="label-luxury text-[11px] text-foreground/70">Overnight{lands ? ` · ${lands}` : ""}</p>
+          <p className="label-luxury text-foreground/70">Overnight{lands ? ` · ${lands}` : ""}</p>
           <p className="truncate text-sm font-medium">{item.title}</p>
           {who && <p className="text-xs text-foreground/75">{who}</p>}
         </div>
@@ -645,7 +653,7 @@ function FoldedDay({ day, actions, onOpen }: { day: TimelineDay; actions: Timeli
           <button
             type="button"
             aria-expanded={false}
-            aria-label={`Show ${longDay(day.date)}: nothing planned yet`}
+            aria-label={`Show ${longDay(day.date)}, ${day.title || "Free day"}: nothing planned yet`}
             onClick={onOpen}
             className="flex min-h-12 min-w-0 flex-1 items-center gap-3 rounded-2xl text-left"
           >
@@ -715,9 +723,9 @@ export function DayBlock({
           {dayChip(day.date).date.split("/")[1]}
         </span>
         <div className="min-w-0 pb-0.5">
-          <p className="label-luxury text-[11px] text-foreground/80">{longDay(day.date)}</p>
+          <p className="label-luxury text-foreground">{longDay(day.date)}</p>
           <h3 className="truncate font-display text-lg font-semibold leading-tight sm:text-xl">{day.title || "Free day"}</h3>
-          <p className="mt-0.5 text-xs text-foreground/70" data-testid="day-summary">{daySummary(day)}</p>
+          <p className="mt-0.5 text-xs text-foreground" data-testid="day-summary">{daySummary(day)}</p>
         </div>
         {actions.canEdit && (
           <button
@@ -743,7 +751,7 @@ export function DayBlock({
           // A faint light backing: on darker photos the bare label fell just under 4.5:1.
           <div key={`label-${part}`} className="relative flex flex-col items-center gap-1 pt-3" style={{ gridColumn: 1, gridRow: i + 1 }}>
             <span
-              className={`label-luxury inline-flex items-center gap-1 whitespace-nowrap rounded-full px-1.5 py-0.5 text-[11px] shadow-[0_1px_4px_rgba(0,0,0,0.08)] ${
+              className={`label-luxury inline-flex items-center gap-1 whitespace-nowrap rounded-full px-1.5 py-0.5 !tracking-[0.04em] shadow-[0_1px_4px_rgba(0,0,0,0.08)] ${
                 now?.part === part ? "bg-foreground text-white" : "bg-white text-foreground"
               }`}
               style={{ boxShadow: `0 0 0 1px color-mix(in oklab, ${PART_TONE[part]} 45%, transparent), 0 1px 4px rgba(0,0,0,0.08)` }}
@@ -751,7 +759,7 @@ export function DayBlock({
               {PART_LABEL[part]}
             </span>
             {now?.part === part && (
-              <span className="rounded-full bg-primary px-1.5 text-[11px] font-bold text-primary-foreground" data-testid="now">
+              <span className="rounded-full bg-primary px-1.5 text-2xs font-bold text-primary-foreground" data-testid="now">
                 Now
               </span>
             )}

@@ -980,14 +980,14 @@ function ItemForm({
                             key={d}
                             type="button"
                             aria-pressed={on}
-                            aria-label={longDay(d)}
+                            aria-label={`${chip.weekday} ${chip.date}`}
                             disabled={base}
                             onClick={() => setMoreDays((all) => (all.includes(d) ? all.filter((x) => x !== d) : [...all, d]))}
-                            className={`flex min-h-11 min-w-11 flex-col items-center justify-center rounded-xl px-1.5 text-[11px] leading-tight transition-colors ${
+                            className={`flex min-h-11 min-w-11 flex-col items-center justify-center rounded-xl px-1.5 text-xs leading-tight transition-colors ${
                               on ? "bg-primary font-semibold text-white" : "border border-white/15 bg-white/5 text-white/80 hover:bg-white/15"
                             } ${base ? "opacity-90" : ""}`}
                           >
-                            <span>{chip.weekday}</span>
+                            <span>{chip.weekday}</span>{" "}
                             <span>{chip.date}</span>
                           </button>
                         );

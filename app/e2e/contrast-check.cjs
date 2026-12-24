@@ -6,6 +6,8 @@
 const { chromium } = require('playwright');
 const h = require('./helpers.cjs');
 const ALL = process.argv.includes('--all');
+//                             node e2e/contrast-check.cjs --sample   (the sample trip only: no account, no database)
+const SAMPLE = process.argv.includes('--sample');
 
 const HIDE = '*,*::before,*::after{color:transparent !important;-webkit-text-fill-color:transparent !important;text-shadow:none !important;caret-color:transparent !important}';
 
@@ -114,6 +116,18 @@ async function measure(page, screen) {
     await p.goto(`${h.BASE}/`);
     await p.getByRole('button', { name: 'Start a trip' }).first().waitFor();
     low += await measure(p, `${label}: landing`);
+    await p.goto(`${h.BASE}/sample`);
+    await p.getByRole('heading', { name: 'Your Itinerary' }).waitFor();
+    await p.locator('[data-testid="bottom-bar"]:visible, [data-testid="top-tabs"]:visible').getByRole('tab', { name: 'Itinerary' }).click();
+    // A screen at a time, down the whole itinerary: the photo stays put, so each stretch sits on all of it.
+    for (let y = 0, last = -1; ; y += 500) {
+      await p.evaluate((to) => window.scrollTo(0, to), y);
+      const at = await p.evaluate(() => Math.round(window.scrollY));
+      if (at === last) break;
+      last = at;
+      low += await measure(p, `${label}: sample trip at ${at}`);
+    }
+    if (SAMPLE) continue;
     await p.goto(`${h.BASE}/sign-in?next=/trips/new`);
     await h.withEmail(p);
     low += await measure(p, `${label}: create account`);
@@ -144,7 +158,7 @@ async function measure(page, screen) {
     await h.dlg(p).getByRole('button', { name: 'Close' }).click();
     if (label === 'phone') {
       for (const t of ['Money', 'Logistics', 'People']) {
-        await p.getByRole('tab', { name: new RegExp(t) }).click();
+        await p.getByRole('tab', { name: t === 'People' ? /People|Trip/ : new RegExp(t) }).click();
         await p.evaluate(() => window.scrollTo(0, 0));
         low += await measure(p, `${label}: ${t} tab`);
       }

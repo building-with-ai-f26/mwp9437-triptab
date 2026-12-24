@@ -92,15 +92,15 @@ export function PickSlot({
       <>
         {here.map((i: Item) => (
           <span key={i.id} className="item-card pointer-events-none !block !w-full !px-1.5 !py-1" data-kind={i.kind} data-status={i.status} title={i.title}>
-            <span className="line-clamp-2 text-[11px] font-medium leading-snug">{i.title}</span>
+            <span className="line-clamp-2 text-2xs font-medium leading-snug">{i.title}</span>
           </span>
         ))}
         {on && (
           <span className="item-card pointer-events-none !block !w-full !px-1.5 !py-1" data-kind={kind} data-status="suggested" data-testid="pick-ghost">
-            <span className="line-clamp-2 text-[11px] font-semibold leading-snug">{title}</span>
+            <span className="line-clamp-2 text-2xs font-semibold leading-snug">{title}</span>
           </span>
         )}
-        {!on && here.length === 0 && ok && <span className="text-[11px] text-muted-foreground/70">Open</span>}
+        {!on && here.length === 0 && ok && <span className="text-2xs text-muted-foreground/70">Open</span>}
       </>
     );
     return ok ? (
@@ -173,7 +173,7 @@ export function PickSlot({
               <div key={d.date} className={`min-w-0 px-1 py-1.5 text-center ${can.has(d.date) ? "" : "opacity-40"}`}>
                 <p className="font-display text-xs font-bold">{d.chip.weekday}</p>
                 <p className="text-sm font-semibold">{d.chip.date}</p>
-                <p className="truncate text-[11px] text-muted-foreground">{d.title}</p>
+                <p className="truncate text-2xs text-muted-foreground">{d.title}</p>
               </div>
             ))}
             {PARTS.map((part) => (
@@ -191,7 +191,7 @@ export function PickSlot({
           <div className="grid gap-x-0.5" style={{ gridTemplateColumns: `52px repeat(${PARTS.length}, minmax(0, 1fr))` }}>
             <div />
             {PARTS.map((part) => (
-              <p key={part} className="label-luxury truncate px-1 py-1.5 text-center !text-[10px]">
+              <p key={part} className="label-luxury truncate px-1 py-1.5 text-center !text-[11px] !tracking-normal">
                 {PART_LABEL[part]}
               </p>
             ))}
