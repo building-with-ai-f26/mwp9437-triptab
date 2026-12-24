@@ -52,7 +52,6 @@ async function run(browser, label, opts, result) {
   const r = (result[label] = {});
   const phone = label === 'phone';
   const o = h.watch(await (await h.context(browser, opts)).newPage(), `owner-${label}`);
-  o.on('dialog', (d) => d.accept());
   await stubGeocoder(o);
   // Fill in from the link reads the page with Claude; here a made-up answer stands in, so the run
   // costs nothing and doesn't depend on the listing site.
@@ -156,7 +155,6 @@ async function run(browser, label, opts, result) {
 
   // Julia joins and answers on her phone or laptop.
   const j = h.watch(await (await h.context(browser, opts)).newPage(), `julia-${label}`);
-  j.on('dialog', (d) => d.accept());
   await j.goto(link);
   await j.getByRole('button', { name: 'Julia' }).click();
   await h.signUp(j, 'Julia', `logi-julia-${label}`);
@@ -200,6 +198,7 @@ async function run(browser, label, opts, result) {
   r.overflow = await h.overflowX(o);
   await h.shot(o, `logistics-owner-${label}`);
   await best.getByRole('button', { name: 'Use these dates' }).click();
+  await h.answerSheet(o, 'Use these dates');
   await dates(o).getByTestId('dates-decided').waitFor();
   r.decided = (await dates(o).getByTestId('dates-decided').innerText()).replace(/\s+/g, ' ');
   await h.shot(o, `logistics-dates-decided-${label}`);
@@ -207,6 +206,7 @@ async function run(browser, label, opts, result) {
   r.perPerson = (await option(o, 'Chalet by the lift').innerText()).includes('~$1,200 a person');
   r.comment = (await option(o, 'Chalet by the lift').innerText()).includes('Julia: Hot tub sells it');
   await option(o, 'Chalet by the lift').getByRole('button', { name: 'Book this one' }).click();
+  await h.answerSheet(o, 'Book this one');
   await o.getByTestId('stays-card').getByText('Chalet by the lift').waitFor();
   r.weighedButton = await o.getByTestId('weigh-another').innerText();
   r.stayPeople = await o.getByTestId('stays-card').getByTestId('stay-people').getAttribute('aria-label');

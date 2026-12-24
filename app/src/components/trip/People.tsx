@@ -10,6 +10,7 @@ import { venmoLooksRight, ZELLE_FORMAT, zelleLooksRight } from "../../lib/pay";
 import { ROLE_LABEL, type GroupLink, type Role, type Traveler, type Trip } from "../../lib/model";
 import { track } from "../../lib/analytics";
 import { inviteText, useCopy } from "../../lib/invite";
+import { confirmFirst } from "../../lib/confirm";
 
 const ROLE_OPTIONS = [
   { value: "owner" as Role, label: "Owner" },
@@ -269,8 +270,14 @@ export function PeopleCard({
                   )}
                   <button
                     className="inline-flex h-9 items-center gap-1.5 rounded-full px-1.5 text-[13px] font-medium text-destructive hover:bg-destructive/10"
-                    onClick={() => {
-                      if (window.confirm(`Take ${t.name} off the trip?`)) run(() => onRemove(t));
+                    onClick={async () => {
+                      const yes = await confirmFirst({
+                        title: `Take ${t.name} off the trip?`,
+                        body: "Their votes, free days and own costs go too, and this can't be undone. If they're on a shared cost, change that first.",
+                        action: "Take off the trip",
+                        danger: true,
+                      });
+                      if (yes) run(() => onRemove(t));
                     }}
                   >
                     <Trash2 className="size-3" /> Remove
@@ -581,10 +588,14 @@ function GroupLinkSection({
         <Button
           variant="quiet"
           size="sm"
-          onClick={() => {
-            if (window.confirm("Make a new link? The old one stops working; people already on the trip stay on it.")) {
-              run(onReset);
-            }
+          onClick={async () => {
+            const yes = await confirmFirst({
+              title: "Make a new link?",
+              body: "The old one stops working, so anyone who hasn't joined yet needs the new one. People already on the trip stay on it.",
+              action: "Make a new link",
+              danger: true,
+            });
+            if (yes) run(onReset);
           }}
         >
           <RefreshCw /> New link

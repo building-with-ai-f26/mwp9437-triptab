@@ -8,8 +8,8 @@ import tailwindcss from "@tailwindcss/vite";
  * then; a different id means triptab.org has been updated, and the app offers a reload. The dev
  * server answers version.json too, so the click-through can check the note.
  */
+const id = Date.now().toString(36);
 function buildVersion(): Plugin {
-  const id = Date.now().toString(36);
   return {
     name: "triptab-build-version",
     config: () => ({ define: { __BUILD_ID__: JSON.stringify(id) } }),
@@ -26,9 +26,34 @@ function buildVersion(): Plugin {
   };
 }
 
+/**
+ * The home screen app's service worker (12/22): sw/sw.js with this build's id and files written in,
+ * saved as /sw.js. The map is left out: it's most of a megabyte and draws nothing offline. Only a
+ * build has a service worker; the dev server never does.
+ */
+function serviceWorker(): Plugin {
+  return {
+    name: "triptab-service-worker",
+    apply: "build",
+    enforce: "post",
+    async generateBundle(_options, bundle) {
+      const entry = Object.values(bundle).find((f) => f.type === "chunk" && f.isEntry)?.fileName;
+      if (!entry) this.error("No entry file to write into sw.js");
+      const files = Object.keys(bundle)
+        .filter((f) => /^assets\/.+\.(js|css)$/.test(f) && !f.startsWith("assets/TripMap-"))
+        .map((f) => `/${f}`);
+      const source = (await this.fs.readFile("sw/sw.js", { encoding: "utf8" }))
+        .replace("__BUILD__", id)
+        .replace("__ENTRY__", entry!)
+        .replace("__FILES__", JSON.stringify([...files, "/manifest.webmanifest", "/icons/icon-192.png"]));
+      this.emitFile({ type: "asset", fileName: "sw.js", source });
+    },
+  };
+}
+
 // https://vite.dev/config/
 export default defineConfig({
-  plugins: [react(), tailwindcss(), buildVersion()],
+  plugins: [react(), tailwindcss(), buildVersion(), serviceWorker()],
   server: { port: 5173 },
   test: {
     // Live tests hit the real Supabase project; they run with `npm run test:rls`, not `npm test`.

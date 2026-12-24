@@ -29,7 +29,8 @@ const autoEdit = (ctx) =>
 
 /** Pass { readView: true } to see a plan the way a person does, before Edit. */
 async function context(browser, opts, { readView = false } = {}) {
-  const ctx = await browser.newContext(opts);
+  // Against a built copy (E2E_BASE), the home screen app's service worker would answer before a flow's faked replies.
+  const ctx = await browser.newContext({ serviceWorkers: 'block', ...opts });
   if (!readView) await autoEdit(ctx);
   await ctx.addInitScript(() => {
     try { localStorage.setItem('triptab.test_run', '1'); } catch {}
@@ -47,12 +48,25 @@ function watch(page, who) {
   page.on('console', (m) => { if (m.type() === 'error') errors.push(`${who}: ${m.text()}`); });
   // A server error names its address (without the query, which can hold a token), so a 502 says where it came from.
   page.on('response', (r) => { if (r.status() >= 500) errors.push(`${who}: ${r.status()} from ${r.url().split('?')[0]}`); });
+  // Nothing in TripTab uses the browser's own boxes since 12/22 ("triptab.org says"): one showing up is a bug.
+  page.on('dialog', (d) => { errors.push(`${who}: browser ${d.type()} box: ${d.message()}`); d.dismiss().catch(() => {}); });
   page.on('pageerror', (e) => errors.push(`${who}: ${e}`));
   return page;
 }
 
 const shot = (page, name) => page.screenshot({ path: `${OUT}/${name}.jpg`, type: 'jpeg', quality: 80 });
-const dlg = (page) => page.locator('dialog[open]');
+// The open dialog, leaving out the in-app question (below), which opens over it.
+const dlg = (page) => page.locator('dialog[open]:not([data-testid="confirm-sheet"])');
+/** TripTab's own question sheet (12/22): waits for it, answers it, and returns what it said. */
+const sheet = (page) => page.locator('dialog[open][data-testid="confirm-sheet"]');
+async function answerSheet(page, button) {
+  const s = sheet(page);
+  await s.waitFor();
+  const said = (await s.innerText()).replace(/\s+/g, ' ').trim();
+  await s.getByRole('button', { name: button, exact: true }).click();
+  await s.waitFor({ state: 'detached' });
+  return said;
+}
 const overflowX = (page) => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
 
 /**
@@ -191,4 +205,4 @@ async function openPeople(page) {
   await page.locator('[data-testid="bottom-bar"]:visible, [data-testid="top-tabs"]:visible').getByRole('tab', { name: /People|Trip/ }).click();
 }
 
-module.exports = { autoEdit, openPeople, openActions, openTravel, addByHand, pickAdd, showDay, openCost, openTimes, run, PW, signIn, joinTrip, withEmail, openAi, OUT, BASE, DESKTOP, PHONE, errors, context, watch, shot, dlg, overflowX, signUp, startSkiTrip, addPlan };
+module.exports = { autoEdit, sheet, answerSheet, openPeople, openActions, openTravel, addByHand, pickAdd, showDay, openCost, openTimes, run, PW, signIn, joinTrip, withEmail, openAi, OUT, BASE, DESKTOP, PHONE, errors, context, watch, shot, dlg, overflowX, signUp, startSkiTrip, addPlan };

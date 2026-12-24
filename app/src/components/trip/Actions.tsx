@@ -30,6 +30,7 @@ export function ActionsCard({
   onAdd: (title: string, assignee: string | null, dueDay: string | null) => Promise<void>;
   onDone: (a: ActionItem, done: boolean) => Promise<void>;
   onAssign: (a: ActionItem, assignee: string | null) => Promise<void>;
+  /** Deletes at once: the trip page's note offers Undo. */
   onDelete: (a: ActionItem) => Promise<void>;
 }) {
   const [title, setTitle] = useState("");
@@ -108,7 +109,7 @@ export function ActionsCard({
           <div className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-[13px] text-muted-foreground">
             {who >= 0 && (
               <span
-                className="grid size-6 shrink-0 place-items-center rounded-full text-[10px] font-bold text-foreground"
+                className="grid size-6 shrink-0 place-items-center rounded-full text-[11px] font-bold text-foreground"
                 style={{ background: personTone(who) ?? undefined }}
                 aria-hidden
               >
@@ -145,9 +146,7 @@ export function ActionsCard({
         {canEdit && (
           <button
             type="button"
-            onClick={() => {
-              if (window.confirm(`Delete "${a.title}"?`)) run(() => onDelete(a));
-            }}
+            onClick={() => run(() => onDelete(a))}
             className="grid size-9 shrink-0 place-items-center rounded-full text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
             aria-label={`Delete ${a.title}`}
           >

@@ -20,6 +20,7 @@ export function PlanView({
   near,
   going,
   cost,
+  saved,
   onEdit,
   onConfirmCost,
   onSeeAlternatives,
@@ -37,6 +38,8 @@ export function PlanView({
   going: ReactNode;
   /** Its bill, everyone's own costs and its payment schedule. */
   cost: ReactNode;
+  /** A copy saved on this device, shown with no connection: nobody can change it. */
+  saved: boolean;
   /** Owners only. */
   onEdit?: () => void;
   onConfirmCost?: () => void;
@@ -123,7 +126,7 @@ export function PlanView({
           )}
         </div>
       ) : (
-        <p className="mt-4 text-xs text-muted-foreground">Only the trip's owners can change plans.</p>
+        <p className="mt-4 text-xs text-muted-foreground">{saved ? "Changes wait until you're back online." : "Only the trip's owners can change plans."}</p>
       )}
     </div>
   );

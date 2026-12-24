@@ -135,7 +135,7 @@ export function FindPlace({
                   <li key={p.place_id} className="flex w-[78%] shrink-0 snap-start flex-col overflow-hidden rounded-xl border border-border bg-paper sm:w-[46%]" data-testid="place-card">
                     {p.photo && <CardPhoto tripId={tripId} photo={p.photo} root={strip} />}
                     <span className="flex flex-1 flex-col p-3">
-                    {p.type && <span className="text-[11px] font-semibold uppercase tracking-wide text-primary">{p.type}</span>}
+                    {p.type && <span className="text-2xs font-semibold uppercase tracking-wide text-primary">{p.type}</span>}
                     <span className="mt-0.5 line-clamp-2 font-semibold leading-snug" data-testid="place-name">{p.name}</span>
                     {(p.rating != null || p.price) && (
                       <span className="mt-0.5 flex items-center gap-1.5 text-xs" data-testid="place-rating">
@@ -178,7 +178,7 @@ export function FindPlace({
                           target="_blank"
                           rel="noopener noreferrer"
                           className="flex min-h-11 items-center gap-1 rounded-xl border border-border px-3 text-sm font-semibold hover:bg-sand"
-                          aria-label={`${p.name} on Google Maps`}
+                          aria-label={`Map: ${p.name} on Google Maps`}
                         >
                           Map <ExternalLink className="size-3.5" />
                         </a>
@@ -190,7 +190,7 @@ export function FindPlace({
               })}
             </ul>
           )}
-          <p className="px-3 pb-1.5 text-[10px] text-muted-foreground">Results from Google Maps{from ? ". Distances are straight-line." : ""}</p>
+          <p className="px-3 pb-1.5 text-2xs text-muted-foreground">Results from Google Maps{from ? ". Distances are straight-line." : ""}</p>
         </div>
       )}
     </>
@@ -229,7 +229,7 @@ export function CardPhoto({ tripId, photo, root, className = "" }: { tripId: str
         </span>
       )}
       {uri && !failed && photo.by && (
-        <span className="absolute bottom-0 right-0 max-w-full truncate rounded-tl-md bg-black/55 px-1.5 py-0.5 text-[10px] text-paper">
+        <span className="absolute bottom-0 right-0 max-w-full truncate rounded-tl-md bg-black/55 px-1.5 py-0.5 text-2xs text-paper">
           Photo:{" "}
           {photo.by_uri ? (
             <a href={photo.by_uri} target="_blank" rel="noopener noreferrer" className="underline">

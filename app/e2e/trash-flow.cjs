@@ -11,9 +11,9 @@ const PLAN = 'Fondue at La Caleche';
 const DAY = '2027-02-06';
 
 async function removePlan(o) {
-  o.once('dialog', (x) => x.accept());
   await o.locator(`#day-${DAY}`).getByText(PLAN).first().click();
   await h.dlg(o).getByRole('button', { name: 'Remove' }).click();
+  await h.answerSheet(o, 'Remove plan');
   await o.locator('dialog[open]').waitFor({ state: 'detached' });
   await o.locator(`#day-${DAY}`).getByText(PLAN).first().waitFor({ state: 'detached' });
 }
@@ -69,13 +69,9 @@ async function run(browser, label, opts, result) {
 
   // 3. Delete the trip; Undo on My trips brings it back.
   const deleteTrip = async () => {
-    let confirmed = null;
-    o.once('dialog', (x) => {
-      confirmed = x.message();
-      x.accept();
-    });
     await o.getByRole('button', { name: 'Trip settings', exact: true }).click();
     await h.dlg(o).getByRole('button', { name: 'Delete trip' }).click();
+    const confirmed = await h.answerSheet(o, 'Delete trip');
     await o.waitForURL(/\/trips$/);
     return confirmed;
   };
@@ -108,8 +104,8 @@ async function run(browser, label, opts, result) {
 
   // Clean up: delete for good from the trash.
   await deleteTrip();
-  o.once('dialog', (x) => x.accept());
   await o.getByTestId('trips-trash').getByTestId('trash-row').first().getByRole('button', { name: 'Delete for good' }).click();
+  await h.answerSheet(o, 'Delete for good');
   await o.getByTestId('trips-trash').waitFor({ state: 'detached' });
   r.purged = true;
 }

@@ -161,7 +161,7 @@ export function PlaceInput<P extends Place = Place>({
               </span>
             </li>
           ))}
-          <li role="presentation" className="px-3 pb-1 pt-1.5 text-[10px] text-muted-foreground">
+          <li role="presentation" className="px-3 pb-1 pt-1.5 text-2xs text-muted-foreground">
             {credit}
           </li>
         </ul>

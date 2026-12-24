@@ -43,8 +43,8 @@ async function run(browser, label, opts, result) {
   // Remove is blocked, and says what to do instead.
   if (phone) await h.openPeople(o);
   const row = () => people(o).locator('li').filter({ hasText: /8th man|Eighth spot/ });
-  o.once('dialog', (x) => x.accept());
   await row().getByRole('button', { name: 'Remove' }).click();
+  await h.answerSheet(o, 'Take off the trip');
   r.removeNote = (await people(o).getByRole('alert').innerText()).trim();
   // That refusal is the database's 409 on purpose; it isn't an error of the flow.
   h.errors.splice(0, h.errors.length, ...h.errors.filter((e) => !/status of 409/.test(e)));

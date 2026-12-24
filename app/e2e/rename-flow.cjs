@@ -69,13 +69,9 @@ async function run(browser, label, opts, result) {
   await h.shot(v, `rename-viewer-${label}`);
 
   // Delete, with its confirm.
-  let confirmed = null;
-  o.once('dialog', (x) => {
-    confirmed = x.message();
-    x.accept();
-  });
   await o.getByRole('button', { name: 'Trip settings', exact: true }).click();
   await h.dlg(o).getByRole('button', { name: 'Delete trip' }).click();
+  const confirmed = await h.answerSheet(o, 'Delete trip');
   await o.waitForURL(/\/trips$/);
   await o.getByText('No trips yet').waitFor();
   r.deleteConfirm = confirmed;

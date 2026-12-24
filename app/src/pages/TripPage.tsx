@@ -1,9 +1,12 @@
-import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { Binoculars, CalendarDays, CalendarPlus, Check, Compass, FileText, FileUp, LayoutDashboard, ListChecks, Pencil, Plus, Settings, Sparkles, Trash2, UserPlus, Users, Wallet } from "lucide-react";
 import { PlanWithAiDialog } from "../components/trip/PlanWithAi";
 import { TopBar } from "../components/TopBar";
 import { ConfirmBanner } from "../components/ConfirmBanner";
+import { SavedCopyBanner } from "../components/SavedCopy";
+import { dropSavedTrip, RETRY_MS, SAVED_AFTER_MS, savedTrip, saveTrip } from "../lib/saved";
+import { hasLiveSession } from "../lib/supabase";
 import { Button, ErrorNote, PhotoFrame, Segmented, Spinner } from "../components/ui";
 import { WeekView } from "../components/trip/WeekView";
 // The map pulls in MapLibre (about 1 MB), so it loads only when someone opens a map.
@@ -37,7 +40,7 @@ import { moneyLines } from "../lib/moneyLines";
 import { useWide } from "../lib/useWide";
 import { Tour, type TourStep } from "../components/trip/Tour";
 import { HelpButton, HelpFooter, useHelp } from "../components/Help";
-import { markTourSeen, tourSeen } from "../lib/tour";
+import { markTourSeen, tourSeenByAccount, tourSeenHere } from "../lib/tour";
 import { goingBadge, personTone } from "../lib/initials";
 import { PaidCheckDialog, RecordPaymentDialog, SettleDialog } from "../components/trip/Payments";
 import { clearHandoff, noteHandoff, openHandoff, readHandoff, type Handoff } from "../lib/handoff";
@@ -71,6 +74,7 @@ import {
   confirmItem,
   logOwnLine,
   deleteAction,
+  restoreAction,
   deleteTrip,
   extendTrip,
   deleteExpense,
@@ -115,6 +119,7 @@ import {
   tripTastes,
   type TripBundle,
   type TripTaste,
+  UNREACHABLE,
 } from "../lib/api";
 import { useAuth } from "../lib/auth";
 import {
@@ -212,7 +217,7 @@ export default function TripPage({ sample }: { sample?: TripBundle } = {}) {
     window.scrollTo({ top: scrollOf.current[tab] ?? 0 });
   }, [tab]);
   const help = useHelp();
-  // Show me around (the 11/17 pod notes): once per device, the first time a trip opens.
+  // Show me around (the 11/17 pod notes): once per person, the first time a trip opens.
   const [touring, setTouring] = useState(false);
   const [dialog, setDialog] = useState<ItemDialogState | null>(null);
   // Plans save as you go: "plan updated" goes to PostHog once per open dialog, not once per pause.
@@ -282,6 +287,26 @@ export default function TripPage({ sample }: { sample?: TripBundle } = {}) {
   // Explore (Mike's ask, 12/12): the trip's ideas, read when the tab is first opened.
   const [ideas, setIdeas] = useState<TripIdea[] | null>(null);
   const [ideasAsked, setIdeasAsked] = useState(false);
+  // The copy saved on this device (12/22), shown read only when the trip can't be reached: when it was
+  // saved, or null for the live trip. A trip already on screen stays as it is if the connection drops,
+  // so nothing half typed is lost.
+  const [saved, setSaved] = useState<string | null>(null);
+  const userId = user?.id;
+  const onScreen = useRef<{ id: string; saved: boolean } | null>(null);
+  const showSaved = useCallback(() => {
+    if (sample) return false;
+    if (onScreen.current?.id === id) return onScreen.current.saved;
+    const copy = savedTrip(userId);
+    if (copy?.id !== id) return false;
+    onScreen.current = { id, saved: true };
+    setBundle(copy.bundle);
+    setPacking(copy.packing);
+    setLogistics(copy.logistics);
+    setSaved(copy.at);
+    setError(null);
+    track("saved copy shown", { what: "trip" });
+    return true;
+  }, [id, sample, userId]);
   const reload = useCallback(
     () =>
       Promise.all([
@@ -289,15 +314,26 @@ export default function TripPage({ sample }: { sample?: TripBundle } = {}) {
         sample ? Promise.resolve(sample.packing ?? null) : loadPacking(id).catch(() => null),
         sample ? Promise.resolve(sample.logistics ?? null) : loadLogistics(id).catch(() => null),
       ])
-        .then(([b, p, l]) => {
+        .then(async ([b, p, l]) => {
+          if (!sample && !b) {
+            // Asked as nobody, every trip is "not here": that's the connection, not the trip.
+            if (!(await hasLiveSession())) throw new Error(UNREACHABLE);
+            dropSavedTrip(userId, id);
+          }
+          if (!sample && b && userId) saveTrip(userId, b, p, l);
+          onScreen.current = { id, saved: false };
+          setSaved(null);
           setBundle(b);
           setPacking(p);
           // A failed read keeps what was there, so a busy moment doesn't hide the tab.
           setLogistics((prev) => l ?? prev);
           setError(null);
         })
-        .catch((e: Error) => setError(e.message)),
-    [id, sample],
+        .catch((e: Error) => {
+          if (e.message === UNREACHABLE && showSaved()) return;
+          setError(e.message);
+        }),
+    [id, sample, userId, showSaved],
   );
 
   useEffect(() => {
@@ -313,6 +349,26 @@ export default function TripPage({ sample }: { sample?: TripBundle } = {}) {
     return () => document.removeEventListener("visibilitychange", onFocus);
   }, [reload, id]);
 
+  // With no connection, the saved copy opens at once; on a slow one, after a few seconds.
+  useEffect(() => {
+    if (!navigator.onLine) {
+      if (!sample && !showSaved()) setError(UNREACHABLE);
+      return;
+    }
+    const timer = window.setTimeout(showSaved, SAVED_AFTER_MS);
+    return () => window.clearTimeout(timer);
+  }, [sample, showSaved]);
+  // Back online: the live trip takes over.
+  useEffect(() => {
+    if (sample) return;
+    window.addEventListener("online", reload);
+    const timer = saved ? window.setInterval(reload, RETRY_MS) : undefined;
+    return () => {
+      window.removeEventListener("online", reload);
+      window.clearInterval(timer);
+    };
+  }, [reload, sample, saved]);
+
   // Explore's ideas: read the first time the tab opens, then kept fresh with each reload.
   useEffect(() => {
     if (sample || tab !== "explore" || ideasAsked) return;
@@ -323,26 +379,31 @@ export default function TripPage({ sample }: { sample?: TripBundle } = {}) {
 
   // Recently deleted follows every reload, so a delete or a restore shows there at once.
   useEffect(() => {
-    if (sample || !bundle) return;
+    if (sample || saved || !bundle) return;
     listTrash(id)
       .then(setTrash)
       .catch(() => setTrash([]));
-  }, [bundle, id, sample]);
-  /** After a delete: a note with Undo, which puts it back as it was. */
-  const deletedNote = (what: string, trashId: string) =>
+  }, [bundle, id, sample, saved]);
+  /** After something goes: a note with Undo, which puts it back as it was. */
+  const undoNote = (text: string, what: string, putBack: () => Promise<unknown>) =>
     setMoveNote({
-      text: `Deleted ${what}. It's in Recently deleted for 30 days.`,
+      text,
       undo: async () => {
         setMoveNote({ text: `Putting ${what} back...` });
         try {
-          await restoreTrash(trashId);
-          track("trash restored", { from: "undo" });
-          setMoveNote({ text: `Put ${what} back.` });
+          await putBack();
+          // Reload first: a to-do ticked right after "Put it back" needs its payment back too.
           await reload();
+          setMoveNote({ text: `Put ${what} back.` });
         } catch (e) {
           setMoveNote({ text: `Couldn't put it back: ${(e as Error).message}` });
         }
       },
+    });
+  const deletedNote = (what: string, trashId: string) =>
+    undoNote(`Deleted ${what}. It's in Recently deleted for 30 days.`, what, async () => {
+      await restoreTrash(trashId);
+      track("trash restored", { from: "undo" });
     });
   // Live updates: reload when anyone on the trip changes something.
   const loaded = Boolean(bundle);
@@ -354,14 +415,14 @@ export default function TripPage({ sample }: { sample?: TripBundle } = {}) {
   const inboxAddressHere = useCallback(() => tripInboxAddress(id), [id]);
   const resetInboxHere = useCallback(() => resetTripInbox(id), [id]);
   useEffect(
-    () => (loaded && !sample ? subscribeToTrip(id, reload, { payments: paymentsReady, inbox: inboxOn }) : undefined),
-    [id, loaded, reload, paymentsReady, inboxOn, sample],
+    () => (loaded && !sample && !saved ? subscribeToTrip(id, reload, { payments: paymentsReady, inbox: inboxOn }) : undefined),
+    [id, loaded, reload, paymentsReady, inboxOn, sample, saved],
   );
 
   // A trip just set up from a description: its follow-up questions become your to-dos, and its
   // plans open on import's review (once; the hand-off is removed as it's read).
   useEffect(() => {
-    if (!bundle || pickedUp.current) return;
+    if (!bundle || saved || pickedUp.current) return;
     pickedUp.current = true;
     let handoff: DescribeResult | null = null;
     try {
@@ -380,16 +441,17 @@ export default function TripPage({ sample }: { sample?: TripBundle } = {}) {
         .then(reload)
         .catch(() => {});
     }
-  }, [bundle, id, user, reload]);
+  }, [bundle, id, user, reload, saved]);
 
-  // The guide starts on its own the first time a trip opens on this device, once nothing else is
-  // open (a review of plans from a description, the how-you-get-paid step after joining).
+  // The guide starts on its own the first time a person opens a trip, once nothing else is open (a
+  // review of plans from a description, the how-you-get-paid step after joining).
+  const accountSawTour = tourSeenByAccount(user);
   useEffect(() => {
-    if (!loaded || sample || tourSeen()) return;
+    if (!loaded || sample || saved || accountSawTour || tourSeenHere()) return;
     let tries = 0;
     const timer = window.setInterval(() => {
       tries += 1;
-      if (tries > 120 || tourSeen()) return window.clearInterval(timer);
+      if (tries > 120 || tourSeenHere()) return window.clearInterval(timer);
       if (document.querySelector("dialog[open]")) return;
       window.clearInterval(timer);
       setTab("overview");
@@ -397,7 +459,7 @@ export default function TripPage({ sample }: { sample?: TripBundle } = {}) {
       track("tour started", { auto: true });
     }, 1000);
     return () => window.clearInterval(timer);
-  }, [loaded, sample]);
+  }, [loaded, sample, saved, accountSawTour]);
 
   // T2: on plans where everyone pays their own, the status you see is yours (statusFor). Display
   // only: dialogs and saves always read the stored plan (openItem finds it in bundle.items).
@@ -419,9 +481,11 @@ export default function TripPage({ sample }: { sample?: TripBundle } = {}) {
         <PhotoFrame src={photoFor("travel")} />
         <main className="relative z-10 mx-auto max-w-md px-4 py-20">
           <div className="glass-card-solid rounded-3xl p-7 text-center">
-            <h1 className="mb-2 font-display text-2xl font-bold italic">This trip isn't here</h1>
+            <h1 className="mb-2 font-display text-2xl font-bold italic">{error === UNREACHABLE ? "No connection" : "This trip isn't here"}</h1>
             <p className="mb-5 text-sm text-muted-foreground">
-              {error ?? "It may have been deleted, or you're not on it. Ask someone on the trip for the group link."}
+              {error === UNREACHABLE
+                ? "TripTab keeps the last trip you opened on this device, and this isn't it. It opens once you're back online."
+                : (error ?? "It may have been deleted, or you're not on it. Ask someone on the trip for the group link.")}
             </p>
             <Link to="/trips" className="font-semibold text-foreground underline underline-offset-4">
               Back to my trips
@@ -437,7 +501,9 @@ export default function TripPage({ sample }: { sample?: TripBundle } = {}) {
   const scheduleOf = (itemId: string) => (planPayments ?? []).filter((r) => r.item_id === itemId);
   const me = travelers.find((t) => t.user_id === user?.id) ?? null;
   const meId = me?.id ?? null;
-  const editable = canEdit(me?.role);
+  const editable = canEdit(me?.role) && !saved;
+  /** Nothing here can be changed: the sample trip, or a saved copy with no connection. */
+  const readOnly = Boolean(sample || saved);
   /** Your Venmo and Zelle, on all your trips; a database without Zelle yet saves the Venmo only. */
   const saveMyPay = async (venmo: string, zelle: string, where: string) => {
     if (zelleReady) await setMyPay(venmo, zelle);
@@ -449,7 +515,11 @@ export default function TripPage({ sample }: { sample?: TripBundle } = {}) {
   // A plan's one bill. Own lines are kept apart: several per plan, and only some are readable.
   const expenseByItem = new Map(expenses.filter((e) => e.item_id && !e.own).map((e) => [e.item_id as string, e]));
   const { balances, transfers } = settle(expenses, travelers, payments ?? []);
-  const handoff = sample || !paymentsReady ? null : openHandoff(handoffRaw, meId, transfers);
+  const handoff = readOnly || !paymentsReady ? null : openHandoff(handoffRaw, meId, transfers);
+  const openSettleUp = (from: "money" | "what's next") => {
+    setSettling(true);
+    track("settle up viewed", { transfers: transfers.length, people: travelers.length, from });
+  };
   const forgetHandoff = () => {
     clearHandoff(trip.id);
     setHandoffRaw(null);
@@ -968,7 +1038,7 @@ export default function TripPage({ sample }: { sample?: TripBundle } = {}) {
       items={items}
       travelers={travelers}
       meId={meId}
-      myUserId={user?.id ?? null}
+      myUserId={saved ? null : (user?.id ?? null)}
       canEdit={editable}
       onOpenPlan={openPlan}
       onOpenExpense={(e) => setExpenseTarget({ kind: "general", expense: e })}
@@ -1076,6 +1146,8 @@ export default function TripPage({ sample }: { sample?: TripBundle } = {}) {
   );
   /** A plan's panel, in its two halves, to read (brief) or in the form. */
   const planPanel = (item: Item, section: "going" | "cost", brief: boolean) => (
+    // Locked on a saved copy (no connection), to look at only.
+    <SavedLock on={Boolean(saved)}>
     <PlanPanel
               section={section}
               brief={brief}
@@ -1133,6 +1205,7 @@ export default function TripPage({ sample }: { sample?: TripBundle } = {}) {
                 setDialog(null);
               }}
             />
+    </SavedLock>
   );
   const planCost = (item: Item, brief: boolean) => (
     <>
@@ -1159,8 +1232,8 @@ export default function TripPage({ sample }: { sample?: TripBundle } = {}) {
     [
       ["itinerary", "Itinerary", CalendarDays],
       // Logistics (12/7): only where the database has it, so the bar never shows an empty tab.
-      // Explore (Mike's ask, 12/12): ideas to build the itinerary from. Not on the sample trip.
-      ...(!sample ? ([["explore", "Explore", Binoculars]] as const) : []),
+      // Explore (Mike's ask, 12/12): ideas to build the itinerary from. Not on the sample trip, or with no connection.
+      ...(!readOnly ? ([["explore", "Explore", Binoculars]] as const) : []),
       ...(logistics ? ([["logistics", "Logistics", Compass]] as const) : []),
       ["money", "Money", Wallet],
       // Actions is a row under Logistics now (Mike's call, 12/12), so the bottom bar has room for Explore.
@@ -1183,6 +1256,7 @@ export default function TripPage({ sample }: { sample?: TripBundle } = {}) {
   const barCenter = sections.find(([key]) => key === BAR_CENTER);
 
   const peopleCard = (
+    <SavedLock on={Boolean(saved)}>
     <PeopleCard
       trip={trip}
       travelers={travelers}
@@ -1223,6 +1297,7 @@ export default function TripPage({ sample }: { sample?: TripBundle } = {}) {
         },
       }}
     />
+    </SavedLock>
   );
 
   return (
@@ -1279,7 +1354,7 @@ export default function TripPage({ sample }: { sample?: TripBundle } = {}) {
               <UserPlus /> <span className="hidden md:inline">Invite</span>
             </Button>
           )}
-          {!sample && (
+          {!readOnly && (
           <Button
             variant="glass"
             size="sm"
@@ -1314,11 +1389,17 @@ export default function TripPage({ sample }: { sample?: TripBundle } = {}) {
             </span>
           )}
         </TopBar>
-        {sample ? <SampleBanner /> : <ConfirmBanner />}
+        {sample ? (
+          <SampleBanner />
+        ) : saved ? (
+          <SavedCopyBanner at={saved}>You can look at everything; changes wait until you're back online.</SavedCopyBanner>
+        ) : (
+          <ConfirmBanner />
+        )}
 
         {/* Desktop: the trip's sections as a banner under the header (Mike's call, 11/23). Overview is
             the itinerary with every card beside it; each other tab is that section with room to itself. */}
-        <nav aria-label="Trip sections" data-testid="top-tabs" className="sticky top-16 z-30 hidden border-b border-foreground/10 bg-[#f4f0ea]/95 shadow-sm backdrop-blur lg:block">
+        <nav aria-label="Trip sections" data-testid="top-tabs" className="sticky top-16 z-30 hidden border-b border-foreground/10 bg-[#f4f0ea] shadow-sm lg:block">
           <div className="mx-auto flex h-12 max-w-6xl items-center gap-1.5 px-6" role="tablist">
             {([["overview", "Overview", LayoutDashboard], ...sections] as const).map(([key, label, Icon]) => (
               <button
@@ -1333,7 +1414,7 @@ export default function TripPage({ sample }: { sample?: TripBundle } = {}) {
               >
                 <Icon className="size-4" /> {label}
                 {key === "people" && (
-                  <span aria-hidden className={`rounded-full px-1.5 text-[11px] font-bold leading-4 ${tab === key ? "bg-white text-foreground" : "bg-foreground text-white"}`}>
+                  <span aria-hidden className={`rounded-full px-1.5 text-2xs font-bold leading-4 ${tab === key ? "bg-white text-foreground" : "bg-foreground text-white"}`}>
                     {travelers.length}
                   </span>
                 )}
@@ -1360,7 +1441,11 @@ export default function TripPage({ sample }: { sample?: TripBundle } = {}) {
                 transfers={transfers}
                 onJump={jump}
                 onOpen={openPlan}
-                onMoney={() => setTab("money")}
+                onSettle={() => {
+                  // Money sits behind it, so closing Settle up shows what the balance is made of.
+                  pickTab("money");
+                  openSettleUp("what's next");
+                }}
               />
             )}
             {meId && travelers.length > 1 && items.length > 0 && (
@@ -1371,7 +1456,7 @@ export default function TripPage({ sample }: { sample?: TripBundle } = {}) {
                 meId={meId}
                 share={myNumbers(expenses, meId, payments ?? []).share}
                 balance={balances[meId] ?? 0}
-                onGoing={async (item, going) => {
+                onGoing={saved ? undefined : async (item, going) => {
                   await changeGoing(item, meId, going);
                   track(going ? "opted in" : "opted out", { kind: item.kind, from: "your plans" });
                   await reload();
@@ -1443,14 +1528,14 @@ export default function TripPage({ sample }: { sample?: TripBundle } = {}) {
               <div data-tour="itinerary" className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5">
                 <h2 className="font-display text-xl font-bold italic sm:text-2xl">Your Itinerary</h2>
                 {/* One row, phones included (Mike's call 11/23): the swatches say dotted and solid. */}
-                <p data-testid="legend" className="inline-flex items-center gap-x-2.5 whitespace-nowrap rounded-full bg-white/45 px-3 py-1 text-[11px] text-muted-foreground backdrop-blur-sm sm:gap-x-3">
+                <p data-testid="legend" className="inline-flex items-center gap-x-2 whitespace-nowrap rounded-full bg-white/45 px-2.5 py-1 text-2xs text-muted-foreground backdrop-blur-sm sm:gap-x-3 sm:px-3">
                   <span className="inline-flex items-center gap-1 font-medium text-foreground/85"><span aria-hidden className="inline-block h-3 w-4 rounded-[4px] border-2 border-dotted border-foreground/55" />Suggested</span>
                   <span className="inline-flex items-center gap-1 font-medium text-foreground/85"><span aria-hidden className="inline-block h-3 w-4 rounded-[4px] border-2 border-foreground/55 bg-white/70" />Planned</span>
                   <span className="inline-flex items-center gap-1 font-semibold text-green-900">
-                    Confirmed <span className="inline-flex items-center rounded-full bg-white/75 px-1 text-[10px] font-bold text-green-800"><Check className="size-2.5" strokeWidth={3} /></span>
+                    Confirmed <span className="inline-flex items-center rounded-full bg-white/75 px-1 text-2xs font-bold text-green-800"><Check className="size-2.5" strokeWidth={3} /></span>
                   </span>
                   <span className="inline-flex items-center gap-1 font-semibold text-green-900">
-                    Paid <span className="inline-flex items-center rounded-full bg-white/75 px-1 text-[10px] font-bold text-green-800">$<Check className="size-2.5" strokeWidth={3} /></span>
+                    Paid <span className="inline-flex items-center rounded-full bg-white/75 px-1 text-2xs font-bold text-green-800">$<Check className="size-2.5" strokeWidth={3} /></span>
                   </span>
                 </p>
               </div>
@@ -1469,7 +1554,8 @@ export default function TripPage({ sample }: { sample?: TripBundle } = {}) {
                   options={[
                     { value: "days", label: wide ? "Day by day" : "Days" },
                     { value: "week", label: "Week" },
-                    { value: "map", label: "Map" },
+                    // The map draws nothing without a connection, and its code isn't kept on the device.
+                    ...(saved ? [] : [{ value: "map" as const, label: "Map" }]),
                   ]}
                 />
                 </div>
@@ -1490,7 +1576,7 @@ export default function TripPage({ sample }: { sample?: TripBundle } = {}) {
               </div>
             </div>
             {error && <ErrorNote>{error}</ErrorNote>}
-            {view === "map" ? (
+            {view === "map" && !saved ? (
               <div className="pb-16">
                 <div className="mb-2 flex items-center gap-2">
                   <select className="field !h-9 !w-auto text-sm" value={mapDay ?? ""} onChange={(e) => setMapDay(e.target.value || null)} aria-label="Map day">
@@ -1534,7 +1620,7 @@ export default function TripPage({ sample }: { sample?: TripBundle } = {}) {
                   : `space-y-4 ${wide ? "mx-auto max-w-2xl" : ""}`
             } ${tab === "itinerary" ? "hidden" : ""}`}
           >
-            {!sample && !overview && tab === "explore" && (
+            {!readOnly && !overview && tab === "explore" && (
               <ExplorePane
                 trip={trip}
                 stops={stops}
@@ -1629,7 +1715,7 @@ export default function TripPage({ sample }: { sample?: TripBundle } = {}) {
                   stops={stops}
                   bundle={logistics}
                   travelers={travelers}
-                  meId={sample ? null : meId}
+                  meId={readOnly ? null : meId}
                   canEdit={editable}
                   onStops={editable ? () => setSettingsOpen(true) : undefined}
                   onAsk={async (from, to, nights) => {
@@ -1638,9 +1724,15 @@ export default function TripPage({ sample }: { sample?: TripBundle } = {}) {
                     await reload();
                   }}
                   onClear={async () => {
+                    const was = logistics.poll;
                     await clearDatePoll(trip.id);
                     track("dates poll cleared");
                     await reload();
+                    if (was)
+                      undoNote("Stopped asking. The trip keeps its dates, and everyone's answers are kept.", "the calendar", async () => {
+                        await setDatePoll(trip.id, was.from_day, was.to_day, was.nights);
+                        track("dates poll restored");
+                      });
                   }}
                   onDays={async (days) => {
                     if (!meId) return;
@@ -1667,7 +1759,7 @@ export default function TripPage({ sample }: { sample?: TripBundle } = {}) {
                       missing={travelers.filter((t) => !whoHasTravel(items, itemPeople, travelers).has(t.id)).map((t) => t.id)}
                       travelers={travelers}
                       meId={sample ? null : meId}
-                      onAdd={sample || !meId ? undefined : () => setDialog({ item: null, day: trip.start_date, part: "morning", kind: "flight" })}
+                      onAdd={readOnly || !meId ? undefined : () => setDialog({ item: null, day: trip.start_date, part: "morning", kind: "flight" })}
                     />
                     <section className="glass-card-solid rounded-2xl p-4" aria-labelledby="everyone-travel-title" data-testid="everyone-travel">
                       <h2 id="everyone-travel-title" className="mb-3 font-display text-lg font-bold">
@@ -1705,9 +1797,9 @@ export default function TripPage({ sample }: { sample?: TripBundle } = {}) {
                         stops={stops}
                         bundle={logistics}
                         travelers={travelers}
-                        meId={sample ? null : meId}
-                        onLookup={sample ? undefined : (src: string | ListingShot) => lookupListing(trip.id, src, { check_in: trip.start_date, check_out: trip.end_date, adults: travelers.length })}
-                        renderMap={(nights: number) => (
+                        meId={readOnly ? null : meId}
+                        onLookup={readOnly ? undefined : (src: string | ListingShot) => lookupListing(trip.id, src, { check_in: trip.start_date, check_out: trip.end_date, adults: travelers.length })}
+                        renderMap={saved ? undefined : (nights: number) => (
                           <Suspense fallback={<Spinner />}>
                             <TripMap
                               items={items.filter((i) => i.kind === "stay")}
@@ -1764,7 +1856,7 @@ export default function TripPage({ sample }: { sample?: TripBundle } = {}) {
                       <DoneVoting
                         bundle={logistics}
                         travelers={travelers}
-                        meId={sample ? null : meId}
+                        meId={readOnly ? null : meId}
                         onDone={async (done) => {
                           if (!meId) return;
                           await setDoneVoting(trip.id, meId, done);
@@ -1794,21 +1886,19 @@ export default function TripPage({ sample }: { sample?: TripBundle } = {}) {
                   track("money list opened", { lines: lineCount });
                 } : undefined}
                 onAdd={() => setExpenseTarget({ kind: "general" })}
-                onSettleFx={async (e, cents) => {
+                onSettleFx={saved ? undefined : async (e, cents) => {
                   await settleFx(e.id, cents);
                   track("fx settled", { kept: cents == null, currency: e.currency });
                   await reload();
                 }}
-                onSettle={() => {
-                  setSettling(true);
-                  track("settle up viewed", { transfers: transfers.length, people: travelers.length });
-                }}
+                onSettle={() => openSettleUp("money")}
               />
               {!wide && moneyList("money-lines-title")}
             </div>
             {wide && tab === "money" && <div>{moneyList("money-lines-title")}</div>}
             {/* Actions: a card on Overview, and the Actions page under Logistics (Mike's call, 12/12). */}
             <div className={overview || tab === "todo" || (tab === "logistics" && logiPage === "actions") ? (!overview && wide && tab === "logistics" ? "mx-auto max-w-2xl" : "") : "hidden"}>
+              <SavedLock on={Boolean(saved)}>
               <ActionsCard
                 trip={trip}
                 actions={todos}
@@ -1834,13 +1924,20 @@ export default function TripPage({ sample }: { sample?: TripBundle } = {}) {
                   await reload();
                 }}
                 onDelete={async (a) => {
+                  const payment = (planPayments ?? []).find((r) => r.action_id === a.id);
                   await deleteAction(a.id);
                   await reload();
+                  undoNote(`Deleted ${a.title}.`, a.title, async () => {
+                    await restoreAction(a, payment?.id);
+                    track("action item restored");
+                  });
                 }}
               />
+              </SavedLock>
               {/* Tips and packing have their own page under Logistics, so Overview stays short (12/22). */}
               {packing && !(overview && logistics) && (
                 <div className="mt-4">
+                  <SavedLock on={Boolean(saved)}>
                   <PackingCards
                     bundle={packing}
                     travelers={travelers}
@@ -1870,6 +1967,7 @@ export default function TripPage({ sample }: { sample?: TripBundle } = {}) {
                       await reload();
                     }}
                   />
+                  </SavedLock>
                 </div>
               )}
             </div>
@@ -1884,15 +1982,15 @@ export default function TripPage({ sample }: { sample?: TripBundle } = {}) {
                   track("trip settings opened", { from: "trip page" });
                 } : undefined}
                 onCalendar={downloadMine}
-                onPdf={sample ? undefined : () => navigate(`/trips/${trip.id}/print`)}
-                onTrash={sample ? undefined : () => {
+                onPdf={readOnly ? undefined : () => navigate(`/trips/${trip.id}/print`)}
+                onTrash={readOnly ? undefined : () => {
                   setTrashOpen(true);
                   track("trash opened", { from: "trip page", count: trash.length });
                 }}
                 trashCount={trash.length}
               />
             )}
-            {!editable && (
+            {!editable && !saved && (
               <section className="surface rounded-2xl p-4 text-sm text-muted-foreground">
                 You're a viewer on this trip: you see every plan and who's going, you can opt in or out, and you can log your own cost on plans where everyone pays their own. Ask an owner
                 if you need to add or change something.
@@ -1901,7 +1999,7 @@ export default function TripPage({ sample }: { sample?: TripBundle } = {}) {
             </div>
           </aside>
           <div className={overview ? "col-span-2" : ""}>
-            {!sample && trash.length > 0 && (
+            {!readOnly && trash.length > 0 && (
               <p className="mt-6 text-center">
                 <button
                   type="button"
@@ -1963,7 +2061,7 @@ export default function TripPage({ sample }: { sample?: TripBundle } = {}) {
                 >
                   <Icon className="size-6" />
                 </span>
-                <span className={`font-display text-[11px] ${tab === key ? "font-bold" : "font-semibold"}`}>{label}</span>
+                <span className={`font-display text-2xs ${tab === key ? "font-bold" : "font-semibold"}`}>{label}</span>
               </button>
             ) : (
               <button
@@ -1981,11 +2079,11 @@ export default function TripPage({ sample }: { sample?: TripBundle } = {}) {
                     <span
                       aria-hidden
                       data-count={travelers.length}
-                      className={`absolute -top-1 right-1 min-w-4 rounded-full px-1 text-center text-[10px] font-bold leading-4 after:content-[attr(data-count)] ${tab === key ? "bg-white text-foreground" : "bg-foreground text-white"}`}
+                      className={`absolute -top-1 right-1 min-w-4 rounded-full px-1 text-center text-[11px] font-bold leading-4 after:content-[attr(data-count)] ${tab === key ? "bg-white text-foreground" : "bg-foreground text-white"}`}
                     />
                   )}
                 </span>
-                <span className={`font-display text-[11px] ${tab === key ? "font-bold" : "font-semibold"}`}>{barLabel(key, label)}</span>
+                <span className={`font-display text-2xs ${tab === key ? "font-bold" : "font-semibold"}`}>{barLabel(key, label)}</span>
               </button>
             ),
           )}
@@ -2014,7 +2112,7 @@ export default function TripPage({ sample }: { sample?: TripBundle } = {}) {
           onTab={(t) => setTab(wide ? "overview" : t)}
           onClose={(finished, step) => {
             setTouring(false);
-            markTourSeen();
+            markTourSeen(user);
             setTab("overview");
             track(finished ? "tour finished" : "tour skipped", { step: step + 1, steps: tourSteps.length - (logistics ? 1 : 0) });
           }}
@@ -2081,7 +2179,7 @@ export default function TripPage({ sample }: { sample?: TripBundle } = {}) {
         }
         extras={openItem && planPanel(openItem, "going", false)}
         costExtras={openItem && planCost(openItem, false)}
-        view={openItem ? { going: planPanel(openItem, "going", true), cost: planCost(openItem, true) } : undefined}
+        view={openItem ? { going: planPanel(openItem, "going", true), cost: planCost(openItem, true), saved: Boolean(saved) } : undefined}
         by={openItem ? (actions.suggestedBy?.(openItem) ?? null) : null}
         price={openItem ? priceLabel(openItem, actions.exactCents?.(openItem)) : null}
         onClose={() => {
@@ -2464,7 +2562,8 @@ export default function TripPage({ sample }: { sample?: TripBundle } = {}) {
         meId={meId}
         canEdit={editable}
         tripName={trip.name}
-        paymentsReady={paymentsReady}
+        // On a saved copy it only lists who pays whom.
+        paymentsReady={paymentsReady && !saved}
         zelleReady={zelleReady}
         onRecord={(prefill) => {
           setSettling(false);
@@ -2591,6 +2690,15 @@ function todoTitle(before: string, plan: string, after: string): string {
   const room = 140 - before.length - after.length;
   const name = plan.length > room ? `${plan.slice(0, Math.max(1, room - 3)).trimEnd()}...` : plan;
   return `${before}${name}${after}`;
+}
+
+/** On a saved copy (no connection), your own buttons on a card show where things stand but can't be pressed. */
+function SavedLock({ on, children }: { on: boolean; children: ReactNode }) {
+  return (
+    <fieldset disabled={on} className="contents">
+      {children}
+    </fieldset>
+  );
 }
 
 /** Over the sample trip (C73): what it is, and the way to start your own. */

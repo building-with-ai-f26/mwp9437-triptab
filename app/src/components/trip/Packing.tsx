@@ -420,7 +420,7 @@ export function PackingCards({
                 <span className="min-w-0">
                   <span className="block text-sm font-semibold">
                     {i.text}
-                    {i.shared && <span className="ml-2 rounded-full bg-white/15 px-2 py-0.5 text-[11px] font-semibold">One for the group</span>}
+                    {i.shared && <span className="ml-2 rounded-full bg-white/15 px-2 py-0.5 text-2xs font-semibold">One for the group</span>}
                   </span>
                   <span className="block text-xs text-white/70">
                     {CATEGORY_LABEL[i.category]}
@@ -438,14 +438,15 @@ export function PackingCards({
 
 function Tip({ icon, label, children }: { icon: ReactNode; label: string; children: ReactNode }) {
   return (
-    <div className="flex gap-2">
-      <span className="mt-0.5 shrink-0 text-primary [&_svg]:size-4" aria-hidden>
-        {icon}
-      </span>
-      <div className="min-w-0">
-        <dt className="text-xs font-bold text-foreground">{label}</dt>
-        <dd className="text-foreground">{children}</dd>
-      </div>
+    // Only dt and dd sit in a dl's row, or a screen reader drops the list: the icon rides in the dt.
+    <div className="relative pl-6">
+      <dt className="text-xs font-bold text-foreground">
+        <span className="absolute left-0 top-0.5 text-primary [&_svg]:size-4" aria-hidden>
+          {icon}
+        </span>
+        {label}
+      </dt>
+      <dd className="text-foreground">{children}</dd>
     </div>
   );
 }

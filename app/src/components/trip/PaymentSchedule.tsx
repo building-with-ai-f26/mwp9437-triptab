@@ -107,7 +107,7 @@ export function PaymentSchedule({
                     <span className="font-medium">
                       Payment {i + 1} · {when}
                     </span>
-                    {!r.paid && foreign && <span className="ml-2 rounded-full border border-dashed border-white/40 px-2 py-0.5 text-[11px] text-white/80">estimate</span>}
+                    {!r.paid && foreign && <span className="ml-2 rounded-full border border-dashed border-white/40 px-2 py-0.5 text-2xs text-white/80">estimate</span>}
                     <span className="block" data-testid="payment-amount">
                       {foreign ? asWritten(foreign.currency, foreign.cents) : dollars(r.amount_cents)}
                       {foreign && (

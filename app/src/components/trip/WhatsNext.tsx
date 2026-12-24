@@ -31,7 +31,7 @@ export function WhatsNext({
   transfers,
   onJump,
   onOpen,
-  onMoney,
+  onSettle,
   compact = false,
 }: {
   days: TimelineDay[];
@@ -42,7 +42,8 @@ export function WhatsNext({
   transfers: Transfer[];
   onJump: (day: string) => void;
   onOpen: (item: Item) => void;
-  onMoney: () => void;
+  /** "You owe Jordan $40": straight to Settle up, where paying is. */
+  onSettle: () => void;
   /** A phone, atop the Itinerary tab (Mike's call 12/7: no Overview tab on phones): the first line, the rest a tap away. */
   compact?: boolean;
 }) {
@@ -62,7 +63,7 @@ export function WhatsNext({
 
   const name = (id: string) => travelers.find((t) => t.id === id)?.name ?? "someone";
   for (const t of transfers.filter((t) => meId && t.from === meId).slice(0, 1))
-    lines.push({ key: `owe-${t.to}`, icon: Wallet, text: `You owe ${name(t.to)} ${dollars(t.amountCents)}`, onClick: onMoney });
+    lines.push({ key: `owe-${t.to}`, icon: Wallet, text: `You owe ${name(t.to)} ${dollars(t.amountCents)}`, onClick: onSettle });
 
   const upcoming = days.filter((d) => d.date >= now.day);
   const noStay = upcoming.filter((d, i) => i < upcoming.length - 1 && d.stays.every((s) => s.checkout) && d.overnight.length === 0);

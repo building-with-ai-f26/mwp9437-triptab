@@ -12,6 +12,7 @@ import type { Transfer } from "../../types";
 import { markPayAsked, payAsked } from "../../lib/firstVisit";
 import { track } from "../../lib/analytics";
 import type { Handoff, HandoffMethod } from "../../lib/handoff";
+import { confirmFirst } from "../../lib/confirm";
 
 /**
  * Recorded payments (Build 3, the 11/17 pod feedback): Settle up with Pay with Venmo and Record it
@@ -70,11 +71,14 @@ export function SettleDialog({
   transfers.forEach((t, i) => {
     if (!firstLineTo.has(t.to)) firstLineTo.set(t.to, i);
   });
+  // Someone who owes came to pay: what they owe comes first, and the question waits under it (12/22).
+  const iOwe = transfers.some((t) => t.from === meId);
+  const askMyPay = paymentsReady && zelleReady && me && !me.pay_locked && !handoff && <AskMyPay me={me} onSave={onSaveMyPay} />;
   return (
     <Dialog open={open} onClose={onClose} title="Settle up">
       {open && (
         <div>
-          {paymentsReady && zelleReady && me && !me.pay_locked && !handoff && <AskMyPay me={me} onSave={onSaveMyPay} />}
+          {!iOwe && askMyPay}
           <p className="mb-4 text-sm text-white/80">
             The fewest payments that square everyone up. TripTab doesn't move money: pay with Venmo, cash or any app, then record it so
             balances stay right.
@@ -136,6 +140,7 @@ export function SettleDialog({
               })}
             </ol>
           )}
+          {iOwe && askMyPay && <div className="mt-4">{askMyPay}</div>}
           {paymentsReady && meId && (
             <>
               <Button variant="light" size="sm" className="mt-3" onClick={() => onRecord({})}>
@@ -438,7 +443,13 @@ function PaymentForm({
   const remove = async () => {
     if (!onDelete) return;
     const cents = prefill.cents ?? 0;
-    if (!window.confirm(`Delete this ${dollars(cents)} payment? Balances go back to before it. It waits in Recently deleted for 30 days.`)) return;
+    const yes = await confirmFirst({
+      title: `Delete this ${dollars(cents)} payment?`,
+      body: "Balances go back to before it. It waits in Recently deleted for 30 days.",
+      action: "Delete payment",
+      danger: true,
+    });
+    if (!yes) return;
     setBusy(true);
     setError(null);
     try {

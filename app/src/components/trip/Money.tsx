@@ -14,6 +14,7 @@ import { useUsdRate } from "../../lib/useUsdRate";
 import { journeyOrder } from "../../lib/journey";
 import { initials } from "../../lib/initials";
 import type { Transfer } from "../../types";
+import { confirmFirst } from "../../lib/confirm";
 
 export type ExpenseTarget = { kind: "item"; item: Item; expense?: ExpenseRow } | { kind: "general"; expense?: ExpenseRow };
 
@@ -337,8 +338,22 @@ function ExpenseForm({
             className="text-red-200"
             disabled={busy}
             onClick={async () => {
-              const ask = item ? `Undo the confirmation? The ${dollars(ex.total_cents)} comes off the tab and the plan goes back to Planned.` : `Delete "${ex.description}" from the tab?`;
-              if (!window.confirm(ask)) return;
+              const yes = await confirmFirst(
+                item
+                  ? {
+                      title: "Undo the confirmation?",
+                      body: `The ${dollars(ex.total_cents)} comes off the tab and the plan goes back to Planned.`,
+                      action: "Undo confirmation",
+                      danger: true,
+                    }
+                  : {
+                      title: `Delete ${ex.description}?`,
+                      body: `The ${dollars(ex.total_cents)} comes off the tab and balances change. It waits in Recently deleted for 30 days.`,
+                      action: "Delete cost",
+                      danger: true,
+                    },
+              );
+              if (!yes) return;
               setBusy(true);
               try {
                 if (item) await onUndo(item);
@@ -428,7 +443,7 @@ export function MoneyCard({
         )}
       </div>
 
-      <p className="label-luxury mt-3 text-[11px] text-muted-foreground">Your balance</p>
+      <p className="label-luxury mt-3 text-2xs text-muted-foreground">Your balance</p>
       <p
         data-testid="my-balance"
         className={`font-display text-[2rem] font-bold leading-tight tabular-nums ${mine.balance > 0 ? "text-green-800" : mine.balance < 0 ? "text-red-700" : ""}`}
@@ -482,7 +497,7 @@ export function MoneyCard({
 
       {anyMoney ? (
         <div className="mt-4 border-t border-foreground/10 pt-3">
-          <h3 className="label-luxury text-[11px] text-muted-foreground">The group</h3>
+          <h3 className="label-luxury text-2xs text-muted-foreground">The group</h3>
           <ul className="mt-1.5 text-sm">
             {travelers.map((t, i) => {
               const b = balances[t.id] ?? 0;
@@ -897,7 +912,7 @@ export function EveryonesTravel({
                             <span
                               key={t.id}
                               title={name(t)}
-                              className="grid size-7 place-items-center rounded-full bg-[#efe6da] text-[10px] font-bold tracking-tight text-foreground"
+                              className="grid size-7 place-items-center rounded-full bg-[#efe6da] text-[11px] font-bold tracking-tight text-foreground"
                               style={{ background: personTone(travelers.findIndex((x) => x.id === t.id)) ?? undefined }}
                             >
                               {initials(t.name)}

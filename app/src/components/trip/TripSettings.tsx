@@ -2,6 +2,7 @@ import { useState } from "react";
 import { MapPin, Plus, RotateCcw, Trash2 } from "lucide-react";
 import { Button, DarkField, Dialog } from "../ui";
 import { dateRange, nightsBetween, tripSpan, validateTrip, type Stop, type StopDraft, type Trip } from "../../lib/model";
+import { confirmFirst } from "../../lib/confirm";
 
 /**
  * Owners change a trip after starting it: its name and stops (the stops set the dates), or delete it.
@@ -160,7 +161,13 @@ function SettingsForm({
             className="text-red-200"
             disabled={busy}
             onClick={async () => {
-              if (!window.confirm(`Delete "${trip.name}" for everyone on it? Its plans, people and money go too. It waits in Recently deleted on My trips for 30 days, so you can restore it.`)) return;
+              const yes = await confirmFirst({
+                title: `Delete ${trip.name}?`,
+                body: "It goes for everyone on it, with its plans, people and money. It waits in Recently deleted on My trips for 30 days, so you can restore it.",
+                action: "Delete trip",
+                danger: true,
+              });
+              if (!yes) return;
               setBusy(true);
               try {
                 await onDelete();

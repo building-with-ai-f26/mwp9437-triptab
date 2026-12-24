@@ -1,13 +1,18 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router";
 import { CalendarDays, ChevronRight, LogOut, MapPin, Plus, UserRound, Users } from "lucide-react";
 import type { ReactNode } from "react";
 import { TopBar } from "../components/TopBar";
 import { ConfirmBanner } from "../components/ConfirmBanner";
 import { HelpButton, HelpFooter, useHelp } from "../components/Help";
+import { AccountCard } from "../components/AccountCard";
 import { LinkGoogle } from "../components/LinkGoogle";
+import { HomeScreenHint } from "../components/HomeScreenHint";
+import { SavedCopyBanner } from "../components/SavedCopy";
+import { RETRY_MS, SAVED_AFTER_MS, savedList, savedTrip, saveList } from "../lib/saved";
+import { hasLiveSession } from "../lib/supabase";
 import { Button, ErrorNote, PhotoFrame, Spinner } from "../components/ui";
-import { listMyTrips, listTrash, purgeTrash, restoreTrash, type TrashEntry, type TripSummary } from "../lib/api";
+import { listMyTrips, listTrash, purgeTrash, restoreTrash, UNREACHABLE, type TrashEntry, type TripSummary } from "../lib/api";
 import { TrashRow } from "../components/trip/Trash";
 import { track } from "../lib/analytics";
 import { useAuth } from "../lib/auth";
@@ -32,17 +37,56 @@ export default function Trips() {
   const today = todayIso();
   const groups = trips && trips.length > 0 ? groupTrips(trips, today) : null;
 
-  const load = () =>
-    Promise.all([listMyTrips(), listTrash().catch(() => [] as TrashEntry[])])
-      .then(([t, bin]) => {
-        setTrips(t);
-        setTrash(bin);
-      })
-      .catch((e: Error) => setError(e.message));
+  // The list saved on this device (12/22), shown when TripTab can't be reached: when it was saved.
+  const [saved, setSaved] = useState<string | null>(null);
+  const userId = user?.id;
+  const live = useRef(false);
+  const showSaved = useCallback(() => {
+    const copy = live.current ? null : savedList(userId);
+    if (!copy) return false;
+    setTrips(copy.trips);
+    setSaved(copy.at);
+    setError(null);
+    return true;
+  }, [userId]);
+
+  const load = useCallback(
+    () =>
+      Promise.all([listMyTrips(), listTrash().catch(() => [] as TrashEntry[])])
+        .then(async ([t, bin]) => {
+          // Asked as nobody, the list is empty: that's the connection, not your trips.
+          if (t.length === 0 && !(await hasLiveSession())) throw new Error(UNREACHABLE);
+          if (userId) saveList(userId, t);
+          live.current = true;
+          setSaved(null);
+          setError(null);
+          setTrips(t);
+          setTrash(bin);
+        })
+        .catch((e: Error) => {
+          if (e.message === UNREACHABLE && showSaved()) return;
+          setError(e.message);
+        }),
+    [userId, showSaved],
+  );
 
   useEffect(() => {
     load();
-  }, []);
+    // With no connection, the saved list shows at once; on a slow one, after a few seconds.
+    if (!navigator.onLine) return void showSaved();
+    const timer = window.setTimeout(showSaved, SAVED_AFTER_MS);
+    return () => window.clearTimeout(timer);
+  }, [load, showSaved]);
+  // Back online: the live list takes over.
+  useEffect(() => {
+    window.addEventListener("online", load);
+    const timer = saved || error ? window.setInterval(load, RETRY_MS) : undefined;
+    return () => {
+      window.removeEventListener("online", load);
+      window.clearInterval(timer);
+    };
+  }, [load, saved, error]);
+  const kept = saved ? savedTrip(userId)?.bundle.trip.name : undefined;
 
   const restore = async (trashId: string) => {
     const back = await restoreTrash(trashId);
@@ -86,14 +130,21 @@ export default function Trips() {
             <Plus /> <span className="hidden sm:inline">New trip</span>
           </Button>
           <Button variant="glass" size="sm" onClick={() => navigate("/you")} aria-label="You: your profile">
-            <UserRound /> <span className="hidden sm:inline">You</span>
+            <UserRound /> You
           </Button>
           <HelpButton help={help} />
-          <Button variant="ghost" size="sm" onClick={signOut} aria-label="Sign out">
-            <LogOut /> <span className="hidden sm:inline">Sign out</span>
-          </Button>
+          {/* On a phone this was a bare icon nobody could place (Mike, 12/23): there it's in Your account, below. */}
+          <span className="hidden sm:contents">
+            <Button variant="ghost" size="sm" onClick={signOut}>
+              <LogOut /> Sign out
+            </Button>
+          </span>
         </TopBar>
-        <ConfirmBanner />
+        {saved ? (
+          <SavedCopyBanner at={saved}>{kept ? <>{kept} opens, to read. The others open once you're back online.</> : "Your trips open once you're back online."}</SavedCopyBanner>
+        ) : (
+          <ConfirmBanner />
+        )}
 
         <main className="mx-auto max-w-4xl px-4 py-6 sm:px-6 sm:py-8">
           {error && <ErrorNote>{error}</ErrorNote>}
@@ -184,7 +235,9 @@ export default function Trips() {
               </ul>
             </section>
           )}
+          {trips && trips.length > 0 && !saved && <HomeScreenHint />}
           <LinkGoogle />
+          <AccountCard noTrips={trips?.length === 0} />
         </main>
         <HelpFooter help={help} />
       </div>

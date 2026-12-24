@@ -47,6 +47,7 @@ import { searchAddresses, type AddressPlace } from "../../lib/places";
 import { PlanView } from "./PlanView";
 import { track } from "../../lib/analytics";
 import { planPrice, type PaidTotal } from "../../lib/schedule";
+import { confirmFirst } from "../../lib/confirm";
 
 export interface ItemDialogState {
   /** The item being edited, or null for a new one. */
@@ -158,7 +159,7 @@ export function ItemDialog({
   /** T6: an existing activity or meal over several days, split into one plan per day. */
   onSplit?: (item: Item) => Promise<void>;
   /** An existing plan opens to read first (12/22): its who's in and its cost, without the settings. */
-  view?: { going: ReactNode; cost: ReactNode };
+  view?: { going: ReactNode; cost: ReactNode; saved: boolean };
   /** "Suggested by Sam", when it's known. */
   by?: string | null;
   /** Its price as on its card. */
@@ -268,7 +269,7 @@ function ItemForm({
   /** An existing plan: Ask AI for others like it on the same day and part (12/7). */
   onSeeAlternatives?: (seed: AltSeed) => void;
   onConfirmCost?: () => void;
-  view?: { going: ReactNode; cost: ReactNode };
+  view?: { going: ReactNode; cost: ReactNode; saved: boolean };
   by: string | null;
   price: string | null;
   /** The form; otherwise an existing plan is shown to read. */
@@ -568,6 +569,7 @@ function ItemForm({
         near={stopOn?.(it.day) ?? null}
         going={view?.going}
         cost={view?.cost}
+        saved={view?.saved ?? false}
         onEdit={canEdit ? onEdit : undefined}
         onConfirmCost={canEdit ? onConfirmCost : undefined}
         onSeeAlternatives={canEdit && onSeeAlternatives ? () => onSeeAlternatives({ title: it.title, location: it.location, kind: it.kind, day: it.day, part: it.part }) : undefined}
@@ -979,14 +981,14 @@ function ItemForm({
                             key={d}
                             type="button"
                             aria-pressed={on}
-                            aria-label={longDay(d)}
+                            aria-label={`${chip.weekday} ${chip.date}`}
                             disabled={base}
                             onClick={() => setMoreDays((all) => (all.includes(d) ? all.filter((x) => x !== d) : [...all, d]))}
-                            className={`flex min-h-11 min-w-11 flex-col items-center justify-center rounded-xl px-1.5 text-[11px] leading-tight transition-colors ${
+                            className={`flex min-h-11 min-w-11 flex-col items-center justify-center rounded-xl px-1.5 text-xs leading-tight transition-colors ${
                               on ? "bg-primary font-semibold text-primary-foreground" : "border border-white/15 bg-white/5 text-white/80 hover:bg-white/15"
                             } ${base ? "opacity-90" : ""}`}
                           >
-                            <span>{chip.weekday}</span>
+                            <span>{chip.weekday}</span>{" "}
                             <span>{chip.date}</span>
                           </button>
                         );
@@ -1348,7 +1350,13 @@ function ItemForm({
             className="text-red-200"
             disabled={busy}
             onClick={async () => {
-              if (!window.confirm(`Remove "${it.title}" from the trip?`)) return;
+              const yes = await confirmFirst({
+                title: `Remove ${it.title}?`,
+                body: "It comes off everyone's itinerary, with any cost logged on it. It waits in Recently deleted for 30 days.",
+                action: "Remove plan",
+                danger: true,
+              });
+              if (!yes) return;
               setBusy(true);
               try {
                 await onDelete(it);

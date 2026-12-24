@@ -14,6 +14,7 @@ import {
   type Availability, type DatePoll, type LodgingInput, type LodgingOption, type LogisticsBundle, type PriceBasis, type Vote,
   type ListingDetails, type ListingShot, shrinkShot,
 } from "../../lib/logistics";
+import { confirmFirst } from "../../lib/confirm";
 
 const WEEKDAYS = ["S", "M", "T", "W", "T", "F", "S"];
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
@@ -330,7 +331,7 @@ function MonthGrid({ month, cell, gridProps }: { month: string; cell: (day: stri
       <h3 className="mb-1 text-sm font-bold">{label}</h3>
       <div className="grid grid-cols-7 gap-1 text-center" role="group" aria-label={label} {...gridProps}>
         {WEEKDAYS.map((w, i) => (
-          <span key={i} aria-hidden className="text-[11px] font-semibold text-muted-foreground">
+          <span key={i} aria-hidden className="text-2xs font-semibold text-muted-foreground">
             {w}
           </span>
         ))}
@@ -376,7 +377,7 @@ function HeatLegend() {
     </span>
   );
   return (
-    <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-muted-foreground" data-testid="heat-legend">
+    <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-2xs text-muted-foreground" data-testid="heat-legend">
       {sw("bg-[#d5e5dd]", "a few")}
       {sw("bg-[#9fc2b3]", "half")}
       {sw("bg-[#4a7a66]", "most")}
@@ -515,9 +516,7 @@ function PollView({
           <Button
             size="sm"
             variant="danger"
-            onClick={() => {
-              if (window.confirm("Stop asking? The trip keeps its dates, and everyone's answers are kept if you ask again.")) run(onClear);
-            }}
+            onClick={() => run(onClear)}
           >
             Stop asking
           </Button>
@@ -637,7 +636,7 @@ function MarkCalendar({
                 }`}
               >
                 {Number(d.slice(8))}
-                <span className="mt-0.5 text-[11px] font-bold">{free > 0 ? free : ""}</span>
+                <span className="mt-0.5 text-2xs font-bold">{free > 0 ? free : ""}</span>
                 {on && (
                   <span aria-hidden className="absolute -right-1 -top-1 grid size-4 place-items-center rounded-full bg-[#c08a2e] text-white shadow">
                     <Check className="size-2.5" strokeWidth={4} />
@@ -687,8 +686,13 @@ function GroupResults({
   const [range, setRange] = useState<[string, string | null] | null>(null);
   const answered = answers.filter((a) => people.includes(a.traveler_id));
   const isTrip = (s: { start: string; end: string }) => s.start === trip.start_date && s.end === trip.end_date;
-  const use = (s: { start: string; end: string }) => {
-    if (window.confirm(`Set the trip to ${dateRange(s.start, s.end)}? Its stops move with it, and the poll closes.`)) onUse?.(s);
+  const use = async (s: { start: string; end: string }) => {
+    const yes = await confirmFirst({
+      title: `Set the trip to ${dateRange(s.start, s.end)}?`,
+      body: "Its stops move with it, and the poll closes.",
+      action: "Use these dates",
+    });
+    if (yes) onUse?.(s);
   };
   const tap = (d: string) => setRange(!range || range[1] ? [d, null] : d === range[0] ? null : [range[0], d]);
   const span = range ? daySpan(range[0], range[1] ?? range[0]) : [];
@@ -791,7 +795,7 @@ function GroupResults({
                   } ${inRange ? "outline-2 outline-offset-1 outline-primary" : ""}`}
                 >
                   {Number(d.slice(8))}
-                  <span className="mt-0.5 text-[11px] font-bold">{free || ""}</span>
+                  <span className="mt-0.5 text-2xs font-bold">{free || ""}</span>
                   {note && <span aria-hidden className="absolute right-1 top-1 size-1.5 rounded-full bg-gold-dark" />}
                 </button>
               );
@@ -1393,8 +1397,13 @@ function OptionRow({
                 size="sm"
                 variant="glass"
                 disabled={busy}
-                onClick={() => {
-                  if (window.confirm(`Book ${o.title}? It goes on the itinerary as the trip's stay, Planned, for every night.`)) run(() => onBook(o));
+                onClick={async () => {
+                  const yes = await confirmFirst({
+                    title: `Make ${o.title} the trip's stay?`,
+                    body: "It goes on the itinerary as Planned, for every night. TripTab doesn't book it with the site; that part is yours.",
+                    action: "Book this one",
+                  });
+                  if (yes) run(() => onBook(o));
                 }}
               >
                 <Check /> Book this one
@@ -1415,8 +1424,14 @@ function OptionRow({
                   variant="danger"
                   aria-label={`Remove ${o.title}`}
                   disabled={busy}
-                  onClick={() => {
-                    if (window.confirm(`Remove ${o.title} and its votes and comments?`)) run(() => onRemove(o));
+                  onClick={async () => {
+                    const yes = await confirmFirst({
+                      title: `Remove ${o.title}?`,
+                      body: "Its votes and comments go too, and this can't be undone.",
+                      action: "Remove place",
+                      danger: true,
+                    });
+                    if (yes) run(() => onRemove(o));
                   }}
                 >
                   <Trash2 />
@@ -1443,12 +1458,12 @@ const ROW_LABEL: Record<LogisticsPage, string> = { dates: "Dates", transit: "Tra
 function StateChip({ state }: { state: RowState }) {
   if (state === "set")
     return (
-      <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-green-100 px-2 py-0.5 text-[11px] font-semibold text-green-900">
+      <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-green-100 px-2 py-0.5 text-2xs font-semibold text-green-900">
         <Check className="size-3" /> Set
       </span>
     );
-  if (state === "you") return <span className="shrink-0 rounded-full bg-gold-light px-2 py-0.5 text-[11px] font-semibold text-gold-dark">Needs you</span>;
-  return <span className="shrink-0 rounded-full bg-white/70 px-2 py-0.5 text-[11px] font-semibold text-muted-foreground">Open</span>;
+  if (state === "you") return <span className="shrink-0 rounded-full bg-gold-light px-2 py-0.5 text-2xs font-semibold text-gold-dark">Needs you</span>;
+  return <span className="shrink-0 rounded-full bg-white/70 px-2 py-0.5 text-2xs font-semibold text-muted-foreground">Open</span>;
 }
 
 export function LogisticsRows({ rows, onOpen }: { rows: { page: LogisticsPage; summary: RowSummary }[]; onOpen: (p: LogisticsPage) => void }) {
@@ -1607,7 +1622,7 @@ function StayPeople({ stay, travelers, itemPeople, meId }: { stay: Item; travele
         <span
           key={t.id}
           title={name(t)}
-          className="grid size-7 place-items-center rounded-full bg-[#efe6da] text-[10px] font-bold tracking-tight text-foreground"
+          className="grid size-7 place-items-center rounded-full bg-[#efe6da] text-[11px] font-bold tracking-tight text-foreground"
           style={{ background: personTone(travelers.findIndex((x) => x.id === t.id)) ?? undefined }}
         >
           {initials(t.name)}

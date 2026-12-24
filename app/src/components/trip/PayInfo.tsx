@@ -3,6 +3,7 @@ import { Check, Copy, Lock } from "lucide-react";
 import { Button, DarkField, Dialog } from "../ui";
 import { cleanVenmo, cleanZelle, VENMO_FORMAT, venmoLooksRight, ZELLE_FORMAT, zelleLabel, zelleLooksRight } from "../../lib/pay";
 import type { Traveler } from "../../lib/model";
+import { copyText } from "../../lib/confirm";
 
 /**
  * How people pay you (Mike's notes, 11/18): your Venmo and your Zelle phone or email, one form,
@@ -284,10 +285,11 @@ export function ZelleCopy({ zelle, onCopy }: { zelle: string; onCopy?: () => voi
   return (
     <button
       type="button"
-      onClick={() => {
-        navigator.clipboard?.writeText(zelle).catch(() => window.prompt("Copy this for Zelle:", zelle));
-        setCopied(true);
+      onClick={async () => {
+        const did = await copyText(zelle, "Copy this for Zelle");
         onCopy?.();
+        if (!did) return;
+        setCopied(true);
         window.setTimeout(() => setCopied(false), 1800);
       }}
       className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-white/30 px-3 text-sm text-white hover:bg-white/10"

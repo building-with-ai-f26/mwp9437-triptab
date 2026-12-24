@@ -101,7 +101,7 @@ export function Tour<T extends string>({
         className={`fixed inset-x-4 z-[62] mx-auto max-w-md rounded-2xl bg-white p-4 text-foreground shadow-2xl ${cardOnTop ? "top-4" : "bottom-4"}`}
       >
         <div className="mb-1 flex items-center justify-between gap-2">
-          <p className="label-luxury text-[10px] text-muted-foreground">
+          <p className="label-luxury text-muted-foreground">
             Show me around · {i + 1} of {steps.length}
           </p>
           <button
