@@ -37,7 +37,7 @@ import { TrashDialog } from "../components/trip/Trash";
 import { HomeScreenPrompt } from "../components/HomeScreen";
 import { TripMore } from "../components/trip/TripMore";
 import { MoneyList } from "../components/trip/MoneyList";
-import { moneyLines } from "../lib/moneyLines";
+import { moneyLines, nameOf } from "../lib/moneyLines";
 import { useWide } from "../lib/useWide";
 import { Tour, type TourStep } from "../components/trip/Tour";
 import { HelpButton, HelpFooter, useHelp } from "../components/Help";
@@ -56,15 +56,18 @@ import type { InboxItem } from "../lib/inbox";
 import { atEstimate, costToCome, draftForeign, draftPlacement, draftUsdCents, mergePatch, type Draft } from "../lib/importPlans";
 import { splitDays } from "../lib/repeat";
 import { shortDate } from "../lib/schedule";
+import { confirmFirst } from "../lib/confirm";
 import { mapsLink } from "../lib/maps";
 import { foreignLabel, toUsdCents, usdRate } from "../lib/rates";
-import { balanceOf, evenShares, mergeSchedule, paidInAll, paymentTodoTitle, planPrice, scheduleLabel, summarize, type PlanPayment } from "../lib/schedule";
+import { balanceOf, loggedRemainder, mergeSchedule, paidInAll, paymentTodoTitle, planPrice, scheduleLabel, summarize, type LoggedAs, type PlanPayment } from "../lib/schedule";
 import { PaymentSchedule, type NewPayment } from "../components/trip/PaymentSchedule";
 import type { DescribeResult, ItemInput } from "../lib/api";
 import type { PaidNow } from "../components/trip/ItemDialog";
 import {
   addItem,
-  addPlanPayment,
+  addPlanPayments,
+  costUnchanged,
+  type PlanPaymentInput,
   updatePlanPayment,
   deletePlanPayment,
   addAction,
@@ -86,6 +89,7 @@ import {
   purgeTrash,
   type TrashEntry,
   deletePayment,
+  listPayments,
   recordPayment,
   updatePayment,
   setMyPay,
@@ -144,7 +148,7 @@ import {
   type Traveler,
   todayIso,
 } from "../lib/model";
-import { bookedLabel, goingList, isGoing, myNumbers, myShareOf, ownLineOf, ownProgress, settle, statusFor } from "../lib/ledger";
+import { bookedLabel, goingList, isGoing, myNumbers, myShareOf, ownLineOf, ownProgress, sameRecently, settle, statusFor } from "../lib/ledger";
 import { buildTimeline } from "../lib/timeline";
 import { downloadIcs, icsForItems } from "../lib/ics";
 import { subscribeToTrip } from "../lib/live";
@@ -525,7 +529,44 @@ export default function TripPage({ sample }: { sample?: TripBundle } = {}) {
     clearHandoff(trip.id);
     setHandoffRaw(null);
   };
+  /**
+   * Before a payment is recorded (12/23): the same one may already be in, from the other person or a
+   * second tap, and it would count twice; and one for more than is owed is often a typo. Asks first:
+   * "already" means it was in, "no" that they changed their mind.
+   */
+  const okToRecord = async (d: Pick<PaymentDraft, "from" | "to" | "cents" | "paidOn">): Promise<"yes" | "no" | "already"> => {
+    const latest = (await listPayments(trip.id)) ?? payments ?? [];
+    const who = (id: string) => nameOf(travelers, id, meId);
+    const twin = sameRecently(latest, d);
+    if (twin) {
+      const another = await confirmFirst({
+        title: "Is this a second payment?",
+        body: `${who(d.from)} paying ${who(d.to) === "You" ? "you" : who(d.to)} ${dollars(d.cents)} is already recorded for ${longDay(twin.paid_on)}. Recording it again counts it twice.`,
+        action: "Yes, record another",
+      });
+      return another ? "yes" : "already";
+    }
+    const owed = -(settle(expenses, travelers, latest).balances[d.from] ?? 0);
+    if (owed > 0 && d.cents > owed) {
+      const sure = await confirmFirst({
+        title: `Record ${dollars(d.cents)}?`,
+        body: `${who(d.from) === "You" ? "You owe" : `${who(d.from)} owes`} ${dollars(owed)} in all, so this is ${dollars(d.cents - owed)} more than that.`,
+        action: `Record ${dollars(d.cents)}`,
+      });
+      return sure ? "yes" : "no";
+    }
+    return "yes";
+  };
   const recordHandoff = async (h: Handoff) => {
+    const draft = { from: h.from, to: h.to, cents: h.cents, paidOn: todayIso() };
+    const ok = await okToRecord(draft);
+    if (ok !== "yes") {
+      // Already in: the question is answered for good.
+      if (ok === "already") forgetHandoff();
+      setAskPaid(false);
+      await reload();
+      return;
+    }
     await recordPayment(trip.id, { from: h.from, to: h.to, cents: h.cents, paidOn: todayIso(), method: h.method, note: "" });
     track("payment check answered", { answer: "paid", method: h.method });
     track("payment recorded", { method: h.method, from_settle_up: true, via: "paid check" });
@@ -540,31 +581,29 @@ export default function TripPage({ sample }: { sample?: TripBundle } = {}) {
 
   /**
    * T7: a booking's payment schedule, from import, as the plan's payments: each in dollars at today's
-   * rate when it's in another currency, an unpaid one with a date on the payer's To do list, and the
-   * plan's bill set to what's been paid. The payer is whoever saved the review.
+   * rate when it's in another currency, an unpaid one with a date on the payer's To do list. The
+   * database sets the plan's bill to what's been paid. The payer is whoever saved the review.
    */
   const saveImportedSchedule = async (item: Item, schedule: { amount_cents: number; due_day: string | null; paid: boolean }[], currency: string, payer: string) => {
     const rate = currency === "USD" ? 1 : ((await usdRate(currency))?.rate ?? null);
-    const rows: PlanPayment[] = [];
+    const rows: PlanPaymentInput[] = [];
     for (const [position, p] of schedule.entries()) {
       const usd = rate == null ? p.amount_cents : toUsdCents(p.amount_cents, rate);
       const action =
         !p.paid && p.due_day ? await addAction(trip.id, paymentTodoTitle(item.title, position), payer, dueDayOk(p.due_day, trip.end_date) ? p.due_day : null) : null;
-      rows.push(
-        await addPlanPayment(trip.id, item.id, {
-          position,
-          amount_cents: usd,
-          currency: currency === "USD" ? null : currency,
-          foreign_cents: currency === "USD" ? null : p.amount_cents,
-          due_day: p.paid ? null : p.due_day,
-          paid: p.paid,
-          paid_on: p.paid ? p.due_day : null,
-          paid_by: payer,
-          action_id: action,
-        }),
-      );
+      rows.push({
+        position,
+        amount_cents: usd,
+        currency: currency === "USD" ? null : currency,
+        foreign_cents: currency === "USD" ? null : p.amount_cents,
+        due_day: p.paid ? null : p.due_day,
+        paid: p.paid,
+        paid_on: p.paid ? p.due_day : null,
+        paid_by: payer,
+        action_id: action,
+      });
     }
-    await syncScheduleBill(item, rows);
+    await addPlanPayments(trip.id, item.id, rows);
     track("payment scheduled", { paid: rows.some((r) => r.paid), has_due: rows.some((r) => r.due_day), foreign: currency !== "USD", payments: rows.length, via: "import" });
   };
 
@@ -579,7 +618,7 @@ export default function TripPage({ sample }: { sample?: TripBundle } = {}) {
     const steps = mergeSchedule(have, schedule, currency, bill?.total_cents ?? null);
     if (!steps.length) return;
     const rate = currency === "USD" ? 1 : ((await usdRate(currency))?.rate ?? null);
-    const rows: PlanPayment[] = [...have];
+    const rows: PlanPaymentInput[] = [];
     for (const step of steps) {
       if (step.op === "label") {
         await updatePlanPayment(step.id, { currency: step.currency, foreign_cents: step.foreign_cents });
@@ -589,22 +628,21 @@ export default function TripPage({ sample }: { sample?: TripBundle } = {}) {
       const usd = step.dollars ?? (rate == null ? p.amount_cents : toUsdCents(p.amount_cents, rate));
       const action =
         !p.paid && p.due_day ? await addAction(trip.id, paymentTodoTitle(item.title, step.position), payer, dueDayOk(p.due_day, trip.end_date) ? p.due_day : null) : null;
-      rows.push(
-        await addPlanPayment(trip.id, item.id, {
-          position: step.position,
-          amount_cents: usd,
-          currency: currency === "USD" ? null : currency,
-          foreign_cents: currency === "USD" ? null : p.amount_cents,
-          due_day: p.paid ? null : p.due_day,
-          paid: p.paid,
-          paid_on: p.paid ? p.due_day : null,
-          paid_by: bill?.paid_by ?? payer,
-          action_id: action,
-        }),
-      );
+      rows.push({
+        position: step.position,
+        amount_cents: usd,
+        currency: currency === "USD" ? null : currency,
+        foreign_cents: currency === "USD" ? null : p.amount_cents,
+        due_day: p.paid ? null : p.due_day,
+        paid: p.paid,
+        paid_on: p.paid ? p.due_day : null,
+        paid_by: bill?.paid_by ?? payer,
+        action_id: action,
+      });
     }
-    if (steps.some((x) => x.op === "add" && x.payment.paid)) await syncScheduleBill(item, rows);
-    track("payment scheduled", { paid: schedule.some((r) => r.paid), has_due: schedule.some((r) => r.due_day), foreign: currency !== "USD", payments: rows.length, via: "merge" });
+    // Together, so the database sets the bill from all of them at once.
+    if (rows.length) await addPlanPayments(trip.id, item.id, rows);
+    track("payment scheduled", { paid: schedule.some((r) => r.paid), has_due: schedule.some((r) => r.due_day), foreign: currency !== "USD", payments: have.length + rows.length, via: "merge" });
   };
 
   /** Saves the plans kept on import's review (an import, or a trip's description), with what was paid. */
@@ -810,23 +848,6 @@ export default function TripPage({ sample }: { sample?: TripBundle } = {}) {
     },
   };
 
-  /**
-   * T7: keeps a plan's one bill equal to what's been paid on its schedule, split evenly among who's
-   * in (as its bill was, or everyone going). Nothing paid yet: no bill.
-   */
-  const syncScheduleBill = async (item: Item, rows: PlanPayment[]) => {
-    const paidRows = rows.filter((r) => r.paid);
-    const total = paidRows.reduce((n, r) => n + r.amount_cents, 0);
-    const bill = expenseByItem.get(item.id);
-    if (total === 0) {
-      if (bill) await unconfirmItem(item.id);
-      return;
-    }
-    const ids = bill ? bill.expense_shares.map((x) => x.traveler_id) : goingList(item, travelers, itemPeople).map((t) => t.id);
-    const inIds = ids.length ? ids : travelers.map((t) => t.id);
-    await confirmItem(item.id, total, paidRows[0].paid_by, "even", evenShares(total, inIds), travelers.map((t) => t.id));
-  };
-
   /** Dollars for a payment: as typed, or another currency at today's rate (the day it's marked paid). */
   const paymentDollars = async (cents: number, currency: string): Promise<number> => {
     if (currency === "USD") return cents;
@@ -838,16 +859,41 @@ export default function TripPage({ sample }: { sample?: TripBundle } = {}) {
   /** A payment's dollars: what the card charged when it's paid and known, else as typed, or today's rate. */
   const newPaymentDollars = async (p: NewPayment): Promise<number> => (p.paid && p.charged_cents != null ? p.charged_cents : paymentDollars(p.amount, p.currency));
 
-  const addPayment = async (item: Item, p: NewPayment) => {
+  /**
+   * A payment added to a plan; the database then sets the plan's bill to what's been paid. A cost
+   * already logged stays, as payment 1: whole when the new payment is on top of it, or less the new one
+   * when that's part of it (12/23). It used to be replaced by the new payment without a word.
+   */
+  const addPayment = async (item: Item, p: NewPayment, as?: LoggedAs) => {
     const rows = scheduleOf(item.id);
-    const position = rows.length ? Math.max(...rows.map((r) => r.position)) + 1 : 0;
     const usd = await newPaymentDollars(p);
+    const bill = rows.length ? undefined : expenseByItem.get(item.id);
+    const kept: PlanPaymentInput[] = [];
+    if (bill && bill.total_cents > 0) {
+      if (!as) throw new Error(`${dollars(bill.total_cents)} is already logged. Say if this payment is part of it or on top of it.`);
+      const rest = loggedRemainder(bill.total_cents, usd, as);
+      if (rest == null) throw new Error(`That's as much as the ${dollars(bill.total_cents)} already logged, or more. If it's a separate payment, pick On top of it.`);
+      // Its amount in another currency is still right only when the whole of it stays.
+      const whole = as === "extra" && bill.currency && bill.foreign_cents != null;
+      kept.push({
+        position: 0,
+        amount_cents: rest,
+        currency: whole ? bill.currency! : null,
+        foreign_cents: whole ? bill.foreign_cents! : null,
+        due_day: null,
+        paid: true,
+        paid_on: null,
+        paid_by: bill.paid_by,
+        action_id: null,
+      });
+    }
+    const position = rows.length ? Math.max(...rows.map((r) => r.position)) + 1 : kept.length;
     // A payment still to pay, with a date, goes on its payer's To do list, due that day.
     const action =
       !p.paid && p.due_day
         ? await addAction(trip.id, paymentTodoTitle(item.title, position), p.paid_by, dueDayOk(p.due_day, trip.end_date) ? p.due_day : null)
         : null;
-    const row = await addPlanPayment(trip.id, item.id, {
+    const row: PlanPaymentInput = {
       position,
       amount_cents: usd,
       currency: p.currency === "USD" ? null : p.currency,
@@ -857,9 +903,9 @@ export default function TripPage({ sample }: { sample?: TripBundle } = {}) {
       paid_on: p.paid ? (p.due_day ?? new Date().toISOString().slice(0, 10)) : null,
       paid_by: p.paid_by,
       action_id: action,
-    });
-    if (p.paid) await syncScheduleBill(item, [...rows, row]);
-    track("payment scheduled", { paid: p.paid, has_due: Boolean(p.due_day), foreign: p.currency !== "USD", charged: p.charged_cents != null, payments: rows.length + 1 });
+    };
+    await addPlanPayments(trip.id, item.id, [...kept, row]);
+    track("payment scheduled", { paid: p.paid, has_due: Boolean(p.due_day), foreign: p.currency !== "USD", charged: p.charged_cents != null, payments: rows.length + kept.length + 1, ...(kept.length ? { logged_as: as } : {}) });
     await reload();
   };
 
@@ -894,28 +940,35 @@ export default function TripPage({ sample }: { sample?: TripBundle } = {}) {
       action_id: action,
     };
     await updatePlanPayment(row.id, patch);
-    await syncScheduleBill(item, scheduleOf(item.id).map((r) => (r.id === row.id ? { ...r, ...patch } : r)));
     track("payment edited", { paid: p.paid, foreign: p.currency !== "USD", charged: p.charged_cents != null });
     await reload();
   };
 
   /** Marks a payment paid or not; its to-do follows (unless the to-do is what was just ticked). */
-  const setPaymentPaid = async (item: Item, row: PlanPayment, paid: boolean, fromTodo = false, chargedCents: number | null = null) => {
+  const setPaymentPaid = async (row: PlanPayment, paid: boolean, fromTodo = false, chargedCents: number | null = null) => {
     const usd =
       paid && chargedCents != null ? chargedCents : paid && row.currency && row.foreign_cents != null ? await paymentDollars(row.foreign_cents, row.currency) : row.amount_cents;
     const patch = { paid, paid_on: paid ? new Date().toISOString().slice(0, 10) : null, amount_cents: usd };
     await updatePlanPayment(row.id, patch);
     if (row.action_id && !fromTodo) await setActionDone(row.action_id, paid);
-    await syncScheduleBill(item, scheduleOf(item.id).map((r) => (r.id === row.id ? { ...r, ...patch } : r)));
     track("payment marked", { paid, from: fromTodo ? "todo" : "schedule", charged: chargedCents != null });
     await reload();
   };
 
   const removePayment = async (item: Item, row: PlanPayment) => {
+    if (
+      row.paid &&
+      !(await confirmFirst({
+        title: `Remove this ${dollars(row.amount_cents)} payment?`,
+        body: `${item.title}'s cost goes down by that much and balances change. This can't be undone.`,
+        action: "Remove payment",
+        danger: true,
+      }))
+    )
+      return;
     await deletePlanPayment(row.id);
     const todo = row.action_id ? todos.find((a) => a.id === row.action_id) : undefined;
     if (todo && !todo.done) await deleteAction(todo.id);
-    if (row.paid) await syncScheduleBill(item, scheduleOf(item.id).filter((r) => r.id !== row.id));
     await reload();
   };
 
@@ -1178,6 +1231,7 @@ export default function TripPage({ sample }: { sample?: TripBundle } = {}) {
               expenses={expenses}
               ownMarks={ownMarks}
               canEdit={editable}
+              hasPayments={scheduleOf(item.id).length > 0}
               onPayMode={async (mode) => {
                 await updateItem(item.id, { pay_mode: mode });
                 track("plan updated", { kind: item.kind, status: item.status, who_pays: mode });
@@ -1220,9 +1274,10 @@ export default function TripPage({ sample }: { sample?: TripBundle } = {}) {
                 meId={meId}
                 canEdit={editable && !brief}
                 price={planPrice(item)}
-                onAdd={(p) => addPayment(item, p)}
+                logged={scheduleOf(item.id).length ? null : (expenseByItem.get(item.id)?.total_cents ?? null)}
+                onAdd={(p, as) => addPayment(item, p, as)}
                 onEdit={(row, p) => editPayment(item, row, p)}
-                onPaid={(row, paid, charged) => setPaymentPaid(item, row, paid, false, charged ?? null)}
+                onPaid={(row, paid, charged) => setPaymentPaid(row, paid, false, charged ?? null)}
                 onRemove={(row) => removePayment(item, row)}
               />
             )}
@@ -1917,7 +1972,7 @@ export default function TripPage({ sample }: { sample?: TripBundle } = {}) {
                   // A "Pay <plan>: payment 2" to-do ticked by an Owner marks that payment paid (T7).
                   const row = editable ? (planPayments ?? []).find((r) => r.action_id === a.id) : undefined;
                   const plan = row ? items.find((i) => i.id === row.item_id) : undefined;
-                  if (row && plan && row.paid !== done) await setPaymentPaid(plan, row, done, true);
+                  if (row && plan && row.paid !== done) await setPaymentPaid(row, done, true);
                   else await reload();
                 }}
                 onAssign={async (a, assignee) => {
@@ -2131,7 +2186,7 @@ export default function TripPage({ sample }: { sample?: TripBundle } = {}) {
           openItem?.pay_mode === "own" && ownMarks.some((m) => m.item_id === openItem.id) && !costIsIn(openItem)
         }
         onConfirmCost={
-          openItem && editable
+          openItem && editable && scheduleOf(openItem.id).length === 0
             ? () => {
                 track("confirm opened", { from: "plan top", kind: openItem.kind });
                 setExpenseTarget({ kind: "item", item: openItem, expense: expenseByItem.get(openItem.id) });
@@ -2487,6 +2542,11 @@ export default function TripPage({ sample }: { sample?: TripBundle } = {}) {
         meId={meId}
         onClose={() => setExpenseTarget(null)}
         onSubmit={async (target, input) => {
+          // Someone else logged or changed it while this was open: say so rather than save over it.
+          if (!(await costUnchanged(target.kind === "item" ? target.item.id : null, target.expense))) {
+            await reload();
+            throw new Error("Someone else just changed this cost. Close this and open it again to see theirs first.");
+          }
           if (target.kind === "item") {
             await confirmItem(target.item.id, input.total, input.paidBy, input.mode, input.shares, travelers.map((t) => t.id));
             if (input.foreign || target.expense?.currency) {
@@ -2637,6 +2697,7 @@ export default function TripPage({ sample }: { sample?: TripBundle } = {}) {
             setEditingPaymentId(null);
             return;
           }
+          if ((await okToRecord(draft)) !== "yes") return false;
           await recordPayment(trip.id, draft);
           // Recording the one you went off to pay ends the question.
           if (handoff && draft.from === handoff.from && draft.to === handoff.to) forgetHandoff();
