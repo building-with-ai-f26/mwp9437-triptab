@@ -47,7 +47,15 @@ const SECTIONS: { id: string; title: string; body: ReactNode }[] = [
       <ul>
         <li>
           <b>What's next</b>, at the top, says what's worth doing now: a vote to cast, a night with nowhere to stay, an
-          open part of a day, or what you owe. During the trip, it shows what's on.
+          open part of a day, a snow or rain day coming, or what you owe.
+        </li>
+        <li>
+          <b>Today</b> takes the top while the trip is on: what's happening now and next, where you're staying tonight,
+          directions, and the cost form a tap away. TripTab opens on it if you have one trip under way.
+        </li>
+        <li>
+          <b>The weather</b> shows on each day once it's within 10 days: the high and low in °F, and any new snow or
+          likely rain. It's the forecast for the stop's town, so expect it colder up a mountain.
         </li>
         <li>
           <b>The itinerary</b> runs day by day, morning to night, with where everyone's staying. Each day says what's

@@ -163,7 +163,8 @@ const SECTIONS: { title: string; body: ReactNode }[] = [
         </li>
         <li>
           <b>Open-Meteo</b> suggests places as you type a trip's stops. It gets only what you've typed in that box,
-          with no account or trip attached.
+          with no account or trip attached. Once a trip is within 10 days, it also gives the forecast for each stop, and
+          gets the stop's name and location, with no account or trip name attached.
         </li>
         <li>
           <b>Photon</b>, komoot's search over OpenStreetMap, suggests addresses and places as you type a plan's Where.

@@ -97,20 +97,39 @@ export function toAddresses(features: PhotonFeature[] | undefined): AddressPlace
   return out;
 }
 
-/** Where a stop is, from its name, once per name per visit (Open-Meteo), to lean Where's search toward it. */
-const centers = new Map<string, Promise<{ lat: number; lon: number } | null>>();
-export function stopCenter(name: string): Promise<{ lat: number; lon: number } | null> {
+export interface StopPlace extends Place {
+  lat: number;
+  lon: number;
+}
+
+const plain = (s: string) => s.trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+
+/**
+ * Which place a stop's name means: of those with exactly that name, the biggest, which is also the
+ * first one the stops box suggests. (Open-Meteo's own first answer for "Andorra" is a town in
+ * Aragon, not the country.) With no exact name, its first answer.
+ */
+export function pickPlace(results: Raw[] | undefined, name: string): StopPlace | null {
+  const found = (results ?? []).filter((r) => r.latitude != null && r.longitude != null);
+  const wanted = plain(name.split(",")[0]);
+  const exact = found.filter((r) => plain(r.name) === wanted).sort((a, b) => (b.population ?? 0) - (a.population ?? 0));
+  const r = exact[0] ?? found[0];
+  if (!r) return null;
+  const detail = [r.admin1, r.country].filter((x) => x && x !== r.name).join(", ");
+  return { name: r.name, detail, lat: r.latitude!, lon: r.longitude! };
+}
+
+/** Where a stop is, from its name, once per name per visit (Open-Meteo): for its forecast, and to lean Where's search toward it. */
+const centers = new Map<string, Promise<StopPlace | null>>();
+export function stopPlace(name: string): Promise<StopPlace | null> {
   const key = name.trim().toLowerCase();
   if (!key) return Promise.resolve(null);
   if (!centers.has(key)) {
     centers.set(
       key,
-      fetch(`${URL_BASE}?name=${encodeURIComponent(name.trim())}&count=1&language=en&format=json`, { signal: AbortSignal.timeout(LOOKUP_TIMEOUT_MS) })
+      fetch(`${URL_BASE}?name=${encodeURIComponent(name.trim())}&count=10&language=en&format=json`, { signal: AbortSignal.timeout(LOOKUP_TIMEOUT_MS) })
         .then((r) => (r.ok ? r.json() : null))
-        .then((b: { results?: Raw[] } | null) => {
-          const r = b?.results?.[0];
-          return r?.latitude != null && r.longitude != null ? { lat: r.latitude, lon: r.longitude } : null;
-        })
+        .then((b: { results?: Raw[] } | null) => pickPlace(b?.results, name))
         .catch(() => {
           centers.delete(key);
           return null;
@@ -119,6 +138,7 @@ export function stopCenter(name: string): Promise<{ lat: number; lon: number } |
   }
   return centers.get(key)!;
 }
+export const stopCenter = (name: string): Promise<{ lat: number; lon: number } | null> => stopPlace(name);
 
 /** Addresses and places for a plan's Where, leaning toward `near` (the stop's name) when given. */
 export async function searchAddresses(text: string, near: string | null, signal?: AbortSignal): Promise<AddressPlace[]> {
