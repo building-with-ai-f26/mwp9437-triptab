@@ -3,7 +3,7 @@
 // is known, keeps its estimate, and gets the green "$ ✓" once the real cost is added; a confirmed
 // plan with no cost can go back to Planned, a paid one can't without undoing its cost. At 1280 and
 // 390 wide, against TripTab dev (the migration is on dev).
-const { chromium } = require('/opt/node22/lib/node_modules/playwright');
+const { chromium } = require('playwright');
 const h = require('./helpers.cjs');
 
 const card = (p, day, title) => p.locator(`#day-${day} .item-card`).filter({ hasText: title }).first();

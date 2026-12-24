@@ -137,7 +137,10 @@ async function addPlan(page, day, slot, f) {
   await page.locator(`#day-${day}`).getByText(f.title).first().waitFor();
 }
 
-/** Travel and lodging atop the itinerary is one line until opened (Mike's 11/29 review): open it if it's shut. */
+/**
+ * Travel and lodging: in a laptop's Overview sidebar, always open. (It left the top of the itinerary
+ * for Logistics on 12/7; a trip without Logistics still has the line there, opened here if it's shut.)
+ */
 async function openTravel(page) {
   const t = page.locator('section[aria-labelledby="travel-title"]').first().getByTestId('travel-toggle');
   if ((await t.count()) && (await t.getAttribute('aria-expanded')) === 'false') await t.click();
@@ -194,12 +197,43 @@ async function signIn(page, who) {
  * back to its rows if a page is open, then the Actions row.
  */
 async function openActions(page) {
+  await openLogistics(page, 'actions');
+  await page.locator('section[aria-labelledby="actions-title"]').waitFor();
+}
+
+/** A page of the Logistics tab: 'dates', 'transit' (flights and transfers), 'lodging' (stays) or 'actions'. */
+async function openLogistics(page, row) {
   const tab = page.locator('[data-testid="bottom-bar"]:visible, [data-testid="top-tabs"]:visible').getByRole('tab', { name: 'Logistics' });
   await tab.click();
   const back = page.getByTestId('logistics-back');
   if (await back.isVisible().catch(() => false)) await back.click();
-  await page.getByTestId('logistics-row-actions').click();
-  await page.locator('section[aria-labelledby="actions-title"]').waitFor();
+  await page.getByTestId(`logistics-row-${row}`).click();
+}
+
+/**
+ * Trip settings (name, stops and dates): Stops and dates in Travel and lodging on a laptop's
+ * Overview; on a phone, its row on the Trip tab (12/13).
+ */
+async function openStops(page) {
+  await page.locator('[data-testid="bottom-bar"]:visible, [data-testid="top-tabs"]:visible').first().waitFor();
+  if (await page.getByTestId('bottom-bar').isVisible()) {
+    await openPeople(page);
+    await page.getByTestId('more-settings').click();
+  } else {
+    await page.getByRole('tab', { name: 'Overview' }).click();
+    await page.getByRole('button', { name: 'Stops and dates' }).click();
+  }
+}
+
+/**
+ * A due date some days from today, as typed and as the app writes it ("Tue, Dec 15"), so a flow
+ * doesn't break when a fixed date passes. It has to stay inside the example trip (through 2/16/2027).
+ */
+function dueIn(days) {
+  const d = new Date();
+  d.setDate(d.getDate() + days);
+  const short = d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+  return { iso: d.toLocaleDateString('en-CA'), short, long: `${d.toLocaleDateString('en-US', { weekday: 'short' })}, ${short}` };
 }
 
 /** People: the People tab on desktop; on a phone, the bottom bar's Trip tab (12/13: the bar keeps five). */
@@ -207,4 +241,32 @@ async function openPeople(page) {
   await page.locator('[data-testid="bottom-bar"]:visible, [data-testid="top-tabs"]:visible').getByRole('tab', { name: /People|Trip/ }).click();
 }
 
-module.exports = { autoEdit, sheet, answerSheet, openPeople, openActions, openTravel, addByHand, pickAdd, showDay, openCost, openTimes, run, PW, signIn, joinTrip, withEmail, openAi, OUT, BASE, DESKTOP, PHONE, errors, context, watch, shot, dlg, overflowX, signUp, startSkiTrip, addPlan };
+/**
+ * Which slots a plan's cards cover, as day|part in page order, within a day or the whole page: a card in
+ * one slot; one beside others, which lists them in data-slots; or one alone in its block (12/12), which
+ * says the parts it runs over in data-span.
+ */
+const slotsOf = (scope, title) =>
+  scope.locator('[data-slot], [data-span]').evaluateAll((els, t) => {
+    const parts = ['morning', 'day', 'evening', 'night'];
+    return els
+      .filter((el) => [...el.querySelectorAll('.item-card')].some((c) => c.innerText.includes(t)))
+      .flatMap((el) => {
+        const listed = el.getAttribute('data-slots') ?? el.getAttribute('data-slot');
+        if (listed) return listed.split(' ');
+        const [from, to] = el.getAttribute('data-span').split('-');
+        const day = el.closest('[id^="day-"]').id.slice(4);
+        return parts.slice(parts.indexOf(from), parts.indexOf(to) + 1).map((x) => `${day}|${x}`);
+      });
+  }, title);
+
+/**
+ * The free place lookup (Photon) answers "nothing found": it turns busy callers away, which fails a
+ * flow that isn't about places. Flows that check places can the replies they need themselves.
+ */
+const noPlaces = (page) =>
+  page.route('https://photon.komoot.io/**', (route) =>
+    route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify({ features: [] }) }),
+  );
+
+module.exports = { noPlaces, slotsOf, autoEdit, sheet, answerSheet, openPeople, openActions, openLogistics, openStops, dueIn, openTravel, addByHand, pickAdd, showDay, openCost, openTimes, run, PW, signIn, joinTrip, withEmail, openAi, OUT, BASE, DESKTOP, PHONE, errors, context, watch, shot, dlg, overflowX, signUp, startSkiTrip, addPlan };

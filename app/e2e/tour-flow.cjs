@@ -2,7 +2,7 @@
 // walks through it, ringing each part; on a phone it switches tabs. Done marks it seen, so a reload
 // doesn't bring it back; the link under Your Itinerary replays it, and Skip or Escape stops it.
 // At 1280 and 390 wide. Unlike the other flows, this one doesn't pre-mark the guide as seen.
-const { chromium } = require('/opt/node22/lib/node_modules/playwright');
+const { chromium } = require('playwright');
 const h = require('./helpers.cjs');
 
 const TITLES = ['Your itinerary', 'Add plans', 'Tap a plan', 'Logistics', 'Money', 'People', 'Help, any time'];

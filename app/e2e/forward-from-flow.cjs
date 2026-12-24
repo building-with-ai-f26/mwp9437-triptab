@@ -31,7 +31,7 @@ async function run(browser, label, opts, result) {
   r.wrong = (await box.getByRole('alert').innerText()).trim();
   // The wrong code is refused with a 400 on purpose, which the browser logs; set aside only that.
   const extraErrors = h.errors.splice(seen);
-  r.unexpected = extraErrors.filter((e) => !/status of 400 \(Bad Request\)/.test(e));
+  r.unexpected = extraErrors.filter((e) => !/status of 400 \(/.test(e));
   h.errors.push(...r.unexpected);
   await box.getByLabel(`Code for ${extra}`).fill(code);
   await box.getByRole('button', { name: 'Confirm' }).click();

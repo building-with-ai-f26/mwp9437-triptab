@@ -70,16 +70,6 @@ const itinerary = async (p, label) => {
   if (label === 'phone') await p.getByRole('tab', { name: /Itinerary/ }).click().catch(() => {});
 };
 
-/** Which slots a plan's cards cover, as day|part, in page order: a card in a slot, or one card over several (T5). */
-const slotsOf = (p, title) =>
-  p.locator('[data-slot], [data-slots]').evaluateAll(
-    (els, t) =>
-      els
-        .filter((el) => [...el.querySelectorAll('.item-card')].some((c) => c.innerText.includes(t)))
-        .flatMap((el) => (el.getAttribute('data-slots') ?? el.getAttribute('data-slot')).split(' ')),
-    title,
-  );
-
 /** The flight's dialog: its Lands on date and Lands at time (T14), as shown. */
 async function landing(p, day, title) {
   await h.showDay(p, day);
@@ -143,7 +133,7 @@ async function run(browser, label, opts, result) {
     await h.showDay(p, day);
     const card = p.locator(`#day-${day} .item-card:not([data-continued="true"])`).filter({ hasText: title }).first();
     await card.waitFor();
-    r[key] = { card: (await card.innerText()).replace(/\s+/g, ' '), slots: await slotsOf(p, title) };
+    r[key] = { card: (await card.innerText()).replace(/\s+/g, ' '), slots: await h.slotsOf(p, title) };
     r[key].expectedSlots = [`${day}|evening`, `${day}|night`, `${next}|morning`];
     await card.scrollIntoViewIfNeeded();
     await h.shot(p, `flight-times-card-${key}-${label}`);
@@ -176,7 +166,7 @@ async function run(browser, label, opts, result) {
   const inboxCard = p.locator('#day-2027-02-12 .item-card:not([data-continued="true"])').filter({ hasText: /731/ }).first();
   await inboxCard.waitFor();
   const inboxTitle = (await inboxCard.locator('h3, h4, .font-semibold').first().innerText().catch(() => 'ZZ 731')).trim();
-  r.inbox = { card: (await inboxCard.innerText()).replace(/\s+/g, ' '), slots: await slotsOf(p, '731') };
+  r.inbox = { card: (await inboxCard.innerText()).replace(/\s+/g, ' '), slots: await h.slotsOf(p, '731') };
   r.inbox.expectedSlots = ['2027-02-12|evening', '2027-02-12|night', '2027-02-13|morning'];
   await inboxCard.scrollIntoViewIfNeeded();
   await h.shot(p, `flight-times-inbox-card-${label}`);

@@ -8,7 +8,7 @@
 // - the chalet, priced in euros and paid, comes converted at the day's rate and lands with a to-do to
 //   check the card charge (C28);
 // - in Add a plan, "Yes, log it now" with no amount saves as Confirmed with a to-do (C27).
-const { chromium } = require('/opt/node22/lib/node_modules/playwright');
+const { chromium } = require('playwright');
 const h = require('./helpers.cjs');
 
 const plan = (over) => ({
@@ -39,6 +39,7 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
 async function run(browser, label, opts, result) {
   const r = (result[label] = {});
   const p = h.watch(await (await h.context(browser, opts)).newPage(), label);
+  await h.noPlaces(p);
   await h.startSkiTrip(p, `review-${label}`);
   await h.addPlan(p, '2027-02-05', 'Add to evening', { title: 'UA 956 Newark to Geneva', kind: 'Flight', status: 'Planned' });
   if (await h.dlg(p).count()) await h.dlg(p).getByRole('button', { name: 'Close' }).click();
@@ -102,9 +103,11 @@ async function run(browser, label, opts, result) {
   const on = (day, text) => p.locator(`#day-${day} .item-card`).filter({ hasText: text });
   await on('2027-02-05', 'Chalet Les Tissourds').first().waitFor();
   // One UA 956 on the trip, not two (a flight spanning the night shows in each slot it covers, so
-  // count it in Travel and lodging, which lists each plan once).
-  await h.openTravel(p);
-  r.ua956Count = await p.locator('section[aria-labelledby="travel-title"]').first().locator('li').filter({ hasText: 'UA 956' }).count();
+  // count it on Logistics' Transit page, which lists each plan once).
+  await h.openLogistics(p, 'transit');
+  await p.getByTestId('everyone-travel').getByRole('radio', { name: 'By plan' }).click();
+  r.ua956Count = await p.getByTestId('everyone-travel').getByTestId('plan-title').filter({ hasText: 'UA 956' }).count();
+  await p.getByRole('tab', { name: label === 'phone' ? /Itinerary/ : 'Overview' }).click();
   r.ua956Paid = (await on('2027-02-05', 'UA 956').first().getByTestId('badge-paid').count()) === 1;
   r.ua957Confirmed = (await on('2027-02-16', 'UA 957').first().getByTestId('badge-confirmed').count()) === 1;
   r.chaletPaid = (await on('2027-02-05', 'Chalet Les Tissourds').first().getByTestId('badge-paid').count()) === 1;

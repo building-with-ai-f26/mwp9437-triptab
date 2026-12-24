@@ -1,7 +1,7 @@
 // A new plan is added once, however it's closed while saving (found 11/21: "Add to trip", then the X
 // before the dialog had gone, added a second copy). At 1280 and 390 wide, against TripTab dev, with
 // the plan's insert held for 1.5 seconds, the way a slow connection would.
-const { chromium } = require('/opt/node22/lib/node_modules/playwright');
+const { chromium } = require('playwright');
 const h = require('./helpers.cjs');
 
 async function run(browser, label, opts, result) {
