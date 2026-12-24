@@ -12,7 +12,7 @@ const TRIP = /\/trips\/[0-9a-f-]{36}$/;
 async function run(browser, label, opts, result) {
   const r = (result[label] = {});
   const phone = label === 'phone';
-  const tab = async (page, name) => phone && (await page.getByRole('tab', { name: new RegExp(name) }).click());
+  const openPeople = async (page) => phone && (await h.openPeople(page));
 
   // ---------- Vic: an account, then the survey on You ----------
   const v = h.watch(await (await h.context(browser, opts)).newPage(), `vic-${label}`);
@@ -42,7 +42,7 @@ async function run(browser, label, opts, result) {
   // ---------- Mike starts a trip; Vic joins it ----------
   const o = h.watch(await (await h.context(browser, opts)).newPage(), `owner-${label}`);
   await h.startSkiTrip(o, `tastes-owner-${label}`);
-  await tab(o, 'People');
+  await openPeople(o);
   const link = (await o.locator('section[aria-labelledby="link-title"] code').textContent()).trim();
   await v.goto(link);
   // Vic isn't on the list yet, so the page offers one tap: Join as Vic.
@@ -53,13 +53,13 @@ async function run(browser, label, opts, result) {
   // ---------- Private: Mike sees no picks ----------
   await o.reload();
   await o.getByRole('heading', { name: 'Your Itinerary' }).waitFor();
-  await tab(o, 'People');
+  await openPeople(o);
   const vicRow = people(o).locator('li').filter({ hasText: 'Vic' });
   await vicRow.waitFor();
   r.privateHidden = (await people(o).getByTestId('tastes-line').count()) === 0;
 
   // ---------- Shared: Mike sees them beside Vic's name ----------
-  await tab(v, 'People');
+  await openPeople(v);
   await people(v).getByRole('link', { name: 'Your profile' }).click();
   await survey.waitFor();
   await survey.getByRole('radio', { name: /^Shared with the group/ }).click();
@@ -67,7 +67,7 @@ async function run(browser, label, opts, result) {
   await v.getByText('Saved, on all your trips.').waitFor();
   await o.reload();
   await o.getByRole('heading', { name: 'Your Itinerary' }).waitFor();
-  await tab(o, 'People');
+  await openPeople(o);
   await vicRow.getByTestId('tastes-line').waitFor();
   r.shared = (await vicRow.getByTestId('tastes-line').innerText()).trim();
   r.overflowPeople = await h.overflowX(o);

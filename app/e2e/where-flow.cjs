@@ -1,9 +1,9 @@
 // A plan's Where suggests addresses and places as you type (Mike's 11/19 review: "addresses
 // autocomplete"), leaning toward the stop the plan's day is at. Photon and Open-Meteo are faked
-// here, so the flow checks TripTab, not their data: suggestions show, the search carries the
+// here, so the flow checks TripTab, not their data: suggestions show under Use what I typed, the search carries the
 // stop's location, a pick fills the box with the place and its town, and it saves on the plan.
 // At 1280 and 390 wide.
-const { chromium } = require('/opt/node22/lib/node_modules/playwright');
+const { chromium } = require('playwright');
 const h = require('./helpers.cjs');
 
 const CHAMONIX = { name: 'Chamonix', admin1: 'Auvergne-Rhône-Alpes', country: 'France', population: 8611, latitude: 45.92, longitude: 6.87 };
@@ -43,7 +43,7 @@ async function run(browser, label, opts, result) {
     await where.press('ArrowDown');
     await where.press('Enter');
   } else {
-    await d.getByRole('listbox').getByRole('option').first().click();
+    await d.getByRole('listbox').getByRole('option', { name: /^Grands Montets Chamonix/ }).click();
   }
   r.filled = await where.inputValue();
   r.listClosed = (await d.getByRole('listbox').count()) === 0;
@@ -62,7 +62,7 @@ async function run(browser, label, opts, result) {
     await run(browser, 'phone', h.PHONE, result);
     for (const [label, r] of Object.entries(result)) {
       const ok =
-        r.options.length === 2 && /Grands Montets/.test(r.options[0]) && /340 Route des Grands Montets/.test(r.options[1]) && r.credit &&
+        r.options.length === 3 && /^Use what I typed/.test(r.options[0]) && /Grands Montets/.test(r.options[1]) && /340 Route des Grands Montets/.test(r.options[2]) && r.credit &&
         r.filled === 'Grands Montets, Chamonix' && r.listClosed && r.leanedToStop && r.onCard && r.overflow <= 0;
       if (!ok) result.failure = `${label}: a check failed`;
     }

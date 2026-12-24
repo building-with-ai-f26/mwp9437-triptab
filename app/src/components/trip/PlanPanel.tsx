@@ -5,7 +5,7 @@ import type { ExpenseRow, ItemPerson, OwnMark } from "../../lib/api";
 import { bookedLabel, coveringLineOf, evenParts, isGoing, myShareOf, ownLineOf, ownProgress, statusFor } from "../../lib/ledger";
 import { dollars, PAY_MODE_LABEL, STATUS_LABEL, type Item, type PayMode, type Traveler } from "../../lib/model";
 import { parseDollars, toCents } from "../../lib/money";
-import { downloadIcs, icsForItems } from "../../lib/ics";
+import { icsForItems, saveIcs } from "../../lib/ics";
 import { foreignLabel, toUsdCents } from "../../lib/rates";
 import { useUsdRate } from "../../lib/useUsdRate";
 import { CurrencySelect } from "./Currency";
@@ -117,10 +117,15 @@ export function PlanPanel({
     <Button
       size="sm"
       variant="light"
-      onClick={() => {
-        // The status you see (T2), as on the card.
-        downloadIcs(`${item.title}.ics`, icsForItems({ name: tripName }, [{ ...item, status: statusFor(item, meId, itemPeople, ownMarks) }]));
-        track("calendar downloaded", { scope: "plan", kind: item.kind });
+      onClick={async () => {
+        setError(null);
+        try {
+          // The status you see (T2), as on the card.
+          const saved = await saveIcs(`${item.title}.ics`, icsForItems({ name: tripName }, [{ ...item, status: statusFor(item, meId, itemPeople, ownMarks) }]));
+          if (saved) track("calendar downloaded", { scope: "plan", kind: item.kind });
+        } catch (e) {
+          setError((e as Error).message);
+        }
       }}
     >
       <CalendarPlus /> Add to calendar

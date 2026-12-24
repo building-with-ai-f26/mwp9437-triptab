@@ -6,7 +6,7 @@
 // is added, the empty one says why and is dismissed. One real AI call per width (logged as a test run).
 const fs = require('fs');
 const path = require('path');
-const { chromium } = require('/opt/node22/lib/node_modules/playwright');
+const { chromium } = require('playwright');
 const h = require('./helpers.cjs');
 
 const env = Object.fromEntries(
@@ -48,7 +48,9 @@ async function send(p, to, raw) {
 
 async function run(browser, label, opts, result) {
   const r = (result[label] = {});
-  const p = h.watch(await (await h.context(browser, opts)).newPage(), label);
+  const ctx = await h.context(browser, opts);
+  await ctx.grantPermissions(['clipboard-read', 'clipboard-write']); // refused, Copy shows the address in a sheet instead
+  const p = h.watch(await ctx.newPage(), label);
   await h.startSkiTrip(p, `inbox-${label}`);
 
   // The trip's address, under AI help, I have bookings.
@@ -58,7 +60,7 @@ async function run(browser, label, opts, result) {
   const address = (await box.getByTestId('forward-address-text').innerText()).trim();
   r.address = /^trip\+[0-9a-f]{16}@triptab\.org$/.test(address);
   await box.getByRole('button', { name: 'Copy' }).click();
-  r.copied = await box.getByRole('button', { name: 'Copied' }).isVisible();
+  r.copied = await box.getByRole('button', { name: 'Copied' }).waitFor({ timeout: 1500 }).then(() => true, () => false);
   await h.shot(p, `inbox-address-${label}`);
   await h.dlg(p).getByRole('button', { name: 'Cancel' }).click();
   await h.dlg(p).waitFor({ state: 'detached' });

@@ -20,9 +20,7 @@ async function run(browser, label, opts, result) {
   const phone = label === 'phone';
   const p = h.watch(await (await h.context(browser, opts, { readView: true })).newPage(), label);
   // The map's place lookup isn't what's tested here, and it can't be reached from every machine.
-  await p.route('**/photon.komoot.io/**', (route) =>
-    route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: '{"type":"FeatureCollection","features":[]}' }),
-  );
+  await h.noPlaces(p);
   await h.startSkiTrip(p, `several-${label}`);
   if (phone) await h.openPeople(p);
   await people(p).getByRole('button', { name: 'Add', exact: true }).click();

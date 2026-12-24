@@ -1,6 +1,6 @@
 // The landing page (C48, part 2; 11/23 review, item 8), at 1280 and 390 wide, signed out. The
 // three cards that looked like buttons are buttons: each takes you to its screen of the product.
-// See how it works does the same; the three screens load; both Start a trip buttons go to sign-up;
+// See a sample trip opens the made-up trip; the three screens load; both Start a trip buttons go to sign-up;
 // nothing scrolls sideways. No account is made. Run with `npm run dev` going.
 const { chromium } = require('playwright');
 const h = require('./helpers.cjs');
@@ -25,9 +25,11 @@ async function run(browser, label, opts, result) {
     r.cards.push(id);
   }
   await p.evaluate(() => window.scrollTo(0, 0));
-  await p.getByRole('button', { name: 'See how it works' }).click();
-  await p.waitForFunction(() => document.getElementById('how-invite').getBoundingClientRect().top < window.innerHeight * 0.5);
-  r.seeHow = true;
+  await p.getByRole('button', { name: 'See a sample trip' }).click();
+  await p.getByTestId('sample-banner').waitFor();
+  r.sample = true;
+  await p.goto(`${h.BASE}/`);
+  await p.getByRole('heading', { name: /Plan it\. Split it\./ }).waitFor();
 
   // The three screens are real images that loaded, with words for a screen reader.
   await p.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
@@ -55,7 +57,7 @@ async function run(browser, label, opts, result) {
     await run(browser, 'desktop', h.DESKTOP, result);
     await run(browser, 'phone', h.PHONE, result);
     for (const [label, r] of Object.entries(result)) {
-      const ok = r.startOnFirstScreen && r.cards.length === 3 && r.seeHow && r.images.length === 3 && r.images.every((i) => i.w >= 700 && i.alt) &&
+      const ok = r.startOnFirstScreen && r.cards.length === 3 && r.sample && r.images.length === 3 && r.images.every((i) => i.w >= 700 && i.alt) &&
         r.overflow <= 0 && r.bottomStart && r.topStart;
       if (!ok) result.failure = `${label}: a check failed`;
     }

@@ -3,13 +3,14 @@
 // At 1280 and 390 wide, against TripTab dev. Add a plan offers "Upload a screenshot or PDF", which
 // opens import with the file picker; a stay gets an Airbnb link typed without https://, a bad link
 // is refused, and the saved link opens from the plan.
-const { chromium } = require('/opt/node22/lib/node_modules/playwright');
+const { chromium } = require('playwright');
 const h = require('./helpers.cjs');
 
 
 async function run(browser, label, opts, result) {
   const r = (result[label] = {});
   const p = h.watch(await (await h.context(browser, opts)).newPage(), label);
+  await h.noPlaces(p); // the place lookup isn't what this checks
   await h.startSkiTrip(p, `link-${label}`);
 
   // Add a plan: the way to a confirmation is at the top, and it opens import's file picker.

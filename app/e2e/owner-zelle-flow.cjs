@@ -2,7 +2,7 @@
 // against TripTab dev (the migration is on dev). Jordan is added with a Venmo and a Zelle; People
 // shows both; Change Venmo or Zelle opens both, refuses a Zelle that's too short, and saves an email.
 // (pay-info-flow checks that once someone sets their own, the Owner can't change either.)
-const { chromium } = require('/opt/node22/lib/node_modules/playwright');
+const { chromium } = require('playwright');
 const h = require('./helpers.cjs');
 
 async function run(browser, label, opts, result) {
