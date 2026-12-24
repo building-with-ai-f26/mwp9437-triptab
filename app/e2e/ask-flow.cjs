@@ -4,7 +4,7 @@
 // - Ask: three cards, each with a price range, the best time, Open in Google Maps and Found on.
 // - Refine "cheaper": the ask goes again with the refinement and the options shown; three new cards
 //   come in under the first three.
-// - Add the first (it needs a booking) on Sat evening with "Book ..." on the To do list for you: it's
+// - Add the first (it needs a booking) on Sat evening with "Book ..." on the Actions list for you: it's
 //   on the trip as Suggested with the Maps link, and the to-do is there.
 // - Consider group preferences starts on (C64) and is sent off when unticked.
 // - Reopened, Ask AI starts a new ask; Past asks opens your last conversation (kept for you alone, C60; 12/6).
@@ -14,6 +14,7 @@
 const { chromium } = require('playwright');
 const h = require('./helpers.cjs');
 const LIVE = process.argv.includes('--live');
+const BOOK_BY = h.dueIn(14);
 
 const opt = (title, price, extra = {}) => ({
   kind: 'meal', title, description: `${title}: a made-up Savoyard restaurant`, why: 'Fondue for the group in Chamonix', price_level: price,
@@ -63,12 +64,12 @@ async function run(browser, label, opts, result) {
   await d.getByLabel('Refine your request').scrollIntoViewIfNeeded();
   await h.shot(p, `ask-refined-${label}`);
 
-  // Add the first: Sat evening, Book it on your To do list.
+  // Add the first: Sat evening, Book it on your Actions list.
   await cards.first().getByLabel('Day for La Fondue Test', { exact: true }).selectOption('2027-02-06');
   await cards.first().getByLabel('Part of the day for La Fondue Test').selectOption('evening');
-  r.bookTicked = await cards.first().getByLabel(/Add "Book La Fondue Test" to To do/).isChecked();
+  r.bookTicked = await cards.first().getByLabel(/Add "Book La Fondue Test" to Actions/).isChecked();
   await cards.first().getByLabel('Who books it').selectOption({ label: 'Mike (you)' });
-  await cards.first().getByLabel('Book by').fill('2026-12-15');
+  await cards.first().getByLabel('Book by').fill(BOOK_BY.iso);
   await h.shot(p, `ask-add-${label}`);
   await cards.first().getByRole('button', { name: 'Add as Suggested' }).click();
   await cards.first().getByText('Added as Suggested').waitFor();
@@ -170,7 +171,7 @@ async function run(browser, label, opts, result) {
         want('book ticked for a reservation', r.bookTicked);
         want('toggle sent off', r.toggleSentOff);
         want('added as suggested with maps link', r.planStatus === 'suggested' && /^https:\/\/www\.google\.com\/maps\/search\//.test(r.planLink ?? ''));
-        want('reservation to-do', /Book La Fondue Test/.test(r.todo) && /Dec 15/.test(r.todo));
+        want('reservation to-do', /Book La Fondue Test/.test(r.todo) && r.todo.includes(`by ${BOOK_BY.long}`));
         want('conversation kept', r.restored >= 6);
         want('reopens on a new ask', r.freshOnReopen);
         want('New ask clears the cards', r.newAskBlank);

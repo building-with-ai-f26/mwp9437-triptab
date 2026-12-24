@@ -1,8 +1,8 @@
-import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   BedDouble, Binoculars, CalendarCheck, Check, ChevronRight, ExternalLink, House, Landmark, List, Map as MapIcon, MapPin, Mountain, Plus, RefreshCw, Sparkles, Star, Ticket, UtensilsCrossed, Vote, Wine, X,
 } from "lucide-react";
-import { Button, ErrorNote } from "../ui";
+import { Button, Dialog, ErrorNote } from "../ui";
 import { dateRange, longDay, PART_LABEL, type DayPart, type Item, type Stop, type Trip } from "../../lib/model";
 import { buildTimeline, type TimelineDay } from "../../lib/timeline";
 import { PickSlot } from "./PickSlot";
@@ -15,6 +15,7 @@ import { CardPhoto } from "./FindPlace";
 import { addressCenter, distanceLabel, kmBetween } from "../../lib/places";
 import { useWide } from "../../lib/useWide";
 import type { PinSource } from "../../lib/mapPins";
+import { track } from "../../lib/analytics";
 
 const TripMap = lazy(() => import("./TripMap"));
 import { normName } from "../../../../supabase/functions/explore-ideas/rules.ts";
@@ -434,6 +435,7 @@ function IdeaCard({
   onOpenPlan: (item: Item) => void;
 }) {
   const [picking, setPicking] = useState(false);
+  const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   // Google's photo, stars and page for this idea, asked for once the card is in view.
@@ -473,8 +475,74 @@ function IdeaCard({
   };
   const when = idea.best_day ? `${longDay(idea.best_day)}${idea.best_time ? `, ${idea.best_time}` : ""}` : `Best ${PART_LABEL[idea.best_part].toLowerCase()}${idea.best_time ? `, ${idea.best_time}` : ""}`;
 
+  // On the card and in its details.
+  const rating = g?.rating != null && (
+    <a
+      href={g.maps_uri ?? mapsLink(idea.title, idea.location)}
+      target="_blank"
+      rel="noreferrer"
+      className="mt-0.5 inline-flex w-fit items-center gap-1 text-xs"
+      data-testid="idea-rating"
+      aria-label={`Rated ${g.rating} out of 5 on Google${g.rating_count != null ? ` by ${g.rating_count.toLocaleString("en-US")} people` : ""}. Read the reviews`}
+    >
+      <Star className="size-3.5 fill-amber-400 text-amber-400" />
+      <span className="font-semibold">{g.rating.toFixed(1)}</span>
+      {g.rating_count != null && <span className="text-muted-foreground">({g.rating_count.toLocaleString("en-US")})</span>}
+      <span className="text-muted-foreground">on Google</span>
+    </a>
+  );
+  const actions = already ? (
+    <button
+      type="button"
+      onClick={() => {
+        setOpen(false);
+        onOpenPlan(already);
+      }}
+      className="inline-flex items-center gap-1 rounded-full bg-green-100 px-2.5 py-1 text-xs font-semibold text-green-900 hover:bg-green-200"
+    >
+      <CalendarCheck className="size-3.5" /> On the itinerary · {longDay(already.day)}
+    </button>
+  ) : idea.category === "stay" ? (
+    inVote ? (
+      <p className="inline-flex items-center gap-1 rounded-full bg-green-100 px-2.5 py-1 text-xs font-semibold text-green-900">
+        <Check className="size-3.5" /> In the lodging vote
+      </p>
+    ) : canVoteLodging ? (
+      <Button size="sm" disabled={busy} onClick={() => void run(() => onAddStay(idea))}>
+        <Vote /> Add to the lodging vote
+      </Button>
+    ) : null
+  ) : canEdit ? (
+    <Button
+      size="sm"
+      disabled={busy}
+      onClick={() => {
+        setOpen(false);
+        setPicking(true);
+      }}
+      data-testid="idea-add"
+    >
+      <Plus /> Add to itinerary
+    </Button>
+  ) : null;
+  const openDetails = () => {
+    setOpen(true);
+    track("explore idea opened", { category: idea.category });
+  };
+
   return (
-    <li ref={card} id={`idea-${idea.id}`} className="glass-card-solid relative flex scroll-mt-24 flex-col overflow-hidden rounded-2xl p-3.5" data-testid="idea-card">
+    <li
+      ref={card}
+      id={`idea-${idea.id}`}
+      // A tap anywhere on the card opens its details (12/24: tapping the description did nothing). Its
+      // links and buttons do their own thing, and so do the pop-ups inside it. The name is the button
+      // for a keyboard or a screen reader.
+      onClick={(e) => {
+        if (!(e.target as Element).closest("a, button, dialog")) openDetails();
+      }}
+      className="glass-card-solid relative flex cursor-pointer scroll-mt-24 flex-col overflow-hidden rounded-2xl p-3.5"
+      data-testid="idea-card"
+    >
       {place === undefined && <div className="-mx-3.5 -mt-3.5 mb-2.5 aspect-[16/9] animate-pulse bg-sand/70" aria-hidden />}
       {g?.photo && <CardPhoto tripId={tripId} photo={g.photo} className="-mx-3.5 -mt-3.5 mb-2.5 !w-[calc(100%+1.75rem)]" />}
       {canEdit && !already && (
@@ -490,28 +558,16 @@ function IdeaCard({
         </button>
       )}
       <p className="flex flex-wrap items-baseline gap-x-2 pr-8">
-        <span className="font-display text-base font-bold leading-snug">{idea.title}</span>
+        <button type="button" aria-haspopup="dialog" onClick={openDetails} className="!min-h-0 text-left font-display text-base font-bold leading-snug hover:underline">
+          {idea.title}
+        </button>
         {price && (
           <span className="text-sm font-semibold text-gold-dark" aria-label={`Price ${price}`}>
             {price}
           </span>
         )}
       </p>
-      {g?.rating != null && (
-        <a
-          href={g.maps_uri ?? mapsLink(idea.title, idea.location)}
-          target="_blank"
-          rel="noreferrer"
-          className="mt-0.5 inline-flex w-fit items-center gap-1 text-xs"
-          data-testid="idea-rating"
-          aria-label={`Rated ${g.rating} out of 5 on Google${g.rating_count != null ? ` by ${g.rating_count.toLocaleString("en-US")} people` : ""}. Read the reviews`}
-        >
-          <Star className="size-3.5 fill-amber-400 text-amber-400" />
-          <span className="font-semibold">{g.rating.toFixed(1)}</span>
-          {g.rating_count != null && <span className="text-muted-foreground">({g.rating_count.toLocaleString("en-US")})</span>}
-          <span className="text-muted-foreground">on Google</span>
-        </a>
-      )}
+      {rating}
       {idea.description && <p className="mt-0.5 text-sm">{idea.description}</p>}
       {idea.why && <p className="mt-1 text-xs text-muted-foreground">{idea.why}</p>}
       {idea.category !== "stay" && (
@@ -534,43 +590,67 @@ function IdeaCard({
         </a>
       </div>
       <div className="mt-auto pt-2.5">
-        {already ? (
-          <button type="button" onClick={() => onOpenPlan(already)} className="inline-flex items-center gap-1 rounded-full bg-green-100 px-2.5 py-1 text-xs font-semibold text-green-900 hover:bg-green-200">
-            <CalendarCheck className="size-3.5" /> On the itinerary · {longDay(already.day)}
-          </button>
-        ) : idea.category === "stay" ? (
-          inVote ? (
-            <p className="inline-flex items-center gap-1 rounded-full bg-green-100 px-2.5 py-1 text-xs font-semibold text-green-900">
-              <Check className="size-3.5" /> In the lodging vote
-            </p>
-          ) : canVoteLodging ? (
-            <Button size="sm" disabled={busy} onClick={() => void run(() => onAddStay(idea))}>
-              <Vote /> Add to the lodging vote
-            </Button>
-          ) : null
-        ) : canEdit ? (
-          <>
-            <Button size="sm" disabled={busy} onClick={() => setPicking(true)} data-testid="idea-add">
-              <Plus /> Add to itinerary
-            </Button>
-            {picking && (
-              <PickSlot
-                open
-                onClose={() => setPicking(false)}
-                title={idea.title}
-                kind={itemKindFor(idea.category)}
-                days={timeline}
-                pickable={days}
-                initial={idea.best_day && days.includes(idea.best_day) ? { day: idea.best_day, part: idea.best_part } : null}
-                hint={idea.best_day ? undefined : `Best ${PART_LABEL[idea.best_part].toLowerCase()}`}
-                onPick={(slot) => onAdd(idea, slot.day, slot.part)}
-              />
-            )}
-          </>
-        ) : null}
+        {actions}
         {error && <p className="mt-1 text-xs font-semibold text-red-800">{error}</p>}
       </div>
+      {picking && (
+        <PickSlot
+          open
+          onClose={() => setPicking(false)}
+          title={idea.title}
+          kind={itemKindFor(idea.category)}
+          days={timeline}
+          pickable={days}
+          initial={idea.best_day && days.includes(idea.best_day) ? { day: idea.best_day, part: idea.best_part } : null}
+          hint={idea.best_day ? undefined : `Best ${PART_LABEL[idea.best_part].toLowerCase()}`}
+          onPick={(slot) => onAdd(idea, slot.day, slot.part)}
+        />
+      )}
+      {open && (
+        <Dialog open onClose={() => setOpen(false)} title={idea.title}>
+          <div className="text-foreground" data-testid="idea-details">
+            {g?.photo && <CardPhoto tripId={tripId} photo={g.photo} className="mb-3 rounded-2xl" />}
+            {rating}
+            {idea.description && <p className="mt-1 text-base">{idea.description}</p>}
+            <dl className="mt-3 divide-y divide-foreground/10 border-y border-foreground/10 text-sm">
+              {idea.why && <Detail label="Why">{idea.why}</Detail>}
+              {idea.category !== "stay" && <Detail label="When">{when}</Detail>}
+              {price && <Detail label="Price">{price}</Detail>}
+              {idea.needs_reservation && <Detail label="Booking">Book ahead</Detail>}
+              <Detail label="Where">
+                <a href={g?.maps_uri ?? mapsLink(idea.title, idea.location)} target="_blank" rel="noreferrer" className="underline decoration-foreground/40 underline-offset-4">
+                  {g?.address ?? idea.location ?? stop}
+                  <span className="sr-only"> (opens Google Maps)</span>
+                </a>
+                {km != null && home && idea.category !== "stay" && (
+                  <span className="block text-muted-foreground">
+                    {distanceLabel(km)} from {home.label}
+                  </span>
+                )}
+              </Detail>
+              <Detail label="Found on">
+                <a href={idea.source_url} target="_blank" rel="noreferrer" className="underline decoration-foreground/40 underline-offset-4">
+                  {hostOf(idea.source_url)} <ExternalLink className="mb-0.5 inline size-3.5" aria-hidden />
+                </a>
+              </Detail>
+            </dl>
+            <div className="mt-4">
+              {actions}
+              {error && <p className="mt-1 text-sm font-semibold text-red-800">{error}</p>}
+            </div>
+          </div>
+        </Dialog>
+      )}
     </li>
+  );
+}
+
+function Detail({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div className="grid grid-cols-[4.5rem_minmax(0,1fr)] gap-x-3 py-2.5">
+      <dt className="text-muted-foreground">{label}</dt>
+      <dd className="min-w-0 break-words font-medium">{children}</dd>
+    </div>
   );
 }
 

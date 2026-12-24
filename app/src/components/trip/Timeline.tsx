@@ -16,6 +16,9 @@ import {
 import { dayLayout, type Placement, type Run, type Segment, type TimelineDay, type StayOnDay } from "../../lib/timeline";
 import { canDrag, chipId, foldId, justDropped, slotId, quietPress } from "../../lib/move";
 import type { GoingBadge } from "../../lib/initials";
+import { nowSlot } from "../../lib/nowSlot";
+import type { TripDayWeather } from "../../lib/weather";
+import { WeatherChip } from "./Weather";
 
 export const KIND_ICON: Record<ItemKind, LucideIcon> = {
   activity: Palmtree,
@@ -88,16 +91,6 @@ export function daySummary(day: TimelineDay): string {
   return `${plans} · ${list} open`;
 }
 
-/** Where the trip is right now, when it's happening: today, and the part of the day (after midnight is still last night). */
-export function nowSlot(at: Date = new Date()): { day: string; part: DayPart } {
-  const d = new Date(at);
-  const h = d.getHours();
-  if (h < 5) d.setDate(d.getDate() - 1);
-  const day = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-  const part: DayPart = h < 5 ? "night" : h < 12 ? "morning" : h < 17 ? "day" : h < 21 ? "evening" : "night";
-  return { day, part };
-}
-
 /** The time of day, as a tone on the rail: warm morning, through dusk, to indigo night. */
 const PART_TONE: Record<DayPart, string> = {
   morning: "var(--color-primary)",
@@ -114,8 +107,15 @@ const PART_TONE: Record<DayPart, string> = {
 export function DayChips({ days, active, onPick }: { days: TimelineDay[]; active: string | null; onPick: (d: string) => void }) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    const el = ref.current?.querySelector<HTMLElement>(`[data-day="${active}"]`);
-    el?.scrollIntoView({ block: "nearest", inline: "nearest" });
+    // Sideways only: scrollIntoView also moves the page, which cut short a jump to a day from the
+    // cards above the strip (12/24).
+    const strip = ref.current;
+    const el = strip?.querySelector<HTMLElement>(`[data-day="${active}"]`);
+    if (!strip || !el) return;
+    const chip = el.getBoundingClientRect();
+    const box = strip.getBoundingClientRect();
+    if (chip.left < box.left) strip.scrollLeft -= box.left - chip.left + 16;
+    else if (chip.right > box.right) strip.scrollLeft += chip.right - box.right + 16;
   }, [active]);
   // Consecutive days at the same stop sit together under its name.
   const groups: { title: string; days: TimelineDay[] }[] = [];
@@ -638,7 +638,7 @@ function Slot({ day, part, children, style, className = "" }: { day: string; par
 }
 
 /** An empty day on a phone: one row. Tap it to see its slots; a plan dragged onto it moves to that day. */
-function FoldedDay({ day, actions, onOpen }: { day: TimelineDay; actions: TimelineActions; onOpen: () => void }) {
+function FoldedDay({ day, actions, weather, onOpen }: { day: TimelineDay; actions: TimelineActions; weather?: TripDayWeather; onOpen: () => void }) {
   const { setNodeRef, isOver } = useDroppable({ id: foldId(day.date) });
     return (
       <section
@@ -647,7 +647,7 @@ function FoldedDay({ day, actions, onOpen }: { day: TimelineDay; actions: Timeli
         data-date={day.date}
         data-folded
         data-over={isOver || undefined}
-        className={`scroll-mt-32 rounded-2xl py-2 transition-colors sm:scroll-mt-36 lg:scroll-mt-48 ${isOver ? "bg-primary/15 outline-2 outline-dashed outline-primary" : ""}`} aria-label={longDay(day.date)}>
+        className={`scroll-mt-36 rounded-2xl py-2 transition-colors lg:scroll-mt-48 ${isOver ? "bg-primary/15 outline-2 outline-dashed outline-primary" : ""}`} aria-label={longDay(day.date)}>
         <div className="flex items-center gap-3">
           <button
             type="button"
@@ -664,6 +664,7 @@ function FoldedDay({ day, actions, onOpen }: { day: TimelineDay; actions: Timeli
               <span className="label-luxury block text-foreground">
                 {longDay(day.date)} · <span className="normal-case tracking-normal">nothing planned yet</span>
               </span>
+              {weather && <WeatherChip w={weather} className="mt-1" />}
             </span>
             <ChevronDown className="size-5 shrink-0 text-foreground/70" />
           </button>
@@ -686,12 +687,15 @@ export function DayBlock({
   day,
   last,
   actions,
+  weather,
   foldEmpty = false,
   startOpen = false,
 }: {
   day: TimelineDay;
   last: boolean;
   actions: TimelineActions;
+  /** The day's forecast, once it's within 10 days (12/24). */
+  weather?: TripDayWeather;
   /**
    * A phone: a day with nothing on it folds to one row (11/23 review, item 9: 12 empty days were
    * about 4,900 px of scrolling). A day with any plan or stay always shows whole, so a gap like
@@ -709,9 +713,9 @@ export function DayBlock({
   const folded = foldEmpty && empty && !open;
   const here = nowSlot();
   const now = here.day === day.date ? here : null;
-  if (folded) return <FoldedDay day={day} actions={actions} onOpen={() => setOpen(true)} />;
+  if (folded) return <FoldedDay day={day} actions={actions} weather={weather} onOpen={() => setOpen(true)} />;
   return (
-    <section id={`day-${day.date}`} data-date={day.date} className="scroll-mt-32 py-4 sm:scroll-mt-36 lg:scroll-mt-48" aria-label={longDay(day.date)}>
+    <section id={`day-${day.date}`} data-date={day.date} className="scroll-mt-36 py-4 lg:scroll-mt-48" aria-label={longDay(day.date)}>
       {/* The day opens like a page in a travel journal: the date as a large italic display numeral
           (the same voice as "Your Itinerary"), sitting on the timeline rail that runs down the day. */}
       <header className="mb-2 grid grid-cols-[76px_minmax(0,1fr)_auto] items-end gap-x-3">
@@ -725,6 +729,7 @@ export function DayBlock({
           <p className="label-luxury text-foreground">{longDay(day.date)}</p>
           <h3 className="truncate font-display text-lg font-semibold leading-tight sm:text-xl">{day.title || "Free day"}</h3>
           <p className="mt-0.5 text-xs text-foreground" data-testid="day-summary">{daySummary(day)}</p>
+          {weather && <WeatherChip w={weather} className="mt-1.5" />}
         </div>
         {actions.canEdit && (
           <button

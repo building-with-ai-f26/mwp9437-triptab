@@ -13,7 +13,7 @@ const TRIP = /\/trips\/[0-9a-f-]{36}$/;
 async function run(browser, label, opts, result) {
   const r = (result[label] = {});
   const phone = label === 'phone';
-  const tab = async (page, name) => phone && (await page.getByRole('tab', { name: new RegExp(name) }).click());
+  const openPeople = async (page) => phone && (await h.openPeople(page));
 
   // ---------- Vic: an account, then You ----------
   const v = h.watch(await (await h.context(browser, opts)).newPage(), `vic-${label}`);
@@ -45,7 +45,7 @@ async function run(browser, label, opts, result) {
   // ---------- Mike starts a trip and adds Vic with a guess at his Venmo ----------
   const o = h.watch(await (await h.context(browser, opts)).newPage(), `owner-${label}`);
   await h.startSkiTrip(o, `profile-owner-${label}`);
-  await tab(o, 'People');
+  await openPeople(o);
   await people(o).getByRole('button', { name: 'Add', exact: true }).click();
   await h.dlg(o).getByLabel('Name').fill('Vic');
   await h.dlg(o).getByLabel('Venmo (optional)').fill('@vic-guess');
@@ -62,7 +62,7 @@ async function run(browser, label, opts, result) {
   await v.getByRole('heading', { name: 'Your Itinerary' }).waitFor();
   await o.reload();
   await o.getByRole('heading', { name: 'Your Itinerary' }).waitFor();
-  await tab(o, 'People');
+  await openPeople(o);
   const vicRow = people(o).locator('li').filter({ hasText: 'Vic' });
   r.onTheTrip = (await vicRow.getByTestId('pay-line').innerText()).replace(/\s+/g, ' ').trim();
   r.phoneForOwner = (await vicRow.innerText()).includes('(917) 555-0142');
@@ -72,7 +72,7 @@ async function run(browser, label, opts, result) {
   await h.shot(o, `profile-locked-${label}`);
 
   // ---------- Vic unlocks it in You; Mike can fix it on his trip ----------
-  await tab(v, 'People');
+  await openPeople(v);
   await people(v).getByRole('link', { name: 'Your profile' }).click();
   await form.waitFor();
   await form.getByRole('radio', { name: /^Unlocked/ }).click();
@@ -81,7 +81,7 @@ async function run(browser, label, opts, result) {
   await h.shot(v, `profile-unlocked-${label}`);
   await o.reload();
   await o.getByRole('heading', { name: 'Your Itinerary' }).waitFor();
-  await tab(o, 'People');
+  await openPeople(o);
   r.unlockedForOwner = (await vicRow.getByRole('button', { name: /^Locked/ }).count()) === 0;
   await vicRow.getByRole('button', { name: /Venmo/ }).click();
   await h.dlg(o).getByLabel('Venmo username').fill('@vic-fixed');

@@ -44,8 +44,13 @@ async function run(browser, label, opts, result) {
     calls += 1;
     return route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(CANNED) });
   });
-  const ask = async () => {
+  // Ideas for every empty slot are a link inside Ask AI since T10.
+  const openIdeas = async () => {
     await h.openAi(p, 'Give me ideas');
+    await h.dlg(p).getByRole('button', { name: /fill every empty slot/ }).click();
+  };
+  const ask = async () => {
+    await openIdeas();
     await h.dlg(p).getByRole('button', { name: 'Find ideas' }).click();
     await h.dlg(p).getByTestId('plan-ai-summary').waitFor();
   };
@@ -87,7 +92,7 @@ async function run(browser, label, opts, result) {
   await banner.waitFor();
   await banner.getByRole('button', { name: 'Discard' }).click();
   r.bannerGoneAfterDiscard = (await banner.count()) === 0;
-  await h.openAi(p, 'Give me ideas');
+  await openIdeas();
   r.startsFresh = (await h.dlg(p).getByRole('button', { name: 'Find ideas' }).count()) === 1 && (await h.dlg(p).getByTestId('plan-idea').count()) === 0;
   await p.keyboard.press('Escape');
   await h.dlg(p).waitFor({ state: 'detached' });

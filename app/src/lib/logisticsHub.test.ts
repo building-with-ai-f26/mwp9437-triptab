@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  datesSummary, daySpan, lodgingSummary, monthsOf, monthsProblem, stretchTiers, toRuns, transitSummary, windowForMonths,
+  askDatesFirst, bookedPlans, datesSummary, daySpan, lodgingSummary, monthsOf, monthsProblem, stretchTiers, toRuns, transitSummary, windowForMonths,
 } from "./logisticsHub";
 import { specialDays } from "./specialDays";
 import type { Availability, DatePoll, LodgingOption } from "./logistics";
@@ -95,5 +95,20 @@ describe("the three rows", () => {
     const opt = { id: "o", booked_item: null, title: "Flat", created_at: "" } as LodgingOption;
     expect(lodgingSummary([], { options: [opt], votes: [], done: [] }, people, "me")).toMatchObject({ state: "you", line: "Vote on the place to stay" });
     expect(lodgingSummary([], { options: [opt], votes: [{ option_id: "o", traveler_id: "me", vote: "yes" }], done: [] }, people, "me")).toMatchObject({ state: "open", line: "Leading: Flat (1 yes)" });
+  });
+});
+
+describe("asking for dates on a booked trip", () => {
+  it("counts a plan as booked once it's confirmed or has money in, once each", () => {
+    const items = [item("a", { status: "confirmed" }), item("b", {}), item("c", {}), item("d", {}), item("e", { status: "suggested" })];
+    expect(bookedPlans(items, [{ item_id: "a" }, { item_id: "b" }, { item_id: null }], [{ item_id: "c" }, { item_id: "c" }])).toEqual(["a", "b", "c"]);
+    expect(bookedPlans(items.slice(3), [], [])).toEqual([]);
+  });
+  it("asks first with the dates and how many people, and only when something is booked", () => {
+    const trip = { start_date: "2027-02-04", end_date: "2027-02-16" };
+    expect(askDatesFirst(trip, 8, 0)).toBeNull();
+    const q = askDatesFirst(trip, 8, 1);
+    expect(q?.body).toMatch(/Feb 4 .*16.* 1 plan already booked.* all 8 people/);
+    expect(askDatesFirst(trip, 1, 2)?.body).toMatch(/2 plans already booked.*everyone on the trip/);
   });
 });

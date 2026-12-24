@@ -6,7 +6,7 @@ import type { ExpenseRow, ItemPerson, Payment, ShareInput } from "../../lib/api"
 import { KIND_ICON } from "./Timeline";
 import { goingList, groupExpenses, isGoing, myNumbers } from "../../lib/ledger";
 import { clock, dollars, longDay, tripDays, type CostType, type Item, type Traveler, type Trip } from "../../lib/model";
-import { parseDollars, toCents, totalCents } from "../../lib/money";
+import { parseDollars, parseNumber, toCents, totalCents } from "../../lib/money";
 import { computeSplit, SPLIT_LABEL, type SplitMode } from "../../lib/split";
 import { foreignLabel, toUsdCents } from "../../lib/rates";
 import { CurrencySelect } from "./Currency";
@@ -136,6 +136,8 @@ function ExpenseForm({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  // Its payments say what it cost and who paid (12/23): only the split is changed here.
+  const fromPayments = ex?.payers ?? null;
   const people = travelers.filter((t) => inIds.includes(t.id)).map((t) => t.id);
   const typed = parseDollars(amount);
   const typedTotal = Number.isNaN(typed) || typed < 0 ? NaN : totalCents(typed, costType, people.length);
@@ -146,7 +148,7 @@ function ExpenseForm({
   const total = !foreign ? typedTotal : keptRate ? ex!.total_cents : rate ? toUsdCents(foreign.cents, rate.rate) : NaN;
   const numeric = Object.fromEntries(
     people.map((id) => {
-      const v = parseDollars(values[id] ?? "");
+      const v = (mode === "exact" ? parseDollars : parseNumber)(values[id] ?? "");
       if (mode === "exact") return [id, Number.isNaN(v) ? 0 : toCents(v)];
       if (mode === "shares") return [id, Number.isNaN(v) ? 1 : v];
       if (mode === "percent") return [id, Number.isNaN(v) ? 100 / Math.max(people.length, 1) : v];
@@ -200,7 +202,7 @@ function ExpenseForm({
     >
       {item ? (
         <p className="mb-4 text-sm text-white/70">
-          {ex ? "Change what it cost, who paid or who's in." : "Confirmed means paid: this logs the cost on the tab in the same step."}
+          {fromPayments ? "Change who's in and how it's split." : ex ? "Change what it cost, who paid or who's in." : "Confirmed means paid: this logs the cost on the tab in the same step."}
           {item.est_cents != null && !ex && ` Estimated ${dollars(item.est_cents)}${item.cost_type === "per_person" ? " per person" : ""}.`}
         </p>
       ) : (
@@ -227,6 +229,13 @@ function ExpenseForm({
         </>
       )}
 
+      {fromPayments ? (
+        <p className="mb-3 rounded-xl bg-white/5 px-3 py-2 text-sm text-white" data-testid="from-payments">
+          {dollars(ex!.total_cents)} paid: {fromPayments.map((p) => `${name(p.traveler_id)} ${dollars(p.amount_cents)}`).join(", ")}.
+          <span className="block text-white/70">To change what it cost or who paid, change its payments on the plan.</span>
+        </p>
+      ) : (
+      <>
       <div className="grid grid-cols-[1fr_auto] items-end gap-2">
         <DarkField label={item ? "What it cost" : "Amount"}>
           <span className="flex gap-2">
@@ -278,6 +287,8 @@ function ExpenseForm({
           ))}
         </select>
       </DarkField>
+      </>
+      )}
 
       <DarkField label="Split" group>
         <Segmented label="Split" value={mode} onChange={setMode} options={MODES.map((m) => ({ value: m, label: SPLIT_LABEL[m] }))} />
@@ -321,7 +332,7 @@ function ExpenseForm({
       <p className={`mb-3 rounded-xl px-3 py-2 text-sm ${problem && tried ? "bg-red-500/15 text-red-200" : "bg-white/5 text-white/75"}`} role={problem && tried ? "alert" : undefined}>
         {problem
           ? problem
-          : `Logs ${dollars(total)}, paid by ${name(paidBy)}, split ${people.length} ${people.length === 1 ? "way" : "ways"} (${SPLIT_LABEL[mode].toLowerCase()}).`}
+          : `Logs ${dollars(total)}, paid by ${fromPayments ? fromPayments.map((p) => name(p.traveler_id)).join(" and ") : name(paidBy)}, split ${people.length} ${people.length === 1 ? "way" : "ways"} (${SPLIT_LABEL[mode].toLowerCase()}).`}
       </p>
       {error && (
         <p role="alert" className="mb-3 rounded-xl bg-red-500/15 px-3 py-2 text-sm text-red-200">
@@ -330,7 +341,7 @@ function ExpenseForm({
       )}
 
       <div className="sheet-actions flex flex-wrap items-center justify-between gap-2">
-        {ex ? (
+        {ex && !fromPayments ? (
           <Button
             type="button"
             variant="light"
@@ -486,7 +497,7 @@ export function MoneyCard({
       </dl>
       {comingUpCents > 0 && (
         <p className="mt-2 text-xs text-muted-foreground" data-testid="coming-up">
-          Coming up {dollars(comingUpCents)}: payments still to make on a schedule, in no balance until they're paid.
+          Coming up {dollars(comingUpCents)}: payments still to make on plans, in no balance until they're paid.
         </p>
       )}
       {mine.own > 0 && (

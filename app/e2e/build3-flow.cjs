@@ -2,7 +2,7 @@
 // flight, settle up, and a viewer's own view (their share, opting out). Run with the dev server
 // up (npm run dev): node e2e/build3-flow.cjs. Events are tagged test_run in PostHog.
 const path = require('path');
-const { autoEdit, joinTrip, withEmail, openCost, openTravel } = require('./helpers.cjs');
+const { autoEdit, joinTrip, withEmail, openCost, openLogistics } = require('./helpers.cjs');
 const { chromium, devices } = require('playwright');
 const OUT = (process.env.E2E_SHOTS || path.join(__dirname, '..', '..', 'docs', 'screenshots'));
 const BASE = 'http://localhost:5173';
@@ -172,11 +172,9 @@ async function addPlan(page, day, slot, f) {
   if (!/Groceries for the chalet.*you borrowed \$21/.test(result.vicLines[1] ?? '')) throw new Error(`Vic's groceries line: ${result.vicLines[1]}`);
   await vicLines.scrollIntoViewIfNeeded();
   await shot(v, 'viewer-money-list-phone');
-  // Travel and lodging sits atop the itinerary on a phone.
-  await v.getByRole('tab', { name: 'Itinerary' }).click();
-  await openTravel(v);
-  await v.locator('section[aria-labelledby="travel-title"]').getByRole('button', { name: "See everyone's" }).click();
-  await dlg(v).getByText(/Flight JFK to Geneva/).waitFor();
+  // Everyone's flights are on Logistics' Transit page (12/12).
+  await openLogistics(v, 'transit');
+  await v.getByTestId('everyone-travel').getByText(/Flight JFK to Geneva/).first().waitFor();
   await shot(v, 'everyones-travel-phone');
 
   // Owner on a phone: the confirm dialog.

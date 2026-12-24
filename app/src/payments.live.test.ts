@@ -1,6 +1,7 @@
 /**
  * Recorded payments (Build 3), against the live database (TripTab dev): who can record one, who
  * can see, edit and remove it, and that nobody can fake who recorded it or reach another trip.
+ * An account can add 200 a day at most (12/23).
  * Plus Venmo usernames: you set your own, on all your trips at once. Run: npm run test:rls.
  */
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -90,6 +91,13 @@ describe("recording a payment", () => {
     expect((await pay(owner, mike, mike)).error).not.toBeNull();
     expect((await pay(owner, priya, mike, 0)).error).not.toBeNull();
     expect((await pay(owner, priya, mike, -500)).error).not.toBeNull();
+  });
+});
+
+describe("too many payments", () => {
+  it("stops at 200 a day from one account, and keeps none of a batch that goes over", async () => {
+    const batch = Array.from({ length: 201 }, () => ({ trip_id: tripId, from_traveler: vic, to_traveler: mike, amount_cents: 1 }));
+    expect((await viewer.from("payments").insert(batch)).error?.message).toMatch(/200 new payments a day/);
   });
 });
 

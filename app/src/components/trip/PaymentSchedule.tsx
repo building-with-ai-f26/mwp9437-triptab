@@ -3,22 +3,21 @@ import { CalendarClock, Check, Pencil, Plus, Trash2 } from "lucide-react";
 import { Button, DarkField, Segmented } from "../ui";
 import { CurrencySelect } from "./Currency";
 import { dollars, type Item, type Traveler } from "../../lib/model";
-import { parseDollars, toCents } from "../../lib/money";
 import { foreignLabel, toUsdCents } from "../../lib/rates";
 import { useUsdRate } from "../../lib/useUsdRate";
-import { balanceOf, shortDate, summarize, type PlanPayment, type Priced } from "../../lib/schedule";
-
-export interface NewPayment {
-  /** In `currency`'s cents, as written on the booking. */
-  amount: number;
-  currency: string;
-  /** Paid: the day it was paid; not yet: the day it's due. */
-  due_day: string | null;
-  paid: boolean;
-  paid_by: string;
-  /** Paid in another currency: what the card charged, in US cents, when it's known. */
-  charged_cents: number | null;
-}
+import {
+  balanceOf,
+  loggedRemainder,
+  readPayment,
+  shortDate,
+  summarize,
+  typedCents,
+  type LoggedAs,
+  type NewPayment,
+  type PaymentDraft,
+  type PlanPayment,
+  type Priced,
+} from "../../lib/schedule";
 
 /** "EUR 4,436.25" or "$2,768.65". */
 const asWritten = (currency: string, cents: number) => (currency === "USD" ? dollars(cents) : foreignLabel(currency, cents));
@@ -29,6 +28,10 @@ const asWritten = (currency: string, cents: number) => (currency === "USD" ? dol
  * currency with what the card charged) or still to pay (due on a day, and in another currency an
  * estimate at today's rate until it's paid). What's left of the plan's price is offered as the next
  * payment. The plan's bill is what's been paid; the rest is "coming up". Owners change it.
+ *
+ * Also for several people each picking up a check on one plan (Mike's ask, 12/23): every payment has
+ * its own payer, and each gets credit for theirs. On the plan as you read it (brief) an Owner can add
+ * a payment and check one paid; changing or removing one is under Edit.
  */
 export function PaymentSchedule({
   item,
@@ -37,6 +40,9 @@ export function PaymentSchedule({
   travelers,
   meId,
   canEdit,
+  brief = false,
+  logged = null,
+  loggedBy = "someone",
   onAdd,
   onEdit,
   onPaid,
@@ -49,7 +55,13 @@ export function PaymentSchedule({
   travelers: Traveler[];
   meId: string | null;
   canEdit: boolean;
-  onAdd: (p: NewPayment) => Promise<void>;
+  /** On the read view: no pencil or bin. */
+  brief?: boolean;
+  /** A cost logged on the plan before any payment, in cents: the first payment says how it fits. */
+  logged?: number | null;
+  /** Who paid that cost, by name, or "you". */
+  loggedBy?: string;
+  onAdd: (p: NewPayment, as?: LoggedAs) => Promise<void>;
   onEdit: (row: PlanPayment, p: NewPayment) => Promise<void>;
   onPaid: (row: PlanPayment, paid: boolean, chargedCents?: number | null) => Promise<void>;
   onRemove: (row: PlanPayment) => Promise<void>;
@@ -81,10 +93,10 @@ export function PaymentSchedule({
   };
 
   return (
-    <div className="space-y-2 rounded-2xl bg-white/5 p-3" data-testid="payment-schedule">
+    <div className="mt-3 space-y-2 rounded-2xl bg-white/5 p-3" data-testid="payment-schedule">
       <div>
         <p className="flex items-center gap-2 text-sm font-semibold text-white">
-          <CalendarClock className="size-4" /> Payment schedule
+          <CalendarClock className="size-4" /> Payments
         </p>
         {rows.length > 0 && (
           <p className="text-sm text-white/70" data-testid="schedule-summary">
@@ -93,7 +105,7 @@ export function PaymentSchedule({
         )}
       </div>
       {rows.length === 0 && (
-        <p className="text-xs text-white/70">Paying in parts, like a deposit now and the rest later? Add each payment: the ones made, and the ones still to come with when they're due.</p>
+        <p className="text-sm text-white/70">Paying in parts, or did a few people each pick up a check? Add each payment and who paid it.</p>
       )}
       {rows.length > 0 && (
         <ul className="divide-y divide-white/10 rounded-xl border border-white/10" data-testid="schedule-rows">
@@ -133,6 +145,8 @@ export function PaymentSchedule({
                         />
                         Paid
                       </label>
+                      {!brief && (
+                      <>
                       <button
                         type="button"
                         className="grid size-9 place-items-center rounded-full text-white/70 hover:bg-white/10 hover:text-white"
@@ -151,6 +165,8 @@ export function PaymentSchedule({
                       >
                         <Trash2 className="size-4" />
                       </button>
+                      </>
+                      )}
                     </span>
                   ) : (
                     r.paid && <Check className="size-4 text-green-200" aria-label="Paid" />
@@ -211,7 +227,7 @@ export function PaymentSchedule({
           </Button>
         </div>
       )}
-      {canEdit && !open && balance.kind === "unknown" && (
+      {canEdit && !brief && !open && balance.kind === "unknown" && (
         <div className="space-y-2 rounded-xl bg-white/5 p-3" data-testid="balance-unknown">
           <p className="text-xs text-white/70">
             This booking is priced in {balance.currency}. Add payment {balance.position + 1}'s {balance.currency} amount and TripTab works out what's left to pay.
@@ -244,14 +260,16 @@ export function PaymentSchedule({
           meId={meId}
           busy={busy}
           submit="Add payment"
+          logged={rows.length === 0 ? logged : null}
+          loggedBy={loggedBy}
           onCancel={() => setOpen(null)}
-          onSave={(p) => run(() => onAdd(p))}
+          onSave={(p, as) => run(() => onAdd(p, as))}
         />
       )}
       {rows.length > 0 && !s.allPaid && (
         <p className="text-xs text-white/60">
           {item.title} counts as {dollars(s.paidCents)} paid so far; the rest shows as coming up in Money until it's paid. Each payment still to pay with a date is
-          on its payer's To do list.
+          on its payer's Actions list.
         </p>
       )}
       {error && (
@@ -263,75 +281,56 @@ export function PaymentSchedule({
   );
 }
 
-/** Typed dollars as cents, or NaN; empty is null. */
-const typedCents = (v: string): number | null => {
-  if (v.trim() === "") return null;
-  const n = parseDollars(v);
-  return Number.isNaN(n) ? NaN : toCents(n);
-};
 const centsText = (c: number | null | undefined) => (c == null ? "" : (c / 100).toFixed(2));
 
-/** Adding or editing one payment: paid or still to pay, the amount as written, the day, who pays. */
-function PaymentForm({
-  initial,
+/** One payment's fields: paid or still to pay, the amount as written, the day, who pays. */
+export function PaymentFields({
+  value,
+  onChange,
   autoFocus = false,
   travelers,
   meId,
-  busy,
-  submit,
-  onCancel,
-  onSave,
 }: {
-  initial: Omit<NewPayment, "amount"> & { amount: number | null };
+  value: PaymentDraft;
+  onChange: (v: PaymentDraft) => void;
   /** Start in the amount: the one thing left to type. */
   autoFocus?: boolean;
   travelers: Traveler[];
   meId: string | null;
-  busy: boolean;
-  submit: string;
-  onCancel: () => void;
-  onSave: (p: NewPayment) => void;
 }) {
-  const [paid, setPaid] = useState(initial.paid);
-  const [amount, setAmount] = useState(centsText(initial.amount));
-  const [currency, setCurrency] = useState(initial.currency);
-  const [day, setDay] = useState(initial.due_day ?? "");
-  const [payer, setPayer] = useState(initial.paid_by);
-  const [charged, setCharged] = useState(centsText(initial.charged_cents));
+  const { paid, amount, currency, day, payer, charged } = value;
+  const set = (patch: Partial<PaymentDraft>) => onChange({ ...value, ...patch });
   const rate = useUsdRate(currency);
   const cents = typedCents(amount);
-  const chargedCents = typedCents(charged);
   const foreign = currency !== "USD";
   const about = foreign && rate && cents != null && !Number.isNaN(cents) ? toUsdCents(cents, rate.rate) : null;
-  const ok = cents != null && !Number.isNaN(cents) && cents > 0 && Boolean(payer) && !(chargedCents != null && (Number.isNaN(chargedCents) || chargedCents <= 0));
-
   return (
-    <div role="group" aria-label={submit === "Add payment" ? "New payment" : "Edit payment"} className="mt-2 space-y-2 rounded-xl bg-white/5 p-3" data-testid="payment-form">
+    <>
       <Segmented
         label="This payment is"
         value={paid ? "paid" : "due"}
-        onChange={(v) => setPaid(v === "paid")}
+        onChange={(v) => set({ paid: v === "paid" })}
         options={[
           { value: "paid", label: "Already paid" },
           { value: "due", label: "Still to pay" },
         ]}
       />
-      <DarkField label={foreign && !paid ? "Amount on the booking (estimate)" : "Amount on the booking"}>
+      <DarkField label={foreign && !paid ? "Amount (estimate)" : "Amount"}>
         <span className="flex gap-2">
           <input
             className="field-dark min-w-0 flex-1"
             inputMode="decimal"
             value={amount}
-            onChange={(e) => setAmount(e.target.value)}
+            onChange={(e) => set({ amount: e.target.value })}
             placeholder={foreign ? currency : "$"}
             aria-label="Payment amount"
             autoFocus={autoFocus}
           />
-          <CurrencySelect value={currency} onChange={setCurrency} label="Payment currency" />
+          <CurrencySelect value={currency} onChange={(c) => set({ currency: c })} label="Payment currency" />
         </span>
         {foreign && !paid && about != null && (
           <span className="mt-1 block text-xs text-white/70" data-testid="payment-about">
-            About {dollars(about)} at today's rate. Until it's paid that's the estimate; when it hits your card, tick Paid and enter what was charged.
+            About {dollars(about)} at today's rate. Until it's paid that's the estimate; when it hits your card, check Paid and enter what was charged.
           </span>
         )}
       </DarkField>
@@ -341,7 +340,7 @@ function PaymentForm({
             className="field-dark"
             inputMode="decimal"
             value={charged}
-            onChange={(e) => setCharged(e.target.value)}
+            onChange={(e) => set({ charged: e.target.value })}
             placeholder={about != null ? centsText(about) : "$"}
             aria-label="Card charged"
           />
@@ -349,11 +348,8 @@ function PaymentForm({
         </DarkField>
       )}
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-        <DarkField label={paid ? "Paid on" : "Due on (optional)"}>
-          <input type="date" className="field-dark" value={day} onChange={(e) => setDay(e.target.value)} aria-label={paid ? "Paid on" : "Due on"} />
-        </DarkField>
-        <DarkField label="Who pays">
-          <select className="field-dark" value={payer} onChange={(e) => setPayer(e.target.value)} aria-label="Who pays this payment">
+        <DarkField label={paid ? "Paid by" : "Who pays"}>
+          <select className="field-dark" value={payer} onChange={(e) => set({ payer: e.target.value })} aria-label="Who pays this payment">
             {travelers.map((t) => (
               <option key={t.id} value={t.id}>
                 {t.name}
@@ -362,26 +358,90 @@ function PaymentForm({
             ))}
           </select>
         </DarkField>
+        <DarkField label={paid ? "Paid on (optional)" : "Due on (optional)"}>
+          <input type="date" className="field-dark" value={day} onChange={(e) => set({ day: e.target.value })} aria-label={paid ? "Paid on" : "Due on"} />
+        </DarkField>
       </div>
+    </>
+  );
+}
+
+/** Adding or editing one payment. */
+function PaymentForm({
+  initial,
+  logged = null,
+  loggedBy = "someone",
+  autoFocus = false,
+  travelers,
+  meId,
+  busy,
+  submit,
+  onCancel,
+  onSave,
+}: {
+  initial: Omit<NewPayment, "amount"> & { amount: number | null };
+  /** The plan's cost is already logged as one bill, with no payments yet: say how this one fits it, so its total never moves unasked. */
+  logged?: number | null;
+  loggedBy?: string;
+  autoFocus?: boolean;
+  travelers: Traveler[];
+  meId: string | null;
+  busy: boolean;
+  submit: string;
+  onCancel: () => void;
+  onSave: (p: NewPayment, as?: LoggedAs) => void;
+}) {
+  const [draft, setDraft] = useState<PaymentDraft>({
+    paid: initial.paid,
+    amount: centsText(initial.amount),
+    currency: initial.currency,
+    day: initial.due_day ?? "",
+    payer: initial.paid_by,
+    charged: centsText(initial.charged_cents),
+  });
+  const [as, setAs] = useState<LoggedAs | null>(null);
+  const rate = useUsdRate(draft.currency);
+  const payment = readPayment(draft);
+  // This payment in dollars, to say what it does to a total that's already logged.
+  const usd = !payment
+    ? null
+    : (payment.charged_cents ?? (payment.currency === "USD" ? payment.amount : rate ? toUsdCents(payment.amount, rate.rate) : null));
+  const rest = logged && as && usd != null ? loggedRemainder(logged, usd, as) : null;
+  const fits = !logged || (as != null && usd != null && rest != null);
+
+  return (
+    <div role="group" aria-label={submit === "Add payment" ? "New payment" : "Edit payment"} className="mt-2 space-y-2 rounded-xl bg-white/5 p-3" data-testid="payment-form">
+      <PaymentFields value={draft} onChange={setDraft} autoFocus={autoFocus} travelers={travelers} meId={meId} />
+      {logged && (
+        <div className="rounded-xl border border-white/15 p-3" data-testid="logged-as">
+          <p className="mb-2 text-sm font-semibold text-white">
+            {dollars(logged)} is already logged on this plan, paid by {loggedBy}. This payment is:
+          </p>
+          <Segmented
+            label="How this fits the cost already logged"
+            value={as ?? ("" as LoggedAs)}
+            onChange={setAs}
+            options={[
+              { value: "part", label: "Part of it" },
+              { value: "extra", label: "On top of it" },
+            ]}
+          />
+          {as && usd != null && (
+            <p className="mt-2 text-sm text-white/80" role="status" data-testid="logged-result">
+              {rest == null
+                ? `That's as much as the ${dollars(logged)} already logged, or more. Enter a smaller amount, or pick On top of it.`
+                : as === "part"
+                  ? `The total stays ${dollars(logged)}: ${dollars(rest)} paid by ${loggedBy}, and this ${dollars(usd)}${draft.paid ? "" : " still to pay"}.`
+                  : `The total goes from ${dollars(logged)} to ${dollars(logged + usd)}${draft.paid ? "" : `, with this ${dollars(usd)} still to pay`}.`}
+            </p>
+          )}
+        </div>
+      )}
       <div className="flex justify-end gap-2">
         <Button type="button" size="sm" variant="light" onClick={onCancel}>
           Cancel
         </Button>
-        <Button
-          type="button"
-          size="sm"
-          disabled={busy || !ok}
-          onClick={() =>
-            onSave({
-              amount: cents as number,
-              currency,
-              due_day: day || null,
-              paid,
-              paid_by: payer,
-              charged_cents: paid && foreign && chargedCents != null && !Number.isNaN(chargedCents) ? chargedCents : null,
-            })
-          }
-        >
+        <Button type="button" size="sm" disabled={busy || !payment || !fits} onClick={() => payment && onSave(payment, as ?? undefined)}>
           <Check /> {submit}
         </Button>
       </div>

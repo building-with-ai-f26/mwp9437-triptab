@@ -6,7 +6,7 @@ import { isGoing } from "../../lib/ledger";
 import type { ItemPerson } from "../../lib/api";
 import { dateRange, dollars, longDay, nightsBetween, STATUS_LABEL, type Item, type Stop, type Traveler, type Trip } from "../../lib/model";
 import {
-  DEFAULT_NIGHTS, MAX_MONTHS, defaultWindow, nextMonth, prevMonth, type RowState, type RowSummary, daySpan, monthEnd, monthOf, monthsFrom, monthsOf, monthsProblem, pollOpen, shortDay, shortRange, stretchNights, stretchTiers, toRuns, windowForMonths,
+  DEFAULT_NIGHTS, MAX_MONTHS, askDatesFirst, defaultWindow, nextMonth, prevMonth, type RowState, type RowSummary, daySpan, monthEnd, monthOf, monthsFrom, monthsOf, monthsProblem, pollOpen, shortDay, shortRange, stretchNights, stretchTiers, toRuns, windowForMonths,
 } from "../../lib/logisticsHub";
 import { specialDays } from "../../lib/specialDays";
 import {
@@ -74,6 +74,7 @@ export function DatesCard({
   onUse,
   onReopen,
   onStops,
+  booked,
 }: {
   trip: Trip;
   stops: Stop[];
@@ -89,6 +90,8 @@ export function DatesCard({
   onReopen: () => Promise<void>;
   /** Owners: the trip's stops and dates by hand. */
   onStops?: () => void;
+  /** How many plans are booked: with any, asking for dates asks first. */
+  booked: number;
 }) {
   const poll = bundle.poll;
   const [asking, setAsking] = useState(false);
@@ -138,6 +141,7 @@ export function DatesCard({
           }}
           onReopen={onReopen}
           onStops={onStops}
+          booked={booked}
         />
       )}
     </section>
@@ -156,6 +160,7 @@ function DecidedDates({
   onAsk,
   onReopen,
   onStops,
+  booked,
 }: {
   trip: Trip;
   stops: Stop[];
@@ -167,10 +172,16 @@ function DecidedDates({
   onAsk: () => Promise<void>;
   onReopen: () => Promise<void>;
   onStops?: () => void;
+  booked: number;
 }) {
   const nights = nightsBetween(trip.start_date, trip.end_date);
   const [answersOpen, setAnswersOpen] = useState(false);
   const { error, busy, run } = useRun();
+  const askGroup = async (go: () => Promise<void>) => {
+    const first = askDatesFirst(trip, travelers.length, booked);
+    if (first && !(await confirmFirst(first))) return;
+    await run(go);
+  };
   const people = travelers.map((t) => t.id);
   const answered = bundle.answers.filter((a) => people.includes(a.traveler_id));
   const tripDays = windowDays({ from_day: trip.start_date, to_day: trip.end_date });
@@ -217,11 +228,11 @@ function DecidedDates({
         )}
         {canEdit &&
           (poll ? (
-            <Button size="sm" variant="ghost" disabled={busy} onClick={() => run(onReopen)}>
+            <Button size="sm" variant="ghost" disabled={busy} onClick={() => askGroup(onReopen)}>
               <Undo2 /> Ask the group again
             </Button>
           ) : (
-            <Button size="sm" variant="ghost" disabled={busy} onClick={() => run(onAsk)}>
+            <Button size="sm" variant="ghost" disabled={busy} onClick={() => askGroup(onAsk)}>
               <CalendarRange /> Not set yet? Find dates with the group
             </Button>
           ))}
