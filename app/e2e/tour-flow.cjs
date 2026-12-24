@@ -1,4 +1,4 @@
-// Show me around (the 11/17 pod notes): the first time a trip opens on a device, a short guide
+// Show me around (the 11/17 pod notes): the first time a person opens a trip, a short guide
 // walks through it, ringing each part; on a phone it switches tabs. Done marks it seen, so a reload
 // doesn't bring it back; the link under Your Itinerary replays it, and Skip or Escape stops it.
 // At 1280 and 390 wide. Unlike the other flows, this one doesn't pre-mark the guide as seen.
@@ -19,7 +19,7 @@ async function run(browser, label, opts, result) {
   const r = (result[label] = {});
   const p = h.watch(await (await context(browser, opts)).newPage(), label);
   // A trip with one plan, so the guide has a plan to point at. Its first open shows the guide; it's
-  // skipped here so the plan can be added, and the guide is then cleared to show again on reload.
+  // skipped here so the plan can be added; it's then replayed from Show me around.
   await h.startSkiTrip(p, `tour-${label}`);
   const tour = p.getByTestId('tour');
   await tour.getByRole('dialog').waitFor({ timeout: 15000 });
@@ -28,10 +28,15 @@ async function run(browser, label, opts, result) {
   await tour.waitFor({ state: 'detached' });
   await h.addPlan(p, '2027-02-06', 'Add to evening', { title: 'Fondue at La Caleche', kind: 'Meal', status: 'Planned' });
   if (await h.dlg(p).count()) await h.dlg(p).getByRole('button', { name: 'Close' }).click();
+  // The browser forgets (Safari clears its storage after a week or so): the account remembers (12/22).
   await p.evaluate(() => localStorage.removeItem('triptab.tour_seen'));
   await p.reload();
+  await p.getByRole('heading', { name: 'Your Itinerary' }).waitFor();
+  await p.waitForTimeout(3500);
+  r.accountRemembers = (await tour.count()) === 0;
 
   // The whole guide, step by step.
+  await p.getByRole('button', { name: 'Show me around' }).first().click();
   await tour.getByRole('dialog').waitFor({ timeout: 15000 });
   r.titles = [];
   r.tabs = [];
@@ -84,8 +89,8 @@ async function run(browser, label, opts, result) {
     await run(browser, 'phone', h.PHONE, result);
     for (const [label, r] of Object.entries(result)) {
       const ok =
-        r.autoStarted && r.titles.join('|') === TITLES.join('|') && r.ringed.every(Boolean) &&
-        (label !== 'phone' || r.tabs.map((t) => t.trim().split(/\s/)[0]).join('|') === 'Itinerary|Itinerary|Itinerary|Logistics|Money|People|Itinerary') &&
+        r.autoStarted && r.accountRemembers && r.titles.join('|') === TITLES.join('|') && r.ringed.every(Boolean) &&
+        (label !== 'phone' || r.tabs.map((t) => t.trim().split(/\s/)[0]).join('|') === 'Itinerary|Itinerary|Itinerary|Logistics|Money|Trip|Itinerary') &&
         r.backOnItinerary && r.notAgain && r.back && r.escaped && r.overflow <= 0;
       if (!ok) result.failure = `${label}: a check failed`;
     }
