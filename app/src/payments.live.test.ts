@@ -136,14 +136,16 @@ describe("seeing and removing payments", () => {
     expect(moved.error).not.toBeNull();
   });
 
-  it("a Viewer removes only what they recorded; an Owner removes any", async () => {
+  it("a Viewer removes only what they recorded or are named in (12/24); an Owner removes any", async () => {
+    const between = (await pay(owner, priya, mike, 1200)).data!.id;
+    expect((await viewer.from("payments").delete().eq("id", between).select("id")).data ?? []).toEqual([]);
+    expect((await owner.from("payments").delete().eq("id", between).select("id")).data).toHaveLength(1);
     const ownersPayment = (await owner.from("payments").select("id").eq("trip_id", tripId).eq("amount_cents", 2500).single()).data!.id;
-    const { data: notTheirs } = await viewer.from("payments").delete().eq("id", ownersPayment).select("id");
-    expect(notTheirs ?? []).toEqual([]);
     const { data: theirs } = await viewer.from("payments").delete().eq("trip_id", tripId).eq("amount_cents", 1000).select("id");
     expect(theirs).toHaveLength(1);
-    const { data: any } = await owner.from("payments").delete().eq("id", ownersPayment).select("id");
-    expect(any).toHaveLength(1);
+    // An Owner recorded this one, from Priya to Vic: Vic can say it didn't happen.
+    const { data: named } = await viewer.from("payments").delete().eq("id", ownersPayment).select("id");
+    expect(named).toHaveLength(1);
   });
 
   it("a person who paid or was paid can't be removed from the trip", async () => {

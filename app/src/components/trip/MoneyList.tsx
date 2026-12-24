@@ -95,7 +95,9 @@ export function MoneyList({
             const when = l.day ? longDay(l.day) : "No particular day";
             if (l.kind === "payments") {
               const p = l.payment;
+              // Someone it names can open it too, to take it back if it's wrong (12/24).
               const canChange = canEdit || (myUserId != null && p.created_by === myUserId);
+              const named = meId != null && (p.from_traveler === meId || p.to_traveler === meId);
               const paymentBody = (
                 <>
                     <LineIcon Icon={Banknote} />
@@ -116,11 +118,11 @@ export function MoneyList({
               );
               return (
                 <li key={l.id} className="flex items-center gap-3 py-2.5 text-sm" data-testid="payment" data-kind="payments">
-                  {canChange ? (
+                  {canChange || named ? (
                     <button
                       type="button"
                       onClick={() => onEditPayment(p)}
-                      aria-label={`Edit the ${dollars(p.amount_cents)} payment from ${name(p.from_traveler)}`}
+                      aria-label={`${canChange ? "Edit" : "Open"} the ${dollars(p.amount_cents)} payment from ${name(p.from_traveler)}`}
                       className="flex min-w-0 flex-1 items-center gap-3 rounded-xl text-left hover:bg-foreground/[0.03]"
                     >
                       {paymentBody}

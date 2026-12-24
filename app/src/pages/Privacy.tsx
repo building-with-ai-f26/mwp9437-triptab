@@ -203,7 +203,7 @@ const SECTIONS: { title: string; body: ReactNode }[] = [
         <li>An Owner can delete a trip, which deletes its stops, plans, costs and people with it.</li>
         <li>
           A deleted trip, plan, payment or cost waits in Recently deleted for 30 days, so it can be restored as it was. Only
-          the trip's Owners, and whoever deleted it, can see it there. After 30 days it's deleted for good, or at once with
+          the trip's Owners can see it there. A deleted payment can also be seen by whoever deleted it, while they're on the trip, and a deleted trip by whoever deleted it. After 30 days it's deleted for good, or at once with
           Delete for good.
         </li>
         <li>

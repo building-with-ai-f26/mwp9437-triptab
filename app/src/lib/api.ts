@@ -155,6 +155,8 @@ export interface ExpenseRow {
    * can read it. Undefined on a database without the column yet.
    */
   covers_others?: boolean;
+  /** Whoever entered it (an account, not a spot on the trip). */
+  created_by?: string | null;
   created_at: string;
   expense_shares: ExpenseShare[];
   /**
@@ -561,6 +563,15 @@ export async function editPerson(travelerId: string, p: { name: string; email: s
 export async function replacePlaceholder(placeholderId: string, withId: string): Promise<void> {
   const { error } = await supabase.rpc("replace_placeholder", { p_placeholder: placeholderId, p_with: withId });
   if (error) throw new Error(error.code === "42501" || error.code === "22023" || error.code === "23505" ? error.message.replace(/\.?$/, ".") : friendly(error));
+}
+
+/**
+ * Frees a spot the wrong person claimed (12/24): that account loses the trip, how to pay it is
+ * cleared, and the spot keeps its costs and plans for the right person to join as.
+ */
+export async function freeSpot(travelerId: string): Promise<void> {
+  const { error } = await supabase.rpc("free_spot", { p_traveler: travelerId });
+  if (error) throw new Error(error.code === "42501" || error.code === "22023" ? error.message.replace(/\.?$/, ".") : friendly(error));
 }
 
 export async function removeTraveler(travelerId: string): Promise<void> {

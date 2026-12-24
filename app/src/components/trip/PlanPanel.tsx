@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { CalendarPlus, Check, ChevronRight, CircleDollarSign, Pencil, Sparkles, ThumbsUp } from "lucide-react";
+import { CalendarPlus, Check, ChevronRight, CircleDollarSign, Pencil, Sparkles, ThumbsUp, Trash2 } from "lucide-react";
 import { Button, Segmented } from "../ui";
 import type { ExpenseRow, ItemPerson, OwnMark } from "../../lib/api";
 import { bookedLabel, coveringLineOf, evenParts, isGoing, myShareOf, ownLineOf, ownProgress, statusFor } from "../../lib/ledger";
@@ -11,6 +11,7 @@ import { useUsdRate } from "../../lib/useUsdRate";
 import { CurrencySelect } from "./Currency";
 import { initials, personTone } from "../../lib/initials";
 import { track } from "../../lib/analytics";
+import { confirmFirst } from "../../lib/confirm";
 
 /**
  * Top of a plan's dialog: its money (confirm with the real cost, or what was paid), your own
@@ -225,9 +226,11 @@ export function PlanPanel({
               // You change your own; an owner logs for someone who has none, or edits one they entered.
               // A line someone else bought for you is changed on theirs.
               const mayLog = !cover && (mine || (canEdit && !brief && (!has || Boolean(line))));
+              // Someone else's line that charges people: an Owner can clear it, not change it (12/24).
+              const theirs = !mine && Boolean(line?.covers_others) && line?.created_by !== travelers.find((x) => x.id === meId)?.user_id;
               // Reading the plan, an owner taps a friend's row to mark them booked (12/24: it did nothing);
               // the form has a button for it.
-              const tapToLog = brief && canEdit && !mine && !cover && (!has || Boolean(line));
+              const tapToLog = brief && canEdit && !mine && !cover && !theirs && (!has || Boolean(line));
               const open = editing === t.id;
               const Row = tapToLog ? "button" : "div";
               return (
@@ -270,7 +273,25 @@ export function PlanPanel({
                       <span className="text-white/60">{progress.going.some((g) => g.id === t.id) ? "Not yet" : flight ? "Not on it" : "Out"}</span>
                     )}
                     {tapToLog && <ChevronRight aria-hidden className={`size-4 shrink-0 text-white/60 transition-transform ${open ? "rotate-90" : ""}`} />}
-                    {mayLog && !tapToLog && !open && (
+                    {theirs && canEdit && !brief && (
+                      <Button
+                        size="sm"
+                        variant="light"
+                        disabled={busy === t.id}
+                        onClick={async () => {
+                          const yes = await confirmFirst({
+                            title: `Clear ${t.name}'s ${dollars(line!.total_cents)} cost?`,
+                            body: `It charges ${line!.expense_shares.length - 1} other ${line!.expense_shares.length === 2 ? "person" : "people"}. Clearing it takes it off everyone's balance, and this can't be undone.`,
+                            action: "Clear cost",
+                            danger: true,
+                          });
+                          if (yes) run(t.id, () => onClearOwn(t.id));
+                        }}
+                      >
+                        <Trash2 /> Clear
+                      </Button>
+                    )}
+                    {mayLog && !theirs && !tapToLog && !open && (
                       <Button size="sm" variant="light" onClick={() => setEditing(t.id)}>
                         {has ? <Pencil /> : <CircleDollarSign />}
                         {has ? "Edit" : mine ? "Log my cost" : `Log for ${t.name}`}

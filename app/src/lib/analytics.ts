@@ -190,6 +190,7 @@ export type EventName =
   | "group link opened"
   | "name claimed"
   | "placeholder replaced"
+  | "spot freed"
   | "plan confirmed"
   | "confirm opened"
   | "own cost logged"

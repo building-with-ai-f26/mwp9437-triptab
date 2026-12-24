@@ -101,6 +101,10 @@ const SECTIONS: { id: string; title: string; body: ReactNode }[] = [
           whole trips. Restore puts it back as it was, with its bill, payments and who's in. A deleted to-do has Undo on
           its note, but isn't kept in Recently deleted.
         </li>
+        <li>
+          <b>Something looks wrong:</b> a payment that names you, but didn't happen? Tap it in Money and delete it. An Owner
+          can also clear a cost that charges other people, and tap Wrong person? in People if someone joined as somebody else.
+        </li>
       </ul>
     ),
   },

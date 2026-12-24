@@ -108,6 +108,7 @@ import {
   type PaymentDraft,
   loadTrip,
   removeTraveler,
+  freeSpot,
   editPerson,
   replacePlaceholder,
   resetLink,
@@ -1359,6 +1360,11 @@ export default function TripPage({ sample }: { sample?: TripBundle } = {}) {
       onReplace={async (t, w) => {
         await replacePlaceholder(t.id, w.id);
         track("placeholder replaced");
+        await reload();
+      }}
+      onFreeSpot={async (t) => {
+        await freeSpot(t.id);
+        track("spot freed");
         await reload();
       }}
       tastes={tastes}
@@ -2736,6 +2742,7 @@ export default function TripPage({ sample }: { sample?: TripBundle } = {}) {
         meId={meId}
         canEdit={editable}
         editing={editingPaymentId !== null}
+        removeOnly={!editable && editingPaymentId !== null && payments?.find((p) => p.id === editingPaymentId)?.created_by !== user?.id}
         onClose={() => {
           setPaymentTarget(null);
           setEditingPaymentId(null);

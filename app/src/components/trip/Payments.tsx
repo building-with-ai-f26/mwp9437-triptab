@@ -6,7 +6,7 @@ import { zelleLabel } from "../../lib/pay";
 import { venmoLink, venmoNote } from "../../lib/ledger";
 import { METHOD_LABEL, nameOf } from "../../lib/moneyLines";
 import { PayInfoForm, ZelleCopy } from "./PayInfo";
-import { dollars, todayIso, type Traveler } from "../../lib/model";
+import { dollars, longDay, todayIso, type Traveler } from "../../lib/model";
 import { parseDollars, toCents } from "../../lib/money";
 import type { Transfer } from "../../types";
 import { markPayAsked, payAsked } from "../../lib/firstVisit";
@@ -362,6 +362,7 @@ export function RecordPaymentDialog({
   meId,
   canEdit,
   editing = false,
+  removeOnly = false,
   onClose,
   onSave,
   onDelete,
@@ -369,6 +370,8 @@ export function RecordPaymentDialog({
   prefill: Partial<PaymentDraft> | null;
   /** Changing a recorded payment rather than recording a new one. */
   editing?: boolean;
+  /** A payment that names you, recorded by someone else: you can take it back, not change it (12/24). */
+  removeOnly?: boolean;
   travelers: Traveler[];
   meId: string | null;
   canEdit: boolean;
@@ -382,8 +385,8 @@ export function RecordPaymentDialog({
   onDelete?: () => Promise<void>;
 }) {
   return (
-    <Dialog open={prefill !== null} onClose={onClose} title={editing ? "Edit payment" : "Record a payment"}>
-      {prefill && <PaymentForm key={JSON.stringify(prefill)} {...{ prefill, travelers, meId, canEdit, editing, onClose, onSave, onDelete }} />}
+    <Dialog open={prefill !== null} onClose={onClose} title={removeOnly ? "Payment" : editing ? "Edit payment" : "Record a payment"}>
+      {prefill && <PaymentForm key={JSON.stringify(prefill)} {...{ prefill, travelers, meId, canEdit, editing, removeOnly, onClose, onSave, onDelete }} />}
     </Dialog>
   );
 }
@@ -394,6 +397,7 @@ function PaymentForm({
   meId,
   canEdit,
   editing,
+  removeOnly,
   onClose,
   onSave,
   onDelete,
@@ -403,6 +407,7 @@ function PaymentForm({
   meId: string | null;
   canEdit: boolean;
   editing: boolean;
+  removeOnly: boolean;
   onClose: () => void;
   /** False when they decided not to record it after all: the form stays open. */
   onSave: (draft: PaymentDraft) => Promise<void | false>;
@@ -469,6 +474,34 @@ function PaymentForm({
         {t.id === meId ? " (you)" : ""}
       </option>
     ));
+
+  if (removeOnly) {
+    const who = (id: string) => (id === meId ? "you" : (travelers.find((t) => t.id === id)?.name ?? "someone"));
+    const line = `${who(from)} paid ${who(to)} ${dollars(prefill.cents ?? 0)}`;
+    return (
+      <div data-testid="payment-remove-only">
+        <p className="text-base font-semibold text-white">{line.charAt(0).toUpperCase() + line.slice(1)}</p>
+        <p className="mb-3 text-sm text-white/70">
+          {longDay(paidOn)} · {METHOD_LABEL[method]}
+          {note ? ` · ${note}` : ""}
+        </p>
+        <p className="mb-4 text-sm text-white/80">Someone else recorded this. If it didn't happen, delete it. To change it, ask them or an Owner.</p>
+        {error && (
+          <p role="alert" className="mb-3 rounded-xl bg-red-500/15 px-3 py-2 text-sm text-red-200">
+            {error}
+          </p>
+        )}
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <Button type="button" variant="light" size="sm" className="text-red-200" disabled={busy} onClick={remove}>
+            <Trash2 /> Delete payment
+          </Button>
+          <Button type="button" onClick={onClose}>
+            Done
+          </Button>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <form onSubmit={submit} noValidate>
