@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { personTone } from "../../lib/initials";
 import { Link } from "react-router";
-import { Check, Copy, Link2, Mail, MessageSquare, Pencil, RefreshCw, Settings2, Trash2, UserCheck, UserPlus, Wallet } from "lucide-react";
+import { Check, Copy, Link2, Mail, MessageSquare, Pencil, RefreshCw, Settings2, Trash2, UserCheck, UserPlus, UserX, Wallet } from "lucide-react";
 import { PayLine } from "./PayInfo";
 import { Button, DarkField, Dialog, Segmented } from "../ui";
 import { inviteUrl, sendInviteEmail, type PersonDraft, type TripTaste } from "../../lib/api";
@@ -42,6 +42,7 @@ export function PeopleCard({
   onRemove,
   onEditPerson,
   onReplace,
+  onFreeSpot,
   payReady = false,
   zelleReady = false,
   onEditMyPay,
@@ -61,6 +62,8 @@ export function PeopleCard({
   onEditPerson?: (t: Traveler, p: { name: string; email: string; phone: string }) => Promise<void>;
   /** Owners: hand a placeholder's spot (costs, plans, payments) to someone who joined (12/13). */
   onReplace?: (placeholder: Traveler, withPerson: Traveler) => Promise<void>;
+  /** Owners: take the account off a spot the wrong person claimed; the spot stays (12/24). */
+  onFreeSpot?: (t: Traveler) => Promise<void>;
   /** The database has Venmo names (and maybe Zelle): show how each person is paid. */
   payReady?: boolean;
   /** The database has Zelle too: an Owner's button offers both (C20). */
@@ -204,15 +207,34 @@ export function PeopleCard({
                   </Link>
                 </div>
               )}
-              {payReady && canEdit && !me && t.user_id && !t.pay_locked && onVenmoFor && (
-                <div className="mt-2 pl-11">
-                  <button
-                    type="button"
-                    className="inline-flex h-9 items-center gap-1.5 rounded-full border border-foreground/20 bg-white px-3 text-[13px] font-medium hover:bg-foreground/5"
-                    onClick={() => onVenmoFor(t)}
-                  >
-                    <Wallet className="size-3" /> {payForLabel(t, zelleReady)}
-                  </button>
+              {canEdit && !me && t.user_id && (
+                <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1.5 pl-11">
+                  {payReady && !t.pay_locked && onVenmoFor && (
+                    <button
+                      type="button"
+                      className="inline-flex h-9 items-center gap-1.5 rounded-full border border-foreground/20 bg-white px-3 text-[13px] font-medium hover:bg-foreground/5"
+                      onClick={() => onVenmoFor(t)}
+                    >
+                      <Wallet className="size-3" /> {payForLabel(t, zelleReady)}
+                    </button>
+                  )}
+                  {onFreeSpot && (
+                    <button
+                      type="button"
+                      className="inline-flex h-9 items-center gap-1.5 rounded-full px-1.5 text-[13px] font-medium text-foreground underline decoration-foreground/30 underline-offset-4 hover:bg-foreground/5"
+                      onClick={async () => {
+                        const yes = await confirmFirst({
+                          title: `Did the wrong person join as ${t.name}?`,
+                          body: `Whoever joined as ${t.name} loses this trip right away. The spot keeps its costs and plans, and its Venmo and Zelle are cleared. They can still use the group link, so reset it too if you don't know them.`,
+                          action: "Free this spot",
+                          danger: true,
+                        });
+                        if (yes) run(() => onFreeSpot(t));
+                      }}
+                    >
+                      <UserX className="size-3" /> Wrong person?
+                    </button>
+                  )}
                 </div>
               )}
               {canEdit && !t.user_id && (
