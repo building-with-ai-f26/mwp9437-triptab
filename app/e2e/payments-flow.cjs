@@ -100,7 +100,7 @@ const balance = async (page) => (await money(page).locator('.font-display.text-2
       /You owe \$100/.test(result.vicBefore) &&
       /You.*Mike.*\$100/.test(result.transfer) &&
       result.venmoLink.host === 'venmo.com' && result.venmoLink.recipients === 'mike-p-tt' && result.venmoLink.amount === '100.00' &&
-      result.venmoLink.note === 'TripTab · Euro ski trip' && result.venmoNoPlus && result.opensElsewhere &&
+      result.venmoLink.note.replace(/\u00a0/g, ' ') === 'TripTab · Euro ski trip' && result.venmoNoPlus && result.opensElsewhere &&
       result.prefilled === '100.00' && /even/i.test(result.vicAfter) && /You paid Mike.*Cash.*\$100/.test(result.vicSees) &&
       /Vic paid you.*Cash.*\$100.*you got \$100/.test(result.ownerSees) &&
       result.withoutPayments.length === 1 && /Airbnb deposit.*You paid.*\$200.*you lent \$100/.test(result.withoutPayments[0]) && /even/i.test(result.ownerAfter) && /owed \$100/.test(result.ownerAfterRemove) &&
