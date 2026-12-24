@@ -581,7 +581,7 @@ export default function TripPage({ sample }: { sample?: TripBundle } = {}) {
 
   /**
    * T7: a booking's payment schedule, from import, as the plan's payments: each in dollars at today's
-   * rate when it's in another currency, an unpaid one with a date on the payer's To do list. The
+   * rate when it's in another currency, an unpaid one with a date on the payer's Actions list. The
    * database sets the plan's bill to what's been paid. The payer is whoever saved the review.
    */
   const saveImportedSchedule = async (item: Item, schedule: { amount_cents: number; due_day: string | null; paid: boolean }[], currency: string, payer: string) => {
@@ -888,7 +888,7 @@ export default function TripPage({ sample }: { sample?: TripBundle } = {}) {
       });
     }
     const position = rows.length ? Math.max(...rows.map((r) => r.position)) + 1 : kept.length;
-    // A payment still to pay, with a date, goes on its payer's To do list, due that day.
+    // A payment still to pay, with a date, goes on its payer's Actions list, due that day.
     const action =
       !p.paid && p.due_day
         ? await addAction(trip.id, paymentTodoTitle(item.title, position), p.paid_by, dueDayOk(p.due_day, trip.end_date) ? p.due_day : null)
@@ -1023,7 +1023,7 @@ export default function TripPage({ sample }: { sample?: TripBundle } = {}) {
   /** Logs what was paid on a plan: the one bill (split evenly among who's in), or your own line. */
   /**
    * A cost in another currency (C33, Mike's call 11/21): the expense keeps the amount as written and is
-   * an estimate until whoever paid enters what their card charged; that goes on their To do list.
+   * an estimate until whoever paid enters what their card charged; that goes on their Actions list.
    * Only when the foreign amount changed, so re-saving doesn't mark a settled cost pending again.
    */
   const markForeign = async (
@@ -1056,7 +1056,7 @@ export default function TripPage({ sample }: { sample?: TripBundle } = {}) {
       const after = await logOwnLine(item.id, meId, paid.cents, paid.withPoints, [], paid.foreign);
       trackOwn(item, meId, paid.cents, paid.withPoints, from === "new" ? "planned" : from, after);
     } else if (paid.mode === "later" && meId) {
-      // Paid, the amount to come (C27): the plan is already Confirmed; adding it waits on your To do list.
+      // Paid, the amount to come (C27): the plan is already Confirmed; adding it waits on your Actions list.
       await addAction(trip.id, todoTitle("Add what you paid for ", item.title, ""), meId, null);
       track("cost to come", { kind: item.kind, via: "form" });
     }
@@ -2356,7 +2356,7 @@ export default function TripPage({ sample }: { sample?: TripBundle } = {}) {
           onDone={(result, keptCount) => track("described plans reviewed", { plans_proposed: result.plans.length, plans_kept: keptCount })}
           questions={described.questions}
           onQuestions={(parked) => {
-            // The questions left ticked wait on the To do list of the person who described the trip.
+            // The questions left ticked wait on the Actions list of the person who described the trip.
             track("described questions parked", { asked: described.questions.length, parked: parked.length });
             if (!parked.length || !meId) return;
             Promise.all(parked.map((q) => addAction(trip.id, q, meId, null)))

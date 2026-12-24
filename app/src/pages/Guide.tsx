@@ -34,7 +34,7 @@ const SECTIONS: { id: string; title: string; body: ReactNode }[] = [
         </li>
         <li>
           <b>Owners and Viewers:</b> Owners add and change plans, costs and people. Viewers see everything, say whether
-          they're in, vote, and tick off their own to-dos.
+          they're in, vote, and check off their own to-dos.
         </li>
       </ul>
     ),
@@ -125,7 +125,7 @@ const SECTIONS: { id: string; title: string; body: ReactNode }[] = [
         <li>
           <b>Confirm and log the cost:</b> when a plan is booked, an Owner enters what it cost, who paid and who's in.
           TripTab splits it. A plan where everyone pays their own keeps each person's cost to themselves; if you bought
-          for some of the others too, tick them when you log yours and they owe you their part.
+          for some of the others too, select them when you log yours and they owe you their part.
         </li>
         <li>
           <b>Your balance</b> is on Money: what you owe or are owed, and everyone else's.
@@ -150,12 +150,12 @@ const SECTIONS: { id: string; title: string; body: ReactNode }[] = [
     title: "Actions",
     body: (
       <ul>
-        <li>What still needs doing before the trip, who's on it and by when. Tick yours off when it's done.</li>
+        <li>What still needs doing before the trip, who's on it and by when. Check yours off when it's done.</li>
         <li>
           Local tips for each place you stay (getting around, tipping, hello and thank you, the usual weather) and your own
           packing list, which only you see. An Owner taps Get tips and packing ideas; the ideas they keep are
-          suggested to everyone, and each person adds them to their list or says no thanks. Tick what you've packed, and
-          suggest any line of yours to everyone with the megaphone. Group things like a speaker sit apart: tick one if you're bringing it.
+          suggested to everyone, and each person adds them to their list or says no thanks. Check off what you've packed, and
+          suggest any line of yours to everyone with the megaphone. Group things like a speaker sit apart: check one if you're bringing it.
         </li>
       </ul>
     ),

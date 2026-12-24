@@ -146,7 +146,7 @@ export function PlanWithAiDialog({
           <p className="mb-3 text-sm text-white/85" data-testid="plan-ai-summary">
             {ideas.length === 0
               ? "No ideas this time."
-              : `${ideas.length} ${ideas.length === 1 ? "idea" : "ideas"} for empty slots. Untick any you don't want, or move one to another day; kept ones are added as Suggested.`}
+              : `${ideas.length} ${ideas.length === 1 ? "idea" : "ideas"} for empty slots. Uncheck any you don't want, or move one to another day; kept ones are added as Suggested.`}
             {result.note ? ` ${result.note}` : ""}
           </p>
           <ul className="space-y-3">

@@ -255,7 +255,7 @@ export function PaymentSchedule({
       {rows.length > 0 && !s.allPaid && (
         <p className="text-xs text-white/60">
           {item.title} counts as {dollars(s.paidCents)} paid so far; the rest shows as coming up in Money until it's paid. Each payment still to pay with a date is
-          on its payer's To do list.
+          on its payer's Actions list.
         </p>
       )}
       {error && (
@@ -353,7 +353,7 @@ function PaymentForm({
         </span>
         {foreign && !paid && about != null && (
           <span className="mt-1 block text-xs text-white/70" data-testid="payment-about">
-            About {dollars(about)} at today's rate. Until it's paid that's the estimate; when it hits your card, tick Paid and enter what was charged.
+            About {dollars(about)} at today's rate. Until it's paid that's the estimate; when it hits your card, check Paid and enter what was charged.
           </span>
         )}
       </DarkField>
