@@ -42,7 +42,7 @@ describe("previewTags", () => {
 
   it("uses the place's photo, as a JPEG at the size the page's tags give", () => {
     const photo = new URL(previewTags(trip())["og:image"]);
-    expect(photo.pathname).toContain("1531366936337");
+    expect(photo.pathname).toContain("1465220183275");
     expect(Object.fromEntries(photo.searchParams)).toMatchObject({ w: "1200", h: "630", fm: "jpg", fit: "crop" });
   });
 
