@@ -91,9 +91,9 @@ async function run(browser, label, opts, result) {
   for (const day of WEEK) r.places.push(/Les Houches/.test(await first(p, day, 'Ski day').first().innerText()) ? 'Les Houches' : 'Chamonix');
 
   // Day 5 (Wed 2/10) deleted: six left.
-  p.once('dialog', (x) => x.accept());
   await first(p, '2027-02-10', 'Ski day').first().click();
   await h.dlg(p).getByRole('button', { name: 'Remove' }).click();
+  await h.answerSheet(p, 'Remove plan');
   await p.locator('dialog[open]').waitFor({ state: 'detached' });
   await first(p, '2027-02-10', 'Ski day').waitFor({ state: 'detached' });
   r.afterDelete = await daysWith(p, 'Ski day', allDays());

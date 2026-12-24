@@ -13,6 +13,7 @@ import { CurrencySelect } from "./Currency";
 import { useUsdRate } from "../../lib/useUsdRate";
 import { journeyOrder } from "../../lib/journey";
 import { initials } from "../../lib/initials";
+import { confirmFirst } from "../../lib/confirm";
 
 export type ExpenseTarget = { kind: "item"; item: Item; expense?: ExpenseRow } | { kind: "general"; expense?: ExpenseRow };
 
@@ -336,8 +337,22 @@ function ExpenseForm({
             className="text-red-200"
             disabled={busy}
             onClick={async () => {
-              const ask = item ? `Undo the confirmation? The ${dollars(ex.total_cents)} comes off the tab and the plan goes back to Planned.` : `Delete "${ex.description}" from the tab?`;
-              if (!window.confirm(ask)) return;
+              const yes = await confirmFirst(
+                item
+                  ? {
+                      title: "Undo the confirmation?",
+                      body: `The ${dollars(ex.total_cents)} comes off the tab and the plan goes back to Planned.`,
+                      action: "Undo confirmation",
+                      danger: true,
+                    }
+                  : {
+                      title: `Delete ${ex.description}?`,
+                      body: `The ${dollars(ex.total_cents)} comes off the tab and balances change. It waits in Recently deleted for 30 days.`,
+                      action: "Delete cost",
+                      danger: true,
+                    },
+              );
+              if (!yes) return;
               setBusy(true);
               try {
                 if (item) await onUndo(item);

@@ -90,8 +90,8 @@ const balance = async (page) => (await money(page).locator('.font-display.text-2
     // No X on the row (Mike's 12/12 review): delete is inside Edit payment.
     result.rowRemoveButtons = await lines(o).getByRole('button', { name: /Remove the/ }).count();
     await lines(o).getByRole('button', { name: /Edit the \$100 payment from Vic/ }).click();
-    o.once('dialog', (d) => d.accept());
     await h.dlg(o).getByRole('button', { name: 'Delete payment' }).click();
+    await h.answerSheet(o, 'Delete payment');
     await lines(o).getByTestId('payment').waitFor({ state: 'detached' });
     result.ownerAfterRemove = await balance(o);
     result.ownerOverflow = await h.overflowX(o);
@@ -100,7 +100,7 @@ const balance = async (page) => (await money(page).locator('.font-display.text-2
       /You owe \$100/.test(result.vicBefore) &&
       /You.*Mike.*\$100/.test(result.transfer) &&
       result.venmoLink.host === 'venmo.com' && result.venmoLink.recipients === 'mike-p-tt' && result.venmoLink.amount === '100.00' &&
-      result.venmoLink.note === 'TripTab · Euro ski trip' && result.venmoNoPlus && result.opensElsewhere &&
+      result.venmoLink.note.replace(/\u00a0/g, ' ') === 'TripTab · Euro ski trip' && result.venmoNoPlus && result.opensElsewhere &&
       result.prefilled === '100.00' && /even/i.test(result.vicAfter) && /You paid Mike.*Cash.*\$100/.test(result.vicSees) &&
       /Vic paid you.*Cash.*\$100.*you got \$100/.test(result.ownerSees) &&
       result.withoutPayments.length === 1 && /Airbnb deposit.*You paid.*\$200.*you lent \$100/.test(result.withoutPayments[0]) && /even/i.test(result.ownerAfter) && /owed \$100/.test(result.ownerAfterRemove) &&
