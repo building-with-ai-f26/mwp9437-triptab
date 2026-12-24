@@ -1,5 +1,6 @@
 // A friend's first visit after joining by the group link (C45, Mike's call 11/23): straight to the
 // trip, with no guide starting on its own and no "Confirm your email" reminder in the way.
+import type { User } from "@supabase/supabase-js";
 import { markTourSeen } from "./tour";
 
 /** The reminder is hidden for this visit when this is "1" in sessionStorage (ConfirmBanner). */
@@ -9,8 +10,8 @@ export const CONFIRM_BANNER_HIDDEN = "triptab.confirm_banner_hidden";
  * Called as someone joins a trip. The guide stays one tap away (Show me around), and the reminder
  * is back on their next visit until they open the link in their email.
  */
-export function quietFirstVisit(): void {
-  markTourSeen();
+export function quietFirstVisit(user: User | null): void {
+  markTourSeen(user);
   try {
     sessionStorage.setItem(CONFIRM_BANNER_HIDDEN, "1");
   } catch {

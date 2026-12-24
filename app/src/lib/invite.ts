@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { copyText } from "./confirm";
 
 /** The words that go with a trip's link in a text or a share sheet. */
 export function inviteText(trip: { name: string }, url: string, name?: string): string {
@@ -10,8 +11,8 @@ export function useCopy(): [string | null, (key: string, text: string) => void] 
   const [copied, setCopied] = useState<string | null>(null);
   return [
     copied,
-    (key, text) => {
-      navigator.clipboard?.writeText(text).catch(() => window.prompt("Copy this link:", text));
+    async (key, text) => {
+      if (!(await copyText(text, "Copy this link"))) return;
       setCopied(key);
       window.setTimeout(() => setCopied((c) => (c === key ? null : c)), 1800);
     },

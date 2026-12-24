@@ -116,6 +116,8 @@ From `Dashboard.tsx` (the item card and the stay row) and `EditablePrice.tsx`.
 
 Spring used a centered Radix dialog on desktop and a bottom drawer on phones, both `glass-card-readable` (`AddActivityModal.tsx`, `AccommodationHub.tsx`), and the phone version broke through four fix attempts (the vision's "rules for the rebuild"). **Rebuild:** one dialog component, the opaque dark version of `glass-card-readable`, centered on desktop and pinned to the bottom of the screen at phone width with its own scroll, checked at 390px on every build.
 
+**Questions (12/22):** TripTab asks its own, never the browser's "triptab.org says" box. `ConfirmSheet` is a light sheet (`background`, dark text) so it stands apart from the dark dialog it opens over: at the bottom on phones, a small card in the middle on desktop. The title names the thing ("Remove Chalet?"), one line says what happens and whether it comes back, and the button names the act: `destructive` red when something goes, brown otherwise, with Cancel under it. Anything Undo can put straight back (a to-do, asking for dates) skips the question and shows the note with Undo.
+
 ## 9. Pod feedback
 
 The pod's 11/10 feedback (less glass, darker text, the popup's position) was about the broken spring app, so it was never applied as such. Text went dark on 11/16 (section 7). The pod tried this build on 11/17; their notes are on the runbook's Product Vision tab under Raised 11/17, and one changes section 8 when it is built: on a phone the Add a plan dialog should open where you are.

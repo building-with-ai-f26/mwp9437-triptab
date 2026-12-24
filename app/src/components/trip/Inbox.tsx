@@ -3,6 +3,7 @@ import { Check, Copy, Mail, RefreshCw } from "lucide-react";
 import { Button } from "../ui";
 import type { InboxItem } from "../../lib/inbox";
 import type { Traveler } from "../../lib/model";
+import { confirmFirst, copyText } from "../../lib/confirm";
 
 /** "Nov 20, 3:05 PM": when an email came in. */
 const whenIn = (iso: string) =>
@@ -162,8 +163,8 @@ export function ForwardAddress({
           type="button"
           size="sm"
           variant="light"
-          onClick={() => {
-            navigator.clipboard?.writeText(address).catch(() => window.prompt("Copy the trip's address:", address));
+          onClick={async () => {
+            if (!(await copyText(address, "Copy the trip's address"))) return;
             setCopied(true);
             window.setTimeout(() => setCopied(false), 1800);
           }}
@@ -175,7 +176,13 @@ export function ForwardAddress({
           className="inline-flex items-center gap-1 text-xs text-white/70 underline underline-offset-4 hover:text-white disabled:opacity-60"
           disabled={busy}
           onClick={async () => {
-            if (!window.confirm("Make a new address? The old one stops taking email right away.")) return;
+            const yes = await confirmFirst({
+              title: "Make a new address?",
+              body: "The old one stops taking email right away.",
+              action: "Make a new address",
+              danger: true,
+            });
+            if (!yes) return;
             setBusy(true);
             setError(null);
             try {

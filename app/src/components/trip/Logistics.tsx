@@ -14,6 +14,7 @@ import {
   type Availability, type DatePoll, type LodgingInput, type LodgingOption, type LogisticsBundle, type PriceBasis, type Vote,
   type ListingDetails, type ListingShot, shrinkShot,
 } from "../../lib/logistics";
+import { confirmFirst } from "../../lib/confirm";
 
 const WEEKDAYS = ["S", "M", "T", "W", "T", "F", "S"];
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
@@ -515,9 +516,7 @@ function PollView({
           <Button
             size="sm"
             variant="danger"
-            onClick={() => {
-              if (window.confirm("Stop asking? The trip keeps its dates, and everyone's answers are kept if you ask again.")) run(onClear);
-            }}
+            onClick={() => run(onClear)}
           >
             Stop asking
           </Button>
@@ -687,8 +686,13 @@ function GroupResults({
   const [range, setRange] = useState<[string, string | null] | null>(null);
   const answered = answers.filter((a) => people.includes(a.traveler_id));
   const isTrip = (s: { start: string; end: string }) => s.start === trip.start_date && s.end === trip.end_date;
-  const use = (s: { start: string; end: string }) => {
-    if (window.confirm(`Set the trip to ${dateRange(s.start, s.end)}? Its stops move with it, and the poll closes.`)) onUse?.(s);
+  const use = async (s: { start: string; end: string }) => {
+    const yes = await confirmFirst({
+      title: `Set the trip to ${dateRange(s.start, s.end)}?`,
+      body: "Its stops move with it, and the poll closes.",
+      action: "Use these dates",
+    });
+    if (yes) onUse?.(s);
   };
   const tap = (d: string) => setRange(!range || range[1] ? [d, null] : d === range[0] ? null : [range[0], d]);
   const span = range ? daySpan(range[0], range[1] ?? range[0]) : [];
@@ -1393,8 +1397,13 @@ function OptionRow({
                 size="sm"
                 variant="glass"
                 disabled={busy}
-                onClick={() => {
-                  if (window.confirm(`Book ${o.title}? It goes on the itinerary as the trip's stay, Planned, for every night.`)) run(() => onBook(o));
+                onClick={async () => {
+                  const yes = await confirmFirst({
+                    title: `Make ${o.title} the trip's stay?`,
+                    body: "It goes on the itinerary as Planned, for every night. TripTab doesn't book it with the site; that part is yours.",
+                    action: "Book this one",
+                  });
+                  if (yes) run(() => onBook(o));
                 }}
               >
                 <Check /> Book this one
@@ -1415,8 +1424,14 @@ function OptionRow({
                   variant="danger"
                   aria-label={`Remove ${o.title}`}
                   disabled={busy}
-                  onClick={() => {
-                    if (window.confirm(`Remove ${o.title} and its votes and comments?`)) run(() => onRemove(o));
+                  onClick={async () => {
+                    const yes = await confirmFirst({
+                      title: `Remove ${o.title}?`,
+                      body: "Its votes and comments go too, and this can't be undone.",
+                      action: "Remove place",
+                      danger: true,
+                    });
+                    if (yes) run(() => onRemove(o));
                   }}
                 >
                   <Trash2 />

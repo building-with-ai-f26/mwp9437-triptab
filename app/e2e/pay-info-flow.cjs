@@ -18,7 +18,7 @@ async function run(browser, label, opts, result) {
   // ---------- The Owner starts a trip and adds Vic with a guess at his Venmo ----------
   const o = h.watch(await (await h.context(browser, opts)).newPage(), `owner-${label}`);
   await h.startSkiTrip(o, `pay-${label}`);
-  await tab(o, 'People');
+  await tab(o, 'People|Trip');
   await people(o).getByRole('button', { name: 'Add', exact: true }).click();
   let d = h.dlg(o);
   await d.getByLabel('Name').fill('Vic');
@@ -67,7 +67,7 @@ async function run(browser, label, opts, result) {
   // ---------- The Owner: Vic's row is locked to him ----------
   await o.reload();
   await o.getByRole('heading', { name: 'Your Itinerary' }).waitFor();
-  await tab(o, 'People');
+  await tab(o, 'People|Trip');
   const vicRow = people(o).locator('li').filter({ hasText: 'Vic' });
   r.vicLine = (await vicRow.getByTestId('pay-line').innerText()).trim();
   // The lock is a button that says what it means (Mike's 11/19 review: tapping it did nothing).
@@ -112,7 +112,7 @@ async function run(browser, label, opts, result) {
       const ok =
         r.prefilled === '@vic-guess' && /10 digits/.test(r.shortZelle) && r.stepOverflow <= 0 &&
         /Venmo @vic-tt · Zelle \(555\) 123-4567/.test(r.vicLine) && r.vicLocked && r.noChangeForVic && r.ownButton &&
-        r.venmo.recipients === 'vic-tt' && r.venmo.amount === '45.00' && /^TripTab · [^·]+$/.test(r.venmo.note) && /only Vic can change it/.test(r.lockWhy ?? '') &&
+        r.venmo.recipients === 'vic-tt' && r.venmo.amount === '45.00' && /^TripTab\u00a0·\u00a0[^· ]+$/.test(r.venmo.note) && /only Vic can change it/.test(r.lockWhy ?? '') &&
         r.zelleButton === 'Zelle (555) 123-4567' && r.noChangeInSettle && r.peopleOverflow <= 0 && r.settleOverflow <= 0;
       if (!ok) result.failure = `${label}: a check failed`;
     }

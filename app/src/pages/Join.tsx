@@ -30,11 +30,15 @@ const sameName = (a: string, b: string) => a.trim().toLowerCase() === b.trim().t
  * A name that has already joined is someone's spot. Signed out, tapping it asks you to sign in
  * (the 11/17 pod test: a podmate who joined on her phone found her spot "taken" on her laptop),
  * and signing in opens the trip. Signed in as someone else, it stays shut.
+ *
+ * A personal invite (?as=) whose spot is taken says so and leads with signing in (12/22: friends
+ * already on the trip opened one on a new device and met "Who are you?" with no explanation).
+ * Someone new is one tap from the names.
  */
 export default function Join() {
   const { token = "" } = useParams();
   const [params, setParams] = useSearchParams();
-  const { user, ready } = useAuth();
+  const { user, ready, signOut } = useAuth();
   const navigate = useNavigate();
   const [preview, setPreview] = useState<JoinPreview | null | undefined>(undefined);
   const [pick, setPick] = useState<Pick | null>(null);
@@ -52,19 +56,23 @@ export default function Join() {
       .then((p) => {
         setPreview(p);
         if (p) {
-          track("group link opened", { signed_in: Boolean(user), personal: Boolean(params.get("as")) });
-          const as = p.people.find((x) => x.id === params.get("as") && !x.claimed);
+          const invited = p.people.find((x) => x.id === params.get("as"));
+          const as = invited?.claimed ? undefined : invited;
+          track("group link opened", { signed_in: Boolean(user), personal: Boolean(params.get("as")), taken: Boolean(invited?.claimed) });
+          if (invited?.claimed) setSignInAs(invited.name);
           if (as) setPick({ travelerId: as.id, name: as.name });
           // Back from Google with a new name typed before leaving.
           const typed = params.get("name")?.trim();
-          if (!as && typed && !p.people.some((x) => sameName(x.name, typed))) setPick({ newName: typed.slice(0, 60) });
+          const isNew = Boolean(!as && typed && !p.people.some((x) => sameName(x.name, typed)));
+          if (isNew && typed) setPick({ newName: typed.slice(0, 60) });
           // Back from Google after picking a name here: that tap was the answer. An invite's own
           // link (?as= with no go) still asks once, since whoever opens it may not be that person.
-          if (params.get("go") === "1") setGoNow(true);
+          // Back from signing in to a spot already taken, there's no pick, and nobody is joined unasked.
+          if (params.get("go") === "1" && (as || isNew)) setGoNow(true);
           // Build 4 (the crew's sessions): every friend who joined had to tap "Don't see your name?"
           // first. With no open spot to pick, the name field is the first step.
           // Signed in, the one-tap "Join as ..." is the step instead.
-          if (!as && !user && !p.people.some((x) => !x.claimed)) setAdding(true);
+          if (!invited && !user && !p.people.some((x) => !x.claimed)) setAdding(true);
           // Signed in already, and your account's name is on the list: offer it, one tap to join.
           const mine = !as && !typed && user && !p.my_traveler_id ? p.people.find((x) => !x.claimed && sameName(x.name, nameOf(user))) : undefined;
           if (mine) setPick((cur) => cur ?? { travelerId: mine.id, name: mine.name });
@@ -95,10 +103,11 @@ export default function Join() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pick, user]);
 
-  // Signed back in to a spot you'd already taken: go straight to the trip.
+  // Signed back in to a spot you'd already taken (here, or by way of Google): go straight to the trip.
+  const signedBackIn = Boolean(signInAs) || params.get("go") === "1";
   useEffect(() => {
-    if (signInAs && user && preview?.my_traveler_id) navigate(`/trips/${preview.trip_id}`, { replace: true });
-  }, [signInAs, user, preview, navigate]);
+    if (signedBackIn && user && preview?.my_traveler_id) navigate(`/trips/${preview.trip_id}`, { replace: true });
+  }, [signedBackIn, user, preview, navigate]);
 
   async function join(p: Pick) {
     if (!preview) return;
@@ -108,7 +117,7 @@ export default function Join() {
       const tripId = await joinTrip(token, "travelerId" in p ? { travelerId: p.travelerId } : { newName: p.newName });
       track("name claimed", { method: "travelerId" in p ? "picked" : "added" });
       if (!("travelerId" in p)) track("person added", { method: "group link", role: preview.default_role });
-      quietFirstVisit();
+      quietFirstVisit(user);
       navigate(`/trips/${tripId}`, { replace: true });
     } catch (e) {
       // Back to the names, with what went wrong (someone took that name a moment ago, say).
@@ -145,6 +154,9 @@ export default function Join() {
   const photo = photoFor(`${preview.stops.join(" ")} ${preview.name}`);
   const pickedName = pick ? ("name" in pick ? pick.name : pick.newName) : "";
 
+  // This link was one person's invite, and their spot has been taken.
+  const takenInvite = preview.people.find((p) => p.id === params.get("as") && p.claimed && p.name === signInAs);
+
   if (busy && goNow) return <Spinner label="Opening the trip" />;
 
   if (preview.my_traveler_id) {
@@ -166,27 +178,68 @@ export default function Join() {
 
       {signInAs && !user ? (
         <>
-          <p className="mb-4 rounded-2xl bg-white/10 px-3 py-2 text-sm text-white/85">
-            <strong>{signInAs}</strong> already joined this trip. That's you? Sign in with the account you joined with, and the
-            trip opens.{" "}
-            <button className="underline underline-offset-4" onClick={() => setSignInAs(null)}>
-              Not you?
-            </button>
-          </p>
+          {takenInvite ? (
+            <p className="mb-4 rounded-2xl bg-white/10 px-3 py-2 text-sm text-white/85" data-testid="taken-invite">
+              This invite was for <strong>{signInAs}</strong>, and that spot is taken. Already on this trip? Sign in with the account
+              you joined with, and it opens.
+            </p>
+          ) : (
+            <p className="mb-4 rounded-2xl bg-white/10 px-3 py-2 text-sm text-white/85">
+              <strong>{signInAs}</strong> already joined this trip. That's you? Sign in with the account you joined with, and the
+              trip opens.{" "}
+              <button className="underline underline-offset-4" onClick={() => setSignInAs(null)}>
+                Not you?
+              </button>
+            </p>
+          )}
           <AuthForm
             initialMode="sign-in"
-            googleReturn={`/join/${token}`}
+            googleReturn={`/join/${token}?${takenInvite ? `as=${takenInvite.id}&` : ""}go=1`}
             intro="Use the email you joined with, on any device."
             onDone={() => {
               /* "signed in" is tracked by the sign-in itself; the effects above reload the preview
                  once the session lands, then open the trip */
             }}
           />
+          {takenInvite && (
+            <p className="mt-5 border-t border-white/10 pt-4 text-center text-sm text-white/80">
+              Not on this trip yet?{" "}
+              <button
+                type="button"
+                className="font-semibold text-white underline underline-offset-4"
+                onClick={() => {
+                  setSignInAs(null);
+                  setAdding(!preview.people.some((p) => !p.claimed));
+                }}
+              >
+                Join as someone new
+              </button>
+            </p>
+          )}
         </>
       ) : !pick || !user ? (
         <>
           {!pick && (
             <>
+              {/* Signed in, but not with the account that joined: say so before offering a new spot. */}
+              {signInAs && user && (
+                <p className="mb-4 rounded-2xl bg-white/10 px-3 py-2 text-sm text-white/85" data-testid="other-account">
+                  {takenInvite ? (
+                    <>
+                      This invite was for <strong>{signInAs}</strong>, and that spot is taken.
+                    </>
+                  ) : (
+                    <>
+                      <strong>{signInAs}</strong> joined with another account.
+                    </>
+                  )}{" "}
+                  You're signed in as <span className="break-all">{user.email}</span>, which isn't on this trip yet. Joined with a
+                  different account?{" "}
+                  <button type="button" className="font-semibold text-white underline underline-offset-4" onClick={() => void signOut()}>
+                    Switch accounts
+                  </button>
+                </p>
+              )}
               <TripPeek preview={preview} />
               <h2 className="label-luxury mb-2 text-white/80">Who are you?</h2>
               <ul className="mb-3 grid grid-cols-2 gap-2">
