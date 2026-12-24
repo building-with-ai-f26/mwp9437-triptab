@@ -90,6 +90,8 @@ async function run(browser, label, opts, result) {
   if (await back.isVisible()) await back.click();
   await p.getByTestId('logistics-row-dates').click();
   await p.getByRole('button', { name: 'Not set yet? Find dates with the group' }).click();
+  // The chalet is paid, so it asks first (12/24).
+  await h.answerSheet(p, 'Ask the group');
   const days = p.getByTestId('dates-card').locator('[data-day]');
   await days.first().waitFor();
   const first = await days.first().getAttribute('data-day');

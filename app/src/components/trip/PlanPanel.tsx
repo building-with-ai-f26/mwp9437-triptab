@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { CalendarPlus, Check, CircleDollarSign, Pencil, Sparkles, ThumbsUp } from "lucide-react";
+import { CalendarPlus, Check, ChevronRight, CircleDollarSign, Pencil, Sparkles, ThumbsUp } from "lucide-react";
 import { Button, Segmented } from "../ui";
 import type { ExpenseRow, ItemPerson, OwnMark } from "../../lib/api";
 import { bookedLabel, coveringLineOf, evenParts, isGoing, myShareOf, ownLineOf, ownProgress, statusFor } from "../../lib/ledger";
@@ -225,10 +225,17 @@ export function PlanPanel({
               // You change your own; an owner logs for someone who has none, or edits one they entered.
               // A line someone else bought for you is changed on theirs.
               const mayLog = !cover && (mine || (canEdit && !brief && (!has || Boolean(line))));
+              // Reading the plan, an owner taps a friend's row to mark them booked (12/24: it did nothing);
+              // the form has a button for it.
+              const tapToLog = brief && canEdit && !mine && !cover && (!has || Boolean(line));
               const open = editing === t.id;
+              const Row = tapToLog ? "button" : "div";
               return (
                 <li key={t.id} className="px-3 py-2">
-                  <div className="flex min-h-9 flex-wrap items-center gap-x-3 gap-y-1 text-sm text-white">
+                  <Row
+                    {...(tapToLog ? { type: "button" as const, "aria-expanded": open, onClick: () => setEditing(open ? null : t.id) } : {})}
+                    className={`flex min-h-9 flex-wrap items-center gap-x-3 gap-y-1 text-sm text-white ${tapToLog ? "-mx-3 -my-2 min-h-11 w-[calc(100%+1.5rem)] rounded-2xl px-3 py-2 text-left hover:bg-white/5" : ""}`}
+                  >
                     <span className="min-w-0 flex-1 basis-24 truncate font-medium">
                       {t.name}
                       {mine ? " (you)" : ""}
@@ -262,13 +269,14 @@ export function PlanPanel({
                     ) : (
                       <span className="text-white/60">{progress.going.some((g) => g.id === t.id) ? "Not yet" : flight ? "Not on it" : "Out"}</span>
                     )}
-                    {mayLog && !open && (
+                    {tapToLog && <ChevronRight aria-hidden className={`size-4 shrink-0 text-white/60 transition-transform ${open ? "rotate-90" : ""}`} />}
+                    {mayLog && !tapToLog && !open && (
                       <Button size="sm" variant="light" onClick={() => setEditing(t.id)}>
                         {has ? <Pencil /> : <CircleDollarSign />}
                         {has ? "Edit" : mine ? "Log my cost" : `Log for ${t.name}`}
                       </Button>
                     )}
-                  </div>
+                  </Row>
                   {open && (
                     <OwnLineForm
                       who={mine ? "you" : t.name}
@@ -298,6 +306,9 @@ export function PlanPanel({
               );
             })}
           </ul>
+          {brief && canEdit && progress.going.some((t) => t.id !== meId && !marked.has(t.id) && !coveringLineOf(expenses, item.id, t.id)) && (
+            <p className="text-xs text-white/70">Tap a name to mark them booked.</p>
+          )}
         </div>
       )}
 

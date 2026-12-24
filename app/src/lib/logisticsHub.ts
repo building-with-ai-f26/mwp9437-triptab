@@ -167,6 +167,26 @@ export function daySpan(a: string, b: string): string[] {
 /** Is the poll still open (asking for days), rather than decided? */
 export const pollOpen = (poll: DatePoll | null): poll is DatePoll => Boolean(poll && !poll.decided_at);
 
+/** The plans already booked: confirmed, or with money in (a bill, a payment made on its schedule, or someone's own cost). */
+export function bookedPlans(items: Pick<Item, "id" | "status">[], costs: { item_id: string | null }[], marks: { item_id: string }[]): string[] {
+  const paid = new Set([...costs, ...marks].map((c) => c.item_id));
+  return items.filter((i) => i.status === "confirmed" || paid.has(i.id)).map((i) => i.id);
+}
+
+/**
+ * The question before asking the group for dates on a trip with something booked (12/24: one tap,
+ * next to Change the dates, started a poll by accident). Null when nothing is booked: then it's still
+ * one tap, as Mike chose on 12/12.
+ */
+export function askDatesFirst(trip: Pick<Trip, "start_date" | "end_date">, people: number, booked: number): { title: string; body: string; action: string } | null {
+  if (!booked) return null;
+  return {
+    title: "Ask the group for new dates?",
+    body: `Your dates are ${dateRange(trip.start_date, trip.end_date)}, with ${booked} plan${booked === 1 ? "" : "s"} already booked. This asks ${people < 3 ? "everyone on the trip" : `all ${people} people`} which days they can go. The trip keeps its dates unless an owner changes them.`,
+    action: "Ask the group",
+  };
+}
+
 // ---------- The three rows' summaries ----------
 
 export type RowState = "set" | "you" | "open";
