@@ -11,7 +11,7 @@ import { LANDING_PHOTO } from "../lib/photos";
  * it describes, the same as the privacy page. Show me around, on a trip, is the short tour of the
  * same things.
  */
-const UPDATED = "December 22, 2026";
+const UPDATED = "December 24, 2026";
 
 const SECTIONS: { id: string; title: string; body: ReactNode }[] = [
   {
@@ -28,13 +28,14 @@ const SECTIONS: { id: string; title: string; body: ReactNode }[] = [
           <Link to="/sample">the sample trip</Link>: nothing there is saved.
         </li>
         <li>
-          <b>Invite the group:</b> tap Invite and drop the group link in your group chat. Before signing up, a friend
+          <b>Invite the group:</b> tap Invite and drop the group link in your group chat, where it shows the trip's name,
+          dates, photo and who's in, never a cost. Before signing up, a friend
           sees who invited them, who's coming and the next few plans. They pick their name, make an account and they're
           on the trip.
         </li>
         <li>
           <b>Owners and Viewers:</b> Owners add and change plans, costs and people. Viewers see everything, say whether
-          they're in, vote, and tick off their own to-dos.
+          they're in, vote, and check off their own to-dos.
         </li>
       </ul>
     ),
@@ -46,7 +47,15 @@ const SECTIONS: { id: string; title: string; body: ReactNode }[] = [
       <ul>
         <li>
           <b>What's next</b>, at the top, says what's worth doing now: a vote to cast, a night with nowhere to stay, an
-          open part of a day, or what you owe. During the trip, it shows what's on.
+          open part of a day, a snow or rain day coming, or what you owe.
+        </li>
+        <li>
+          <b>Today</b> takes the top while the trip is on: what's happening now and next, where you're staying tonight,
+          directions, and the cost form a tap away. TripTab opens on it if you have one trip under way.
+        </li>
+        <li>
+          <b>The weather</b> shows on each day once it's within 10 days: the high and low in °F, and any new snow or
+          likely rain. It's the forecast for the stop's town, so expect it colder up a mountain.
         </li>
         <li>
           <b>The itinerary</b> runs day by day, morning to night, with where everyone's staying. Each day says what's
@@ -126,7 +135,7 @@ const SECTIONS: { id: string; title: string; body: ReactNode }[] = [
         <li>
           <b>Confirm and log the cost:</b> when a plan is booked, an Owner enters what it cost, who paid and who's in.
           TripTab splits it. A plan where everyone pays their own keeps each person's cost to themselves; if you bought
-          for some of the others too, tick them when you log yours and they owe you their part.
+          for some of the others too, select them when you log yours and they owe you their part.
         </li>
         <li>
           <b>Your balance</b> is on Money: what you owe or are owed, and everyone else's.
@@ -151,12 +160,12 @@ const SECTIONS: { id: string; title: string; body: ReactNode }[] = [
     title: "Actions",
     body: (
       <ul>
-        <li>What still needs doing before the trip, who's on it and by when. Tick yours off when it's done.</li>
+        <li>What still needs doing before the trip, who's on it and by when. Check yours off when it's done.</li>
         <li>
           Local tips for each place you stay (getting around, tipping, hello and thank you, the usual weather) and your own
           packing list, which only you see. An Owner taps Get tips and packing ideas; the ideas they keep are
-          suggested to everyone, and each person adds them to their list or says no thanks. Tick what you've packed, and
-          suggest any line of yours to everyone with the megaphone. Group things like a speaker sit apart: tick one if you're bringing it.
+          suggested to everyone, and each person adds them to their list or says no thanks. Check off what you've packed, and
+          suggest any line of yours to everyone with the megaphone. Group things like a speaker sit apart: check one if you're bringing it.
         </li>
       </ul>
     ),

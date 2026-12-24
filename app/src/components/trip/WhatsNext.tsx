@@ -1,9 +1,11 @@
 import { useState } from "react";
-import { BedDouble, ChevronDown, ChevronRight, Clock, Sparkles, ThumbsUp, Wallet, type LucideIcon } from "lucide-react";
+import { BedDouble, ChevronDown, ChevronRight, CloudRain, Snowflake, Sparkles, ThumbsUp, Wallet, type LucideIcon } from "lucide-react";
 import { dayChip, dollars, PART_LABEL, PARTS, type DayPart, type Item } from "../../lib/model";
 import type { TimelineDay } from "../../lib/timeline";
 import type { Traveler, Transfer } from "../../types";
-import { filledParts, nowSlot } from "./Timeline";
+import { nowSlot } from "../../lib/nowSlot";
+import { bigWeather, type TripDayWeather } from "../../lib/weather";
+import { filledParts } from "./Timeline";
 
 interface Line {
   key: string;
@@ -19,8 +21,8 @@ const dayName = (date: string) => {
 
 /**
  * What's next (12/7), at the top of the Overview: the one to three things worth doing now, so a
- * new person always has a next step. During the trip, what's on now; before it, the votes, the
- * nights with no stay and the open parts of the days; and anything you owe.
+ * new person always has a next step: anything you owe, a snow or rain day coming, the votes, the
+ * nights with no stay and the open parts of the days. What's on now is the Today card's (12/24).
  */
 export function WhatsNext({
   days,
@@ -29,8 +31,8 @@ export function WhatsNext({
   meId,
   votedByMe,
   transfers,
+  weather,
   onJump,
-  onOpen,
   onSettle,
   compact = false,
 }: {
@@ -40,8 +42,8 @@ export function WhatsNext({
   meId: string | null;
   votedByMe: (item: Item) => boolean;
   transfers: Transfer[];
+  weather: Record<string, TripDayWeather>;
   onJump: (day: string) => void;
-  onOpen: (item: Item) => void;
   /** "You owe Jordan $40": straight to Settle up, where paying is. */
   onSettle: () => void;
   /** A phone, atop the Itinerary tab (Mike's call 12/7: no Overview tab on phones): the first line, the rest a tap away. */
@@ -50,22 +52,25 @@ export function WhatsNext({
   const [more, setMore] = useState(false);
   const lines: Line[] = [];
   const now = nowSlot();
-  const today = days.find((d) => d.date === now.day);
-
-  if (today) {
-    const on = today.parts[now.part][0];
-    const later = PARTS.slice(PARTS.indexOf(now.part) + 1)
-      .flatMap((p) => today.parts[p])
-      .find((i) => i.id !== on?.id);
-    if (on) lines.push({ key: "now", icon: Clock, text: `Now: ${on.title}`, onClick: () => onOpen(on) });
-    if (later) lines.push({ key: "next", icon: Clock, text: `Next: ${later.title}`, onClick: () => onOpen(later) });
-  }
 
   const name = (id: string) => travelers.find((t) => t.id === id)?.name ?? "someone";
   for (const t of transfers.filter((t) => meId && t.from === meId).slice(0, 1))
     lines.push({ key: `owe-${t.to}`, icon: Wallet, text: `You owe ${name(t.to)} ${dollars(t.amountCents)}`, onClick: onSettle });
 
   const upcoming = days.filter((d) => d.date >= now.day);
+  // The first day the weather changes: a powder day to plan around, or likely rain.
+  const big = upcoming.find((d) => d.date > now.day && weather[d.date] && bigWeather(weather[d.date]));
+  if (big) {
+    const w = weather[big.date];
+    const snow = bigWeather(w) === "snow";
+    lines.push({
+      key: "weather",
+      icon: snow ? Snowflake : CloudRain,
+      text: snow ? `Snow day ${dayName(big.date)}: ${Math.round(w.snow)} in expected in ${w.stop}` : `Rain likely ${dayName(big.date)} in ${w.stop}`,
+      onClick: () => onJump(big.date),
+    });
+  }
+
   const noStay = upcoming.filter((d, i) => i < upcoming.length - 1 && d.stays.every((s) => s.checkout) && d.overnight.length === 0);
   if (noStay.length && days.length > 1)
     lines.push({

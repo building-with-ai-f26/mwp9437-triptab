@@ -6,7 +6,7 @@
 const u = (id: string, w = 1920) => `https://images.unsplash.com/photo-${id}?w=${w}&q=70&auto=format&fit=crop`;
 
 const DESTINATIONS: [string, string][] = [
-  ["chamonix", "1531366936337-7c912a4589a7"],
+  ["chamonix", "1465220183275-1faa863377e3"],
   ["andorra", "1605540436563-5bca919ae766"],
   ["alps", "1531366936337-7c912a4589a7"],
   ["ski", "1551524559-8af4e6624178"],

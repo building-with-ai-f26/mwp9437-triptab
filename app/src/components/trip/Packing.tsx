@@ -7,7 +7,7 @@ import {
 } from "../../lib/packing";
 
 /**
- * Local tips and packing (the vision's "Help along the way"; built 12/6), in the To do section.
+ * Local tips and packing (the vision's "Help along the way"; built 12/6), in the Actions section.
  * Tips: an Owner taps Get tips and packing ideas once; the tips for each place are saved on the
  * trip for everyone. Packing is each person's own list (Mike's call, 12/6 evening): only you see and
  * tick yours. Group things (a speaker) are apart, and anyone ticks "I'm bringing it". A line of your
@@ -397,7 +397,7 @@ export function PackingCards({
         }
       >
         <p className="mb-2 text-sm text-white/80">
-          What you keep goes on your list and is suggested to everyone on the trip; group things go under For the group. Untick anything you
+          What you keep goes on your list and is suggested to everyone on the trip; group things go under For the group. Uncheck anything you
           don't want.
         </p>
         <ul className="divide-y divide-white/10">

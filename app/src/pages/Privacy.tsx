@@ -7,7 +7,7 @@ import { LANDING_PHOTO } from "../lib/photos";
  * TripTab's privacy page (Build 3), linked from the landing page, sign-in and Google's consent
  * screen. Every line describes what the code does today: change it with the code it describes.
  */
-const UPDATED = "December 22, 2026";
+const UPDATED = "December 24, 2026";
 const CONTACT = "privacy@triptab.org";
 
 const SECTIONS: { title: string; body: ReactNode }[] = [
@@ -37,7 +37,7 @@ const SECTIONS: { title: string; body: ReactNode }[] = [
         </li>
         <li>
           <b>What you like:</b> if you fill in the short survey on your profile, the cuisines and activities you
-          ticked. It's optional, and private unless you choose to share it.
+          checked. It's optional, and private unless you choose to share it.
         </li>
         <li>
           <b>Plans you say you want:</b> if you tap I want this on a suggested plan, TripTab keeps that vote until you
@@ -93,6 +93,12 @@ const SECTIONS: { title: string; body: ReactNode }[] = [
           its next three plans (what, which day and whether it's confirmed; never a cost, a place or notes). An
           Owner can turn the link off or make a new one at any time.
         </li>
+        <li>
+          Pasted into a chat app such as iMessage, WhatsApp or Slack, a group link shows a preview: the trip's name,
+          dates and stops, a photo of the place, and how many people have joined, with up to three of their first names.
+          The app you paste it into reads and may keep that preview, so turning the link off doesn't remove one already
+          sent.
+        </li>
         <li>Emails and phone numbers of the people on a trip are shown to its Owners only.</li>
         <li>Bookings forwarded to a trip's address, and who sent them, are shown to its Owners only.</li>
         <li>
@@ -140,7 +146,7 @@ const SECTIONS: { title: string; body: ReactNode }[] = [
           included), until you start a new ask; what you add from it goes on the trip as Suggested, for everyone.
           "Get tips and a packing list" sends it the trip's name, dates, stops, plans and what's already on its packing list;
           the tips it writes are kept on the trip for everyone on it, and its packing ideas are added only once an Owner
-          keeps them. Your own packing list, and what you tick on it, is seen by you alone; what you suggest to everyone,
+          keeps them. Your own packing list, and what you check off on it, is seen by you alone; what you suggest to everyone,
           and who is bringing a group thing, is seen by the people on the trip.
         </li>
         <li>
@@ -157,7 +163,8 @@ const SECTIONS: { title: string; body: ReactNode }[] = [
         </li>
         <li>
           <b>Open-Meteo</b> suggests places as you type a trip's stops. It gets only what you've typed in that box,
-          with no account or trip attached.
+          with no account or trip attached. Once a trip is within 10 days, it also gives the forecast for each stop, and
+          gets the stop's name and location, with no account or trip name attached.
         </li>
         <li>
           <b>Photon</b>, komoot's search over OpenStreetMap, suggests addresses and places as you type a plan's Where.

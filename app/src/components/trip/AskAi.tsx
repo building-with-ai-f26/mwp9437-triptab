@@ -11,7 +11,7 @@ export interface AskPick {
   option: AskOption;
   day: string;
   part: DayPart;
-  /** "Add Book <place> to To do", with who and by when (T10). */
+  /** "Add Book <place> to Actions", with who and by when (T10). */
   reservation: { assignee: string | null; due: string | null } | null;
 }
 
@@ -412,7 +412,7 @@ function OptionCard({
             <div className="space-y-2 rounded-xl bg-white/5 p-2">
               <label className="flex min-h-9 items-center gap-2 text-sm">
                 <input type="checkbox" className="size-5 accent-[#8c7054]" checked={book} onChange={(e) => setBook(e.target.checked)} />
-                Add "Book {o.title}" to To do
+                Add "Book {o.title}" to Actions
               </label>
               {book && (
                 <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
