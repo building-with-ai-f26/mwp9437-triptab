@@ -969,7 +969,7 @@ function ItemForm({
                   <DarkField
                     label="More days"
                     group
-                    hint="Tick any other days. Each day gets its own plan with these details, to change or delete on its own."
+                    hint="Select any other days. Each day gets its own plan with these details, to change or delete on its own."
                   >
                     <div role="group" aria-label="More days" className="flex flex-wrap gap-1.5" data-testid="more-days">
                       {pickDays.map((d) => {
@@ -1144,7 +1144,7 @@ function ItemForm({
                 hint={
                   payMode === "own"
                     ? "Each person going logs their own price (flights, lift passes). Prices stay private and never go into Settle up."
-                    : "One person pays and it's split among who's in. If one person buys for only some of the group, pick Everyone pays their own: they tick who they bought for when they log their cost."
+                    : "One person pays and it's split among who's in. If one person buys for only some of the group, pick Everyone pays their own: they select who they bought for when they log their cost."
                 }
               >
                 <Segmented

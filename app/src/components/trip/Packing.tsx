@@ -397,7 +397,7 @@ export function PackingCards({
         }
       >
         <p className="mb-2 text-sm text-white/80">
-          What you keep goes on your list and is suggested to everyone on the trip; group things go under For the group. Untick anything you
+          What you keep goes on your list and is suggested to everyone on the trip; group things go under For the group. Uncheck anything you
           don't want.
         </p>
         <ul className="divide-y divide-white/10">

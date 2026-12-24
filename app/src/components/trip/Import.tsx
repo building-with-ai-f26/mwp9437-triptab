@@ -340,7 +340,7 @@ export function ImportDialog({
           <p className="mb-3 text-sm text-white/75" data-testid="import-summary">
             {drafts.length === 0
               ? (result.note ?? "No plans found in that.")
-              : `Found ${drafts.length} ${drafts.length === 1 ? "plan" : "plans"}. Edit, untick or keep each one; nothing is on the trip until you save.`}
+              : `Found ${drafts.length} ${drafts.length === 1 ? "plan" : "plans"}. Edit, uncheck or keep each one; nothing is on the trip until you save.`}
             {drafts.length > 0 && result.note ? ` ${result.note}` : ""}
           </p>
 
@@ -350,7 +350,7 @@ export function ImportDialog({
                 A few details to finish, if you like
               </p>
               <p className="mb-2.5 text-xs text-white/70">
-                Fill any of them in on the plans below now. Rather handle them later? Leave them ticked and they'll wait on your Actions list.
+                Fill any of them in on the plans below now. Rather handle them later? Leave them checked and they'll wait on your Actions list.
               </p>
               <ul className="space-y-2">
                 {questions.map((q, i) => (
@@ -403,7 +403,7 @@ export function ImportDialog({
                             , and names it <b data-testid="merge-rename">"{d.title.trim()}"</b> (change it under What)
                           </>
                         ) : null}
-                        : fills in what it's missing (times, place, cost) and keeps what's there. Untick to leave it as it is.
+                        : fills in what it's missing (times, place, cost) and keeps what's there. Uncheck to leave it as it is.
                       </span>
                     </p>
                   )}
@@ -660,7 +660,7 @@ export function ImportDialog({
           {tried && blocked && (
             <p role="alert" className="mt-2 rounded-xl bg-red-500/15 px-3 py-2 text-sm text-red-200" data-testid="needs-fix">
               {needFix === 1 ? "One plan needs" : `${needFix} plans need`} a fix first, marked in red above. Fix {needFix === 1 ? "it" : "them"}, or
-              untick {needFix === 1 ? "it" : "them"}, then add.
+              uncheck {needFix === 1 ? "it" : "them"}, then add.
             </p>
           )}
           {drafts.length === 0 && onAskInstead && askable && (
