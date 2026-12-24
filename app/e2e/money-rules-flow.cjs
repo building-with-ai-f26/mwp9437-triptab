@@ -46,6 +46,7 @@ async function openPlan(p, url, title) {
 }
 async function addPaid(p, amount, { payer, as } = {}) {
   await sched(p).getByRole('button', { name: 'Add a payment' }).click();
+  await form(p).getByRole('radio', { name: 'Already paid' }).click();
   if (as) await form(p).getByTestId('logged-as').getByRole('radio', { name: as }).click();
   await form(p).getByLabel('Payment amount').fill(amount);
   if (payer) await form(p).getByLabel('Who pays this payment').selectOption({ label: payer });
@@ -91,7 +92,7 @@ async function run(browser, label, opts, r) {
     await h.dlg(p).getByLabel('Amount').fill(amount);
     await h.dlg(p).getByRole('button', { name: 'Record payment' }).click();
   };
-  await h.dlg(p).getByTestId('transfer').first().getByRole('button', { name: 'Record it' }).click();
+  await h.dlg(p).getByTestId('transfer').first().getByRole('button', { name: 'Mark received' }).click();
   await record('2000');
   r.tooMuch = await h.answerSheet(p, 'Cancel');
   await record('20');
@@ -133,7 +134,7 @@ async function run(browser, label, opts, r) {
   await p.goto(url);
   await p.getByRole('tab', { name: /Money/ }).click();
   await money.getByRole('button', { name: 'Settle up' }).click();
-  await h.dlg(p).getByTestId('transfer').first().getByRole('button', { name: 'Record it' }).click();
+  await h.dlg(p).getByTestId('transfer').first().getByRole('button', { name: 'Mark received' }).click();
   await record('20');
   r.twice = await h.answerSheet(p, 'Cancel');
   r.still = (await db('GET', `payments?trip_id=eq.${trip}&select=amount_cents`)).length;
