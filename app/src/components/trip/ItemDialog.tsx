@@ -455,7 +455,7 @@ function ItemForm({
     ...(paidNow && !partsNow && !amountLater && payMode === "split" && !paidBy ? ["Pick who paid."] : []),
     ...(partsNow && !typedParts.length ? ["Enter at least one payment's amount."] : []),
     ...(partsNow && partsReady.length < typedParts.length ? ["Check each payment: an amount like 120 or $120, and who paid."] : []),
-    ...(partsNow && extraDays.length ? ["Several payments go on one plan: untick the other days, or log one cost."] : []),
+    ...(partsNow && extraDays.length ? ["Several payments go on one plan: uncheck the other days, or log one cost."] : []),
   ];
   const problems = [...validateItem(input, tripNow), ...(linked.problem ? [linked.problem] : []), ...costProblems];
   // Non-travel plans: the run of parts covered, as indexes into PARTS.
