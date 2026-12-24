@@ -10,6 +10,7 @@ import { onHomeScreen, watchForInstall } from "./lib/homeScreen";
 import { isConfigured } from "./lib/supabase";
 import { Spinner } from "./components/ui";
 import { NewVersionNote } from "./components/NewVersion";
+import { ConfirmSheet } from "./components/ConfirmSheet";
 import Landing from "./pages/Landing";
 import SignIn from "./pages/SignIn";
 
@@ -123,6 +124,7 @@ function App() {
           </Routes>
         </Suspense>
         <NewVersionNote />
+        <ConfirmSheet />
       </Router>
     </AuthProvider>
   );

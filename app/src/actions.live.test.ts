@@ -124,4 +124,16 @@ describe("action items", () => {
     const del = await owner.from("action_items").delete().eq("id", dinner).select();
     expect(del.data).toHaveLength(1);
   });
+
+  it("Undo puts a deleted to-do back as it was, for an owner only", async () => {
+    // What restoreAction (lib/api.ts) sends after a delete (12/22).
+    const { data: was } = await owner.from("action_items").select("id, trip_id, title, assignee, due_day, done, created_at").eq("id", flights).single();
+    await owner.from("action_items").delete().eq("id", flights);
+    const asVic = await vic.from("action_items").insert(was!);
+    expect(asVic.error).not.toBeNull();
+    const back = await owner.from("action_items").insert(was!);
+    expect(back.error).toBeNull();
+    const { data: now } = await owner.from("action_items").select("id, trip_id, title, assignee, due_day, done, created_at").eq("id", flights).single();
+    expect(now).toEqual(was);
+  });
 });

@@ -4,6 +4,7 @@ import { Button, Dialog } from "../ui";
 import type { TrashEntry, TrashKind } from "../../lib/api";
 import { longDay } from "../../lib/model";
 import { deletedWhen } from "../../lib/trash";
+import { confirmFirst } from "../../lib/confirm";
 
 const ICON: Record<TrashKind, typeof CalendarDays> = { trip: CalendarDays, plan: CalendarDays, payment: Wallet, expense: Receipt };
 const WHAT: Record<TrashKind, string> = { trip: "Trip", plan: "Plan", payment: "Payment", expense: "Cost" };
@@ -66,8 +67,9 @@ export function TrashRow({
           variant={light ? "ghost" : "light"}
           disabled={busy}
           className={light ? "text-destructive" : "text-red-200"}
-          onClick={() => {
-            if (window.confirm(`Delete "${e.label}" for good? This can't be undone.`)) run(() => onPurge(e));
+          onClick={async () => {
+            const yes = await confirmFirst({ title: `Delete ${e.label} for good?`, body: "This can't be undone.", action: "Delete for good", danger: true });
+            if (yes) run(() => onPurge(e));
           }}
         >
           <Trash2 /> Delete for good

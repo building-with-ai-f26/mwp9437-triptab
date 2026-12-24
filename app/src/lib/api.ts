@@ -882,6 +882,17 @@ export async function deleteAction(id: string) {
   if (!data?.length) throw new Error("Only the trip's owners can do that.");
 }
 
+/**
+ * Undo for a deleted to-do: puts it back as it was, id included, so its place in the list and the
+ * payment it stood for (T7) come back with it. To-dos aren't in the trash bin; this is their Undo.
+ */
+export async function restoreAction(a: ActionItem, paymentId?: string): Promise<void> {
+  const { id, trip_id, title, assignee, due_day, done, created_at } = a;
+  const { error } = await supabase.from("action_items").insert({ id, trip_id, title, assignee, due_day, done, created_at });
+  if (error) throw new Error(friendly(error));
+  if (paymentId) await updatePlanPayment(paymentId, { action_id: id });
+}
+
 // ---------- Trip settings ----------
 
 /** Rename a trip and replace its stops (which set its dates), in one step. Owners only. */

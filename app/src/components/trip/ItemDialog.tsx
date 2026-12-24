@@ -46,6 +46,7 @@ import { TravelWhen } from "./TravelWhen";
 import { travelPlacement, type TravelWhenValue } from "../../lib/travelTimes";
 import { searchAddresses, type AddressPlace } from "../../lib/places";
 import { planPrice, type PaidTotal } from "../../lib/schedule";
+import { confirmFirst } from "../../lib/confirm";
 
 export interface ItemDialogState {
   /** The item being edited, or null for a new one. */
@@ -1348,7 +1349,13 @@ function ItemForm({
             className="text-red-200"
             disabled={busy}
             onClick={async () => {
-              if (!window.confirm(`Remove "${it.title}" from the trip?`)) return;
+              const yes = await confirmFirst({
+                title: `Remove ${it.title}?`,
+                body: "It comes off everyone's itinerary, with any cost logged on it. It waits in Recently deleted for 30 days.",
+                action: "Remove plan",
+                danger: true,
+              });
+              if (!yes) return;
               setBusy(true);
               try {
                 await onDelete(it);

@@ -37,9 +37,9 @@ const h = require('./helpers.cjs');
   await h.shot(p, 'trip-settings-phone');
 
   // Delete the trip.
-  o.once('dialog', (dlg) => dlg.accept());
   await o.getByRole('button', { name: 'Stops and dates' }).click();
   await h.dlg(o).getByRole('button', { name: 'Delete trip' }).click();
+  await h.answerSheet(o, 'Delete trip');
   await o.waitForURL(/\/trips$/);
   await o.getByText('No trips yet').waitFor();
   result.deleted = true;
