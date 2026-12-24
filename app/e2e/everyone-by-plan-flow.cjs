@@ -10,12 +10,15 @@ async function run(browser, label, opts, result) {
   const p = h.watch(await (await h.context(browser, opts)).newPage(), label);
   await p.goto(`${h.BASE}/sample`);
   await p.getByTestId('sample-banner').waitFor();
-  const itin = p.getByRole('tab', { name: /Itinerary/ }).first();
-  if (await itin.isVisible()) await itin.click();
-  await h.openTravel(p);
-  const travel = p.locator('section[aria-labelledby="travel-title"]').first();
-  await travel.getByRole('button', { name: "See everyone's" }).click();
-  const d = h.dlg(p);
+  // A laptop's Overview has flights and stays together behind See everyone's; Logistics' Transit page
+  // (12/12), the way there on a phone, lists flights and transfers on the page itself.
+  const phone = label === 'phone';
+  const open = async () => {
+    if (phone) return h.openLogistics(p, 'transit');
+    await p.locator('aside section[aria-labelledby="travel-title"]').getByRole('button', { name: "See everyone's" }).click();
+  };
+  await open();
+  const d = phone ? p.getByTestId('everyone-travel') : h.dlg(p);
   r.defaultView = await d.getByRole('radio', { name: 'By person' }).getAttribute('aria-checked');
   r.byPersonRows = await d.getByTestId('everyone-by-person').locator('> li').count();
   await d.getByRole('radio', { name: 'By plan' }).click();
@@ -34,9 +37,13 @@ async function run(browser, label, opts, result) {
   await p.keyboard.press('Escape');
   await p.locator('dialog[open]').waitFor({ state: 'detached' });
   // Remembered on this device.
-  await travel.getByRole('button', { name: "See everyone's" }).click();
-  r.remembered = await h.dlg(p).getByRole('radio', { name: 'By plan' }).getAttribute('aria-checked');
-  await p.keyboard.press('Escape');
+  if (phone) {
+    await p.reload();
+    await p.getByTestId('sample-banner').waitFor();
+  }
+  await open();
+  r.remembered = await d.getByRole('radio', { name: 'By plan' }).getAttribute('aria-checked');
+  if (!phone) await p.keyboard.press('Escape');
 }
 
 (async () => {
@@ -49,7 +56,7 @@ async function run(browser, label, opts, result) {
     for (const [label, r] of Object.entries(result)) {
       const fail = [];
       if (r.defaultView !== 'true' || r.byPersonRows !== 4) fail.push(`by person: ${r.defaultView}, ${r.byPersonRows}`);
-      if (!same(r.planTitles, ['Drive up from Boston', 'Slopeside condo', 'Drive home'])) fail.push(`plans: ${r.planTitles}`);
+      if (!same(r.planTitles, label === 'phone' ? ['Drive up from Boston', 'Drive home'] : ['Drive up from Boston', 'Slopeside condo', 'Drive home'])) fail.push(`plans: ${r.planTitles}`);
       if (!same(r.bubbles, ['A', 'S', 'J', 'R'])) fail.push(`bubbles: ${r.bubbles}`);
       if (r.firstLabel !== 'On it: Alex, Sam, Jordan, Riley' || !/Everyone$/.test(r.firstCount)) fail.push(`label: ${r.firstLabel} / ${r.firstCount}`);
       if (!r.opened || r.remembered !== 'true') fail.push(`opened ${r.opened}, remembered ${r.remembered}`);

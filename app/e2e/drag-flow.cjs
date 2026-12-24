@@ -141,6 +141,8 @@ async function desktop(browser, result) {
   // A reload keeps the move.
   await p.reload();
   await p.getByRole('heading', { name: 'Your Itinerary' }).waitFor();
+  // The trip may show the copy kept on the device for a moment first (12/22): wait for the live one.
+  await card(p, '2027-02-07', 'evening', 'Fondue').waitFor();
   r.afterReload = (await card(p, '2027-02-07', 'evening', 'Fondue').count()) === 1 && (await card(p, '2027-02-06', 'evening', 'Fondue').count()) === 0;
 
   // Dropped on a day chip: to that day, same part, from wherever the page is scrolled.

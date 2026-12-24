@@ -3,15 +3,16 @@
 // chalet priced EUR 6,947.50, the euro rate faked at 1.10.
 // - The deposit logged in dollars only ($2,768.65 paid 11/18): the schedule says it can't work out
 //   what's left until payment 1 has its euro amount. Edited to EUR 2,511.25 with the card's $2,768.65,
-//   it offers "Add the rest: EUR 4,436.25", added as still to pay, due 12/15: an estimate, about $4,879.88.
-// - The card reads "1 of 2 paid · next due Dec 15" with no "$ ✓", a to-do "Pay Chalet: payment 2" is on
-//   the payer's list due 12/15, and Money shows $2,768.65 spent and about $4,879.88 coming up.
+//   it offers "Add the rest: EUR 4,436.25", added as still to pay, due in two weeks: an estimate, about $4,879.88.
+// - The card reads "1 of 2 paid · next due <that day>" with no "$ ✓", a to-do "Pay Chalet: payment 2" is on
+//   the payer's list due that day, and Money shows $2,768.65 spent and about $4,879.88 coming up.
 // - Ticking payment 2 paid asks what the card charged ($4,901.10): the "$ ✓", and its to-do ticked.
 // - A third payment's to-do, ticked on the Actions list, marks that payment paid.
 // - The plan sheet: Change who's in and Add to calendar on one row; Cost and who pays a section with a
 //   Show / Hide pill.
 const { chromium } = require('playwright');
 const h = require('./helpers.cjs');
+const DUE = h.dueIn(14);
 
 const card = (p) => p.locator('#day-2027-02-05 .item-card').filter({ hasText: 'Chalet' }).first();
 const sched = (p) => h.dlg(p).getByTestId('payment-schedule');
@@ -56,6 +57,7 @@ async function run(browser, label, opts, result) {
   await p.route('**/api.frankfurter.dev/**', (route) =>
     route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify({ amount: 1, base: 'EUR', date: '2026-11-24', rates: { USD: 1.1 } }) }),
   );
+  await h.noPlaces(p);
   await h.startSkiTrip(p, `schedule-${label}`);
   await h.addPlan(p, '2027-02-05', "Add where everyone's staying", { title: 'Chalet', kind: 'Stay', checkout: '2027-02-12', status: 'Planned' });
 
@@ -82,7 +84,7 @@ async function run(browser, label, opts, result) {
   r.addRest = (await rest.innerText()).trim();
   await rest.click();
   r.restAbout = (await form(p).getByTestId('payment-about').innerText()).trim();
-  await fill(p, { date: '2026-12-15', paid: false });
+  await fill(p, { date: DUE.iso, paid: false });
   r.scheduleRows = (await sched(p).getByTestId('schedule-rows').innerText()).replace(/\s+/g, ' ');
   r.scheduleSummary = (await sched(p).getByTestId('schedule-summary').innerText()).trim();
   r.restAfter = await sched(p).getByTestId('add-rest').count();
@@ -149,7 +151,7 @@ async function run(browser, label, opts, result) {
   r.overflow = await h.overflowX(p);
   // The booking forwarded or pasted after the plan was made (Mike's 11/29 review): its schedule
   // joins a plan already on the trip. A made-up ski school has its deposit logged in dollars; the
-  // import's euro deposit labels it and its balance is added, due 12/15.
+  // import's euro deposit labels it and its balance is added, due in two weeks.
   await addMergeTarget(p);
   await p.route('**/functions/v1/import-bookings', (route) =>
     route.request().method() === 'POST'
@@ -185,11 +187,11 @@ const MERGE_REPLY = {
       who_pays: 'split', paid: false, unsure: [], link: null, details: null, with_points: false, from_chat: false,
       payment_schedule: [
         { amount_cents: 251125, due_day: '2026-11-18', paid: true },
-        { amount_cents: 443625, due_day: '2026-12-15', paid: false },
+        { amount_cents: 443625, due_day: DUE.iso, paid: false },
       ],
     },
   ],
-  note: 'One booking found; the deposit was taken and the balance is due 15/12/2026.',
+  note: 'One booking found; the deposit was taken and the balance is still to pay.',
   call_id: null,
   usage: { input_tokens: 0, output_tokens: 0, cache_read_tokens: 0, cache_write_tokens: 0, searches: 0, cost_usd: 0, latency_ms: 0, model: 'canned', effort: 'none' },
 };
@@ -219,15 +221,15 @@ async function addMergeTarget(p) {
       want('one total', /about \$7,648\.53/.test(r.foldTotal) && /About \$7,648\.53/.test(r.priceAbout) && /\$7,648\.53/.test(r.card));
       want('price in EUR', r.price.amount === '6947.50' && r.price.currency === 'EUR');
       want('offers the rest', /Add the rest: EUR 4,436\.25/.test(r.addRest) && /About \$4,879\.88/.test(r.restAbout) && r.restAfter === 0);
-      want('schedule rows', /Payment 1 · Paid Nov 18 EUR 2,511\.25 · card charged \$2,768\.65/.test(r.scheduleRows) && /Payment 2 · Due Dec 15 ?estimate EUR 4,436\.25 · about \$4,879\.88/.test(r.scheduleRows));
-      want('card 1 of 2 paid, no $', /1 of 2 paid · next due Dec 15/.test(r.card) && r.cardPaidMark === 0);
-      want('to-do due 12/15', /by Tue, Dec 15/.test(r.todo));
+      want('schedule rows', /Payment 1 · Paid Nov 18 EUR 2,511\.25 · card charged \$2,768\.65/.test(r.scheduleRows) && new RegExp(`Payment 2 · Due ${DUE.short} ?estimate EUR 4,436\\.25 · about \\$4,879\\.88`).test(r.scheduleRows));
+      want('card 1 of 2 paid, no $', r.card.includes(`1 of 2 paid · next due ${DUE.short}`) && r.cardPaidMark === 0);
+      want('to-do due that day', r.todo.includes(`by ${DUE.long}`));
       want('money spent and coming up', /Trip spend \$2,768\.65/.test(r.money) && /Coming up \$4,879\.88/.test(r.comingUp));
       want('mark paid asks the card charge', r.askEstimate === '4879.88' && /card charged \$4,901\.10/.test(r.paidRows));
       want('all paid shows $', /All 2 paid/.test(r.cardAfter) && r.todoTicked === 1);
       want('buttons side by side', r.sideBySide);
       want('to-do tick marks paid', /^All 3 paid/.test(r.afterTodo));
-      want('import merges its schedule', /Updates/.test(r.mergeNote) && /Payment 1 · Paid Nov 18 EUR 2,511\.25 · card charged \$2,768\.65/.test(r.mergedRows) && /Payment 2 · Due Dec 15 ?estimate EUR 4,436\.25/.test(r.mergedRows));
+      want('import merges its schedule', /Updates/.test(r.mergeNote) && /Payment 1 · Paid Nov 18 EUR 2,511\.25 · card charged \$2,768\.65/.test(r.mergedRows) && new RegExp(`Payment 2 · Due ${DUE.short} ?estimate EUR 4,436\\.25`).test(r.mergedRows));
       want('no sideways scroll', r.overflow <= 0);
       if (fail.length) result.failure = `${result.failure ? `${result.failure} | ` : ''}${label}: ${fail.join('; ')}`;
     }
