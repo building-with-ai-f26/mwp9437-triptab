@@ -70,11 +70,14 @@ export function SettleDialog({
   transfers.forEach((t, i) => {
     if (!firstLineTo.has(t.to)) firstLineTo.set(t.to, i);
   });
+  // Someone who owes came to pay: what they owe comes first, and the question waits under it (12/22).
+  const iOwe = transfers.some((t) => t.from === meId);
+  const askMyPay = paymentsReady && zelleReady && me && !me.pay_locked && !handoff && <AskMyPay me={me} onSave={onSaveMyPay} />;
   return (
     <Dialog open={open} onClose={onClose} title="Settle up">
       {open && (
         <div>
-          {paymentsReady && zelleReady && me && !me.pay_locked && !handoff && <AskMyPay me={me} onSave={onSaveMyPay} />}
+          {!iOwe && askMyPay}
           <p className="mb-4 text-sm text-white/80">
             The fewest payments that square everyone up. TripTab doesn't move money: pay with Venmo, cash or any app, then record it so
             balances stay right.
@@ -136,6 +139,7 @@ export function SettleDialog({
               })}
             </ol>
           )}
+          {iOwe && askMyPay && <div className="mt-4">{askMyPay}</div>}
           {paymentsReady && meId && (
             <>
               <Button variant="light" size="sm" className="mt-3" onClick={() => onRecord({})}>
