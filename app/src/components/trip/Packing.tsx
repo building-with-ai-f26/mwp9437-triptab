@@ -7,7 +7,7 @@ import {
 } from "../../lib/packing";
 
 /**
- * Local tips and packing (the vision's "Help along the way"; built 12/6), in the To do section.
+ * Local tips and packing (the vision's "Help along the way"; built 12/6), in the Actions section.
  * Tips: an Owner taps Get tips and packing ideas once; the tips for each place are saved on the
  * trip for everyone. Packing is each person's own list (Mike's call, 12/6 evening): only you see and
  * tick yours. Group things (a speaker) are apart, and anyone ticks "I'm bringing it". A line of your

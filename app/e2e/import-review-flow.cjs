@@ -127,7 +127,7 @@ async function run(browser, label, opts, result) {
   await on('2027-02-07', 'Ski lessons').first().getByTestId('badge-confirmed').waitFor();
   r.lessonsConfirmed = true;
 
-  // Both to-dos are on the To do list, for whoever paid.
+  // Both to-dos are on the Actions list, for whoever paid.
   if (label === 'phone') await h.openActions(p);
   const todo = p.locator('section[aria-labelledby="actions-title"]');
   await todo.getByText('Add what you paid for Ski lessons').waitFor();
@@ -148,7 +148,7 @@ async function run(browser, label, opts, result) {
         r.calls === 2 && r.cards === 3 && /Updates "UA 956 Newark to Geneva"/.test(r.merge) && r.mergeTicked && r.chaletCost === 'EUR 6947.5' &&
         r.farePrefill === '992.39' && r.ua956Cost === '992.39' && /Its fare is on "UA 956 Newark to Geneva"/.test(r.fareOn) && r.fareGone &&
         r.ua956Count === 1 && r.ua956Paid && r.ua957Confirmed && r.chaletPaid && /One fare for the round trip/.test(r.ua956Notes) &&
-        /Departs 17:05/.test(r.ua956Notes) && /Leave it empty/.test(r.laterHint) && r.lessonsConfirmed &&
+        /Departs 17:05/.test(r.ua956Notes) && /Leave it blank/.test(r.laterHint) && r.lessonsConfirmed &&
         r.todos.some((t) => /Check what your card was charged for Chalet Les Tissourds \(EUR 6,947\.50, about \$7,635\.30\)/.test(t)) &&
         r.overflow <= 0;
       if (!ok) result.failure = `${label}: a check failed`;

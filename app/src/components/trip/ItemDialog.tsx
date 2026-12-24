@@ -72,7 +72,7 @@ export type PaidNow =
       foreign?: { currency: string; cents: number } | null;
     }
   | { mode: "own"; cents: number; withPoints: boolean; foreign?: { currency: string; cents: number } | null }
-  // Paid, the amount not to hand: Confirmed now, and adding it goes on your To do list (C27).
+  // Paid, the amount not known yet: Confirmed now, and adding it goes on your Actions list (C27).
   | { mode: "later" };
 
 /**
@@ -1201,7 +1201,7 @@ function ItemForm({
                 )}
                 {amountLater && (
                   <span className="mt-1 block text-xs text-white/60" data-testid="amount-later">
-                    Don't have it to hand? Leave it empty: it saves as Confirmed, and adding what you paid goes on your To do list.
+                    Don't know the cost yet? Leave it blank. It saves as Confirmed, with a reminder in Actions to add what was paid.
                   </span>
                 )}
               </DarkField>

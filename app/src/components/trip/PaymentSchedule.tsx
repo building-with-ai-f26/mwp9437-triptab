@@ -251,7 +251,7 @@ export function PaymentSchedule({
       {rows.length > 0 && !s.allPaid && (
         <p className="text-xs text-white/60">
           {item.title} counts as {dollars(s.paidCents)} paid so far; the rest shows as coming up in Money until it's paid. Each payment still to pay with a date is
-          on its payer's To do list.
+          on its payer's Actions list.
         </p>
       )}
       {error && (

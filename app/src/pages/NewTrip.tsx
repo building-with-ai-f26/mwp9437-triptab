@@ -17,9 +17,9 @@ function nextSteps(d: DescribeResult): string {
   const plans = d.plans.length;
   const questions = d.questions.length;
   const q = `${questions} optional ${questions === 1 ? "question" : "questions"} about what's missing`;
-  if (plans && questions) return ` Next you'll review the ${plans} ${plans === 1 ? "plan" : "plans"} it found, with ${q}: answer them there, or park them on your To do list for later.`;
+  if (plans && questions) return ` Next you'll review the ${plans} ${plans === 1 ? "plan" : "plans"} it found, with ${q}: answer them there, or park them on your Actions list for later.`;
   if (plans) return ` Next you'll review the ${plans} ${plans === 1 ? "plan" : "plans"} it found.`;
-  if (questions) return ` Its ${q} will wait on your To do list.`;
+  if (questions) return ` Its ${q} will wait on your Actions list.`;
   return "";
 }
 

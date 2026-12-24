@@ -67,7 +67,7 @@ export function ImportDialog({
   /**
    * Follow-up questions about what a description left out (Mike's 11/18 call, C11): optional. The
    * Owner can fill the details in on the plans below, or leave a question ticked and it waits on
-   * their To do list. Every question starts ticked.
+   * their Actions list. Every question starts ticked.
    */
   questions?: string[];
   /** Called once when the review ends, saved or not, with the questions left ticked. */
@@ -350,7 +350,7 @@ export function ImportDialog({
                 A few details to finish, if you like
               </p>
               <p className="mb-2.5 text-xs text-white/70">
-                Fill any of them in on the plans below now. Rather handle them later? Leave them ticked and they'll wait on your To do list.
+                Fill any of them in on the plans below now. Rather handle them later? Leave them ticked and they'll wait on your Actions list.
               </p>
               <ul className="space-y-2">
                 {questions.map((q, i) => (
@@ -361,11 +361,11 @@ export function ImportDialog({
                         className="mt-0.5 size-5 shrink-0 accent-[#8c7054]"
                         checked={park[i]}
                         onChange={(e) => setPark((all) => all.map((v, k) => (k === i ? e.target.checked : v)))}
-                        aria-label={`Park on my To do list: ${q}`}
+                        aria-label={`Park on my Actions list: ${q}`}
                       />
                       <span>
                         {q}
-                        <span className="block text-xs text-white/55">{park[i] ? "Goes on your To do list" : "Not added: handled here, or skipped"}</span>
+                        <span className="block text-xs text-white/55">{park[i] ? "Goes on your Actions list" : "Not added: handled here, or skipped"}</span>
                       </span>
                     </label>
                   </li>
@@ -589,7 +589,7 @@ export function ImportDialog({
                                 {(() => {
                                   const usd = draftUsdCents(d);
                                   return usd != null && d.converted
-                                    ? `About ${dollars(usd)} at today's rate (${d.converted.rate} from the European Central Bank). It's an estimate until ${d.paid ? "you check what your card was charged: that goes on your To do list" : "it's paid"}.`
+                                    ? `About ${dollars(usd)} at today's rate (${d.converted.rate} from the European Central Bank). It's an estimate until ${d.paid ? "you check what your card was charged: that goes on your Actions list" : "it's paid"}.`
                                     : `Looking up today's rate for ${d.currency}...`;
                                 })()}
                               </p>
@@ -610,7 +610,7 @@ export function ImportDialog({
                                     {!d.paid
                                       ? "Saves as Planned"
                                       : costToCome(d)
-                                        ? "No amount yet: saves as Confirmed, and adding what you paid goes on your To do list"
+                                        ? "No amount yet: saves as Confirmed, and adding what you paid goes on your Actions list"
                                         : d.payMode === "own"
                                           ? "Saves as your own cost"
                                           : "Saves as Confirmed: you paid, split evenly"}
