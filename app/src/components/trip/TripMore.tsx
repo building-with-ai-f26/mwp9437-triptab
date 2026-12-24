@@ -1,5 +1,6 @@
-import { CalendarPlus, ChevronRight, FileText, Pencil, Trash2 } from "lucide-react";
+import { CalendarPlus, ChevronRight, FileText, Pencil, Smartphone, Trash2 } from "lucide-react";
 import type { ReactNode } from "react";
+import { useAddToHomeScreen } from "../HomeScreen";
 
 /** One row of the phone's Trip page: a big tap target with an icon, a label and a chevron. */
 function Row({ icon, label, onClick, testId }: { icon: ReactNode; label: string; onClick: () => void; testId: string }) {
@@ -38,6 +39,7 @@ export function TripMore({
   onTrash?: () => void;
   trashCount: number;
 }) {
+  const home = useAddToHomeScreen("trip page");
   return (
     <section data-testid="trip-more" className="surface rounded-2xl p-4 sm:p-5" aria-labelledby="trip-more-title">
       <h2 id="trip-more-title" className="font-display text-lg font-bold">
@@ -47,10 +49,12 @@ export function TripMore({
         {onSettings && <Row testId="more-settings" icon={<Pencil />} label="Name, stops and dates" onClick={onSettings} />}
         <Row testId="more-calendar" icon={<CalendarPlus />} label="Add your plans to your calendar" onClick={onCalendar} />
         {onPdf && <Row testId="more-pdf" icon={<FileText />} label="PDF itinerary" onClick={onPdf} />}
+        {home.can && <Row testId="more-home-screen" icon={<Smartphone />} label="Add TripTab to your home screen" onClick={home.start} />}
         {onTrash && trashCount > 0 && (
           <Row testId="more-trash" icon={<Trash2 />} label={`Recently deleted (${trashCount})`} onClick={onTrash} />
         )}
       </ul>
+      {home.sheet}
     </section>
   );
 }
