@@ -1,8 +1,8 @@
 import { CalendarPlus, Check } from "lucide-react";
 import { useState, type ReactNode } from "react";
-import { pickForCalendar } from "../../lib/ics";
+import { calendarByShare, pickForCalendar } from "../../lib/ics";
 import { longDay, STATUS_LABEL, tripDays, type Item, type ItemKind, type ItemStatus, type Trip } from "../../lib/model";
-import { Button, DarkField, Dialog } from "../ui";
+import { Button, DarkField, Dialog, ErrorNote } from "../ui";
 
 const KINDS: [ItemKind, string][] = [
   ["flight", "Flights"],
@@ -47,13 +47,16 @@ export function CalendarDialog({
   trip: Trip;
   items: Item[];
   onClose: () => void;
-  onDownload: (picked: Item[]) => void;
+  /** Hands the file over, and closes the dialog unless they backed out. Throws with what to tell them. */
+  onDownload: (picked: Item[]) => Promise<void>;
 }) {
   const [offKinds, setOffKinds] = useState<ItemKind[]>([]);
   const [offStatuses, setOffStatuses] = useState<ItemStatus[]>([]);
   // Null is the trip's own first or last day, so a change of the trip's dates carries over.
   const [pickedFrom, setFrom] = useState<string | null>(null);
   const [pickedTo, setTo] = useState<string | null>(null);
+
+  const [error, setError] = useState<string | null>(null);
 
   const days = tripDays(trip.start_date, trip.end_date);
   const from = pickedFrom && days.includes(pickedFrom) ? pickedFrom : trip.start_date;
@@ -65,13 +68,22 @@ export function CalendarDialog({
   const statuses = STATUSES.filter((s) => items.some((i) => i.status === s));
   const picked = pickForCalendar(items, { offKinds, offStatuses, from, to });
 
+  const add = async () => {
+    setError(null);
+    try {
+      await onDownload(picked);
+    } catch (e) {
+      setError((e as Error).message);
+    }
+  };
+
   return (
     <Dialog
       open={open}
       onClose={onClose}
       title="Add to your calendar"
       footer={
-        <Button type="button" size="lg" className="w-full" disabled={picked.length === 0} onClick={() => onDownload(picked)}>
+        <Button type="button" size="lg" className="w-full" disabled={picked.length === 0} onClick={add}>
           <CalendarPlus /> {picked.length === 0 ? "No plans to add" : `Add ${picked.length} ${picked.length === 1 ? "plan" : "plans"}`}
         </Button>
       }
@@ -123,8 +135,12 @@ export function CalendarDialog({
             </DarkField>
           </div>
           <p className="text-xs text-white/70">
-            A plan that runs past these days is added whole. You'll get a calendar file to open; plans you're not in on are left out.
+            A plan that runs past these days is added whole, and plans you're not in on are left out.{" "}
+            {calendarByShare()
+              ? "Your phone asks where to send the calendar file. If Calendar isn't listed, email it to yourself and open it from there."
+              : "You'll get a calendar file to open."}
           </p>
+          {error && <ErrorNote>{error}</ErrorNote>}
         </>
       )}
     </Dialog>

@@ -1,6 +1,7 @@
 // Choosing what goes in your calendar (Mike's ask, 12/23), at 1280 and 390 wide: everything is on to
 // start; leaving out a type or a status, or picking fewer days, changes the count on the button and
 // what's in the file; nothing left turns the button off; a choice is kept while the trip is open.
+// In the iPhone home screen app (faked here) the file goes to the share sheet, never a download.
 // Against TripTab dev, with `npm run dev` going.
 const fs = require('fs');
 const { chromium } = require('playwright');
@@ -62,6 +63,35 @@ async function run(browser, label, opts, r) {
   await chip('Meals').click();
   r.none = await count();
   r.noneOff = await add.isDisabled();
+
+  // The home screen app: shared, backed out of, and refused. A real share sheet needs a real iPhone.
+  if (label !== 'phone') return;
+  await chip('Meals').click();
+  let downloads = 0;
+  p.on('download', () => downloads++);
+  await p.evaluate(() => {
+    const set = (k, value) => Object.defineProperty(navigator, k, { configurable: true, value });
+    set('standalone', true);
+    set('canShare', () => true);
+    set('share', async ({ files }) => {
+      if (window.shareFails) throw new DOMException('no', window.shareFails);
+      window.shared = { name: files[0].name, type: files[0].type, text: await files[0].text() };
+    });
+    window.shareFails = 'AbortError';
+  });
+  await add.click();
+  await p.waitForTimeout(300);
+  r.backedOut = (await d.count()) === 1 && (await d.getByRole('alert').count()) === 0;
+  await p.evaluate(() => { window.shareFails = 'NotAllowedError'; });
+  await add.click();
+  r.refused = await d.getByRole('alert').innerText();
+  await h.shot(p, 'calendar-home-screen-phone');
+  await p.evaluate(() => { window.shareFails = null; });
+  await add.click();
+  await d.waitFor({ state: 'detached' });
+  const shared = await p.evaluate(() => window.shared);
+  r.shared = `${shared.name} ${shared.type} ${/SUMMARY:Raclette maybe/.test(shared.text)}`;
+  r.downloads = downloads;
 }
 
 (async () => {
@@ -73,7 +103,8 @@ async function run(browser, label, opts, r) {
     for (const [label, r] of Object.entries(result)) {
       const ok = r.overflow <= 0 && r.start === 'Add 3 plans' && same(r.all, ['Fondue night', 'Raclette maybe', 'Ski school']) &&
         r.noSuggested === 'Add 2 plans' && r.noMeals === 'Add 1 plan' && same(r.file, ['Ski school']) && r.kept === 'false' &&
-        r.oneDay === 'Add 1 plan' && same(r.dayFile, ['Raclette maybe']) && r.none === 'No plans to add' && r.noneOff;
+        r.oneDay === 'Add 1 plan' && same(r.dayFile, ['Raclette maybe']) && r.none === 'No plans to add' && r.noneOff &&
+        (label !== 'phone' || (r.backedOut && /couldn't open/.test(r.refused) && r.shared === 'Euro-ski-trip.ics text/calendar true' && r.downloads === 0));
       if (!ok) result.failure = `${label}: a check failed`;
     }
   } catch (e) {

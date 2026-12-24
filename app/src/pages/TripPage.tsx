@@ -146,7 +146,7 @@ import {
 } from "../lib/model";
 import { bookedLabel, goingList, isGoing, myNumbers, myShareOf, ownLineOf, ownProgress, settle, statusFor } from "../lib/ledger";
 import { buildTimeline } from "../lib/timeline";
-import { downloadIcs, icsForItems } from "../lib/ics";
+import { icsForItems, saveIcs } from "../lib/ics";
 import { subscribeToTrip } from "../lib/live";
 import { photoFor } from "../lib/photos";
 import { track } from "../lib/analytics";
@@ -2531,8 +2531,8 @@ export default function TripPage({ sample }: { sample?: TripBundle } = {}) {
         trip={trip}
         items={myPlans}
         onClose={() => setCalendarOpen(false)}
-        onDownload={(picked) => {
-          downloadIcs(`${trip.name}.ics`, icsForItems(trip, picked));
+        onDownload={async (picked) => {
+          if (!(await saveIcs(`${trip.name}.ics`, icsForItems(trip, picked)))) return;
           track("calendar downloaded", { scope: "trip", plans: picked.length, filtered: picked.length < myPlans.length });
           setCalendarOpen(false);
         }}
