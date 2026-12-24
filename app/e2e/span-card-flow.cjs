@@ -8,15 +8,6 @@
 const { chromium } = require('playwright');
 const h = require('./helpers.cjs');
 
-const covers = (p, scope, title) =>
-  scope.locator('[data-slot], [data-slots]').evaluateAll(
-    (els, t) =>
-      els
-        .filter((el) => [...el.querySelectorAll('.item-card')].some((c) => c.innerText.includes(t)))
-        .flatMap((el) => (el.getAttribute('data-slots') ?? el.getAttribute('data-slot')).split(' ')),
-    title,
-  );
-
 async function flight(p, day, slotLabel, title, dep, arr, lands) {
   await h.showDay(p, day);
   await p.locator(`#day-${day}`).getByRole('button', { name: slotLabel }).click();
@@ -52,7 +43,7 @@ async function run(browser, label, opts, result) {
   // Skiing: one card over two rows.
   const sat = p.locator('#day-2027-02-06');
   r.skiCards = await sat.locator('.item-card').filter({ hasText: 'Skiing' }).count();
-  r.skiCovers = await covers(p, sat, 'Skiing');
+  r.skiCovers = await h.slotsOf(sat, 'Skiing');
   r.skiContinues = await sat.locator('.item-card[data-continued="true"]').filter({ hasText: 'Skiing' }).count();
   const ski = await sat.locator('[data-span] .item-card').filter({ hasText: 'Skiing' }).boundingBox();
   const morningLabel = await sat.getByText('Morning', { exact: true }).boundingBox();
@@ -67,17 +58,17 @@ async function run(browser, label, opts, result) {
   // The overnight flight: one card Fri Evening to Night, one line Sat Morning.
   const fri = p.locator('#day-2027-02-05');
   r.friCards = await fri.locator('.item-card:not([data-testid="overnight"])').filter({ hasText: 'ZZ 57' }).count();
-  r.friCovers = await covers(p, fri, 'ZZ 57');
+  r.friCovers = await h.slotsOf(fri, 'ZZ 57');
   r.friText = (await fri.locator('[data-span] .item-card').filter({ hasText: 'ZZ 57' }).innerText()).replace(/\s+/g, ' ');
   r.satFlight = (await sat.locator('.item-card').filter({ hasText: 'ZZ 57' }).allInnerTexts()).map((t) => t.replace(/\s+/g, ' '));
-  r.satFlightCovers = await covers(p, sat, 'ZZ 57');
+  r.satFlightCovers = await h.slotsOf(sat, 'ZZ 57');
   r.satFlightIsLine = await sat.locator('.item-card[data-continued="true"]').filter({ hasText: 'ZZ 57' }).count();
   await fri.scrollIntoViewIfNeeded();
   await h.shot(p, `span-card-flight-${label}`);
 
   // The 14:30 landing: its line covers Mon Morning and Day.
   const mon = p.locator('#day-2027-02-08');
-  r.monCovers = await covers(p, mon, 'ZZ 9');
+  r.monCovers = await h.slotsOf(mon, 'ZZ 9');
   r.monLine = (await mon.locator('.item-card[data-continued="true"]').filter({ hasText: 'ZZ 9' }).allInnerTexts()).map((t) => t.replace(/\s+/g, ' '));
   r.monAdds = await mon.getByRole('button', { name: /^Add to (morning|day)$/ }).count();
   r.monEveningAdd = await mon.getByRole('button', { name: 'Add to evening' }).count();

@@ -57,11 +57,11 @@ async function run(browser, label, opts, result) {
   r.ideas = await cards.count();
   r.titles = (await cards.allInnerTexts()).map((t) => t.split('\n')[0]);
   r.sources = await cards.locator('a').count();
-  // T12: each card's first link is the place on Google Maps, above Found on.
+  // T12: each card's first link is the place on Google Maps, and its last is Found on (a meal has OpenTable and Resy between, 12/6).
   r.mapsFirst = await cards.evaluateAll((els) =>
     els.every((el) => {
       const links = [...el.querySelectorAll('a')];
-      return links.length === 2 && /^https:\/\/(www\.google\.com\/maps\/search\/\?api=1&query=|maps\.google\.com\/\?cid=123$)/.test(links[0].href) && /Found on/.test(links[1].innerText);
+      return links.length >= 2 && /^https:\/\/(www\.google\.com\/maps\/search\/\?api=1&query=|maps\.google\.com\/\?cid=123$)/.test(links[0].href) && /Found on/.test(links[links.length - 1].innerText);
     }),
   );
   // T13: stars only where Google matched, with Google named; that card's Maps link is the exact place.

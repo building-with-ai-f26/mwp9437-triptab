@@ -57,10 +57,8 @@ async function run(browser, label, opts, result) {
   }
 
   // ---------- Stops and dates lives in Travel and lodging ----------
-  // On a phone that card is on the Logistics tab (12/7), not atop the itinerary.
-  if (phone) await p.getByTestId('bottom-bar').getByRole('tab', { name: 'Logistics' }).click();
-  const travel = p.locator('section[aria-labelledby="travel-title"]');
-  await travel.getByRole('button', { name: 'Stops and dates' }).click();
+  // On a phone it's Name, stops and dates on the Trip tab (12/13).
+  await h.openStops(p);
   await h.dlg(p).getByRole('heading', { name: 'Trip settings' }).waitFor();
   r.settingsHasName = (await h.dlg(p).getByLabel('Trip name').inputValue()).length > 0;
   await h.shot(p, `sections-stops-${label}`);

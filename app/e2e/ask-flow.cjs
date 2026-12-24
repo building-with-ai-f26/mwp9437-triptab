@@ -14,6 +14,7 @@
 const { chromium } = require('playwright');
 const h = require('./helpers.cjs');
 const LIVE = process.argv.includes('--live');
+const BOOK_BY = h.dueIn(14);
 
 const opt = (title, price, extra = {}) => ({
   kind: 'meal', title, description: `${title}: a made-up Savoyard restaurant`, why: 'Fondue for the group in Chamonix', price_level: price,
@@ -68,7 +69,7 @@ async function run(browser, label, opts, result) {
   await cards.first().getByLabel('Part of the day for La Fondue Test').selectOption('evening');
   r.bookTicked = await cards.first().getByLabel(/Add "Book La Fondue Test" to To do/).isChecked();
   await cards.first().getByLabel('Who books it').selectOption({ label: 'Mike (you)' });
-  await cards.first().getByLabel('Book by').fill('2026-12-15');
+  await cards.first().getByLabel('Book by').fill(BOOK_BY.iso);
   await h.shot(p, `ask-add-${label}`);
   await cards.first().getByRole('button', { name: 'Add as Suggested' }).click();
   await cards.first().getByText('Added as Suggested').waitFor();
@@ -170,7 +171,7 @@ async function run(browser, label, opts, result) {
         want('book ticked for a reservation', r.bookTicked);
         want('toggle sent off', r.toggleSentOff);
         want('added as suggested with maps link', r.planStatus === 'suggested' && /^https:\/\/www\.google\.com\/maps\/search\//.test(r.planLink ?? ''));
-        want('reservation to-do', /Book La Fondue Test/.test(r.todo) && /Dec 15/.test(r.todo));
+        want('reservation to-do', /Book La Fondue Test/.test(r.todo) && r.todo.includes(`by ${BOOK_BY.long}`));
         want('conversation kept', r.restored >= 6);
         want('reopens on a new ask', r.freshOnReopen);
         want('New ask clears the cards', r.newAskBlank);

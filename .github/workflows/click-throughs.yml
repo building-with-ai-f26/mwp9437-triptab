@@ -1,0 +1,66 @@
+# TripTab's Playwright click-throughs, on GitHub instead of in a working session (Mike's call, 12/8).
+# Run it from the Actions tab: name the flows, or leave the box empty for everything in npm run e2e.
+#
+# It never runs by itself on a pull request: the flows make accounts on TripTab dev, a small free
+# database that stalls when many run at once (AGENTS.md, rule 13). So flows go one at a time, with
+# a pause between, and one that fails gets a second try, since a slow moment on dev looks like a bug.
+name: Click-throughs
+
+on:
+  workflow_dispatch:
+    inputs:
+      flows:
+        description: "Flow names, space separated (such as: ask-flow span-flow). Empty runs them all."
+        required: false
+        default: ""
+  # TEMPORARY, for this branch only: runs the flows named in app/e2e/.run-list. Removed before merging.
+  push:
+    branches: [claude/project-thread-k742za]
+    paths: ["app/e2e/.run-list"]
+
+concurrency:
+  group: click-throughs
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  flows:
+    name: Flows
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - run: npm ci
+      # Kept out of the app's own packages: only the flows use it.
+      - name: Install Playwright
+        run: |
+          npm install --prefix "$RUNNER_TEMP/pw" playwright@1.63.0
+          "$RUNNER_TEMP/pw/node_modules/.bin/playwright" install --with-deps chromium
+      - name: Start the app against TripTab dev
+        run: |
+          cp .env.example .env.local
+          (npm run dev > "$RUNNER_TEMP/dev.log" 2>&1 &)
+          for i in $(seq 60); do curl -sf http://localhost:5173 > /dev/null && exit 0; sleep 1; done
+          cat "$RUNNER_TEMP/dev.log"; exit 1
+      - name: Click through
+        env:
+          FLOWS: ${{ inputs.flows }}
+          NODE_PATH: ${{ runner.temp }}/pw/node_modules
+          OUT: ${{ runner.temp }}/click-throughs
+        run: bash scripts/click-throughs.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: click-throughs
+          path: ${{ runner.temp }}/click-throughs
+          retention-days: 7
