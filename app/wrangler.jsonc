@@ -1,6 +1,7 @@
 {
-  // TripTab on Cloudflare Workers (Build 3, Advanced lane). The pages and files are static; the one
-  // bit of Worker code (worker/index.ts) takes email for trips' addresses (email-in, 11/20).
+  // TripTab on Cloudflare Workers (Build 3, Advanced lane). The pages and files are static; the
+  // Worker code (worker/index.ts) takes email for trips' addresses (email-in, 11/20) and gives a
+  // trip's group link its own preview in chat apps (12/23).
   // Cloudflare's Workers Builds runs app/scripts/cloudflare-build.sh (the tests, then the build into
   // dist/) and deploys main to triptab.org only once the tests pass; other branches get a Preview.
   "$schema": "node_modules/wrangler/config-schema.json",
@@ -12,7 +13,9 @@
     "binding": "ASSETS",
     // The app picks the screen in the browser (react-router), so a path that isn't a file, like
     // /join/abc or /trips/123, gets index.html instead of a 404.
-    "not_found_handling": "single-page-application"
+    "not_found_handling": "single-page-application",
+    // Group links go through the Worker first, which writes the trip's preview into the page.
+    "run_worker_first": ["/join/*"]
   },
   // Production lives on the domain only. Pull request Previews get their own workers.dev address,
   // built against TripTab dev, so a Preview never touches real users.
@@ -20,11 +23,26 @@
   "workers_dev": false,
   // Where the email handler sends a trip's mail: production's inbox-email function (a public
   // address). Its shared secret, INBOX_SECRET, is a Worker secret Mike sets in Cloudflare.
-  "vars": { "INBOX_URL": "https://pptzbogslzicfyjooqra.supabase.co/functions/v1/inbox-email" },
+  // SUPABASE_URL and SUPABASE_KEY are production's public values, for a group link's preview: the
+  // same two cloudflare-build.sh builds the app with (src/lib/linkPreview.test.ts checks they match).
+  "vars": {
+    "INBOX_URL": "https://pptzbogslzicfyjooqra.supabase.co/functions/v1/inbox-email",
+    "SUPABASE_URL": "https://pptzbogslzicfyjooqra.supabase.co",
+    "SUPABASE_KEY": "sb_publishable_-_AJFvHpurCuAHnKjIEuvQ__xAzXCJ_"
+  },
   // Workers Logs (Build 5): the site's runtime logs in Cloudflare, free up to 200,000 lines a day.
-  "observability": { "enabled": true },
+  // Not one line per request, though: a group link's address lets its holder join, so it stays out
+  // of the logs. Errors and what the code logs itself still show.
+  "observability": { "enabled": true, "logs": { "enabled": true, "invocation_logs": false } },
   "preview_urls": true,
-  // Workers Builds deploys a branch with `wrangler preview`, which won't run without this block. It
-  // stays empty: assets and compatibility settings above apply to Previews too.
-  "previews": {}
+  // Workers Builds deploys a branch with `wrangler preview`, which won't run without this block. The
+  // assets and compatibility settings above apply to Previews too; vars and logs don't, so a Preview
+  // gets TripTab dev's public values here.
+  "previews": {
+    "vars": {
+      "SUPABASE_URL": "https://iivseqkvixmvcpldarqy.supabase.co",
+      "SUPABASE_KEY": "sb_publishable_wXWIUwViR_2h7G1VsubAkA_eTKSWSgJ"
+    },
+    "observability": { "enabled": true, "logs": { "enabled": true, "invocation_logs": false } }
+  }
 }

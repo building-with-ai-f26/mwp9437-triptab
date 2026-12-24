@@ -373,7 +373,8 @@ export function RecordPaymentDialog({
   meId: string | null;
   canEdit: boolean;
   onClose: () => void;
-  onSave: (draft: PaymentDraft) => Promise<void>;
+  /** False when they decided not to record it after all: the form stays open. */
+  onSave: (draft: PaymentDraft) => Promise<void | false>;
   /**
    * Deleting lives here, inside Edit payment, not as an X on the list's row: the X was too easy to
    * tap by accident (Mike's 12/12 review). It goes to Recently deleted, with Undo.
@@ -403,7 +404,8 @@ function PaymentForm({
   canEdit: boolean;
   editing: boolean;
   onClose: () => void;
-  onSave: (draft: PaymentDraft) => Promise<void>;
+  /** False when they decided not to record it after all: the form stays open. */
+  onSave: (draft: PaymentDraft) => Promise<void | false>;
   onDelete?: () => Promise<void>;
 }) {
   const others = travelers.filter((t) => t.id !== meId);
@@ -433,7 +435,7 @@ function PaymentForm({
     setBusy(true);
     setError(null);
     try {
-      await onSave({ from, to, cents: toCents(typed), paidOn, method, note });
+      if ((await onSave({ from, to, cents: toCents(typed), paidOn, method, note })) === false) setBusy(false);
     } catch (err) {
       setError((err as Error).message);
       setBusy(false);

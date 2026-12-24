@@ -130,6 +130,7 @@ export type EventName =
   | "signed in"
   | "home screen opened"
   | "home screen hint"
+  | "home screen steps opened"
   | "saved copy shown"
   | "google linked"
   | "trip created"

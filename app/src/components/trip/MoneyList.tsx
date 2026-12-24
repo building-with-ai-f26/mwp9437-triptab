@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Banknote, Receipt, type LucideIcon } from "lucide-react";
 import type { ExpenseRow, Payment } from "../../lib/api";
 import { dollars, longDay, type Item, type Traveler } from "../../lib/model";
-import { filterLines, METHOD_LABEL, MONEY_KIND_SHORT, MONEY_KINDS, moneyLines, nameOf, yourPart, type MoneyKind, type MoneyLine } from "../../lib/moneyLines";
+import { filterLines, METHOD_LABEL, MONEY_KIND_SHORT, MONEY_KINDS, moneyLines, nameOf, paidByNames, yourPart, type MoneyKind, type MoneyLine } from "../../lib/moneyLines";
 import { KIND_ICON } from "./Timeline";
 
 /**
@@ -140,7 +140,7 @@ export function MoneyList({
                   <span className="min-w-0 flex-1">
                     <span className="block truncate font-medium">{l.title}</span>
                     <span className="block truncate text-xs text-muted-foreground">
-                      {when} · {name(l.paidBy)} paid
+                      {when} · {paidByNames(l.expense, travelers, meId)} paid
                     </span>
                   </span>
                   <span className="shrink-0 text-right">
