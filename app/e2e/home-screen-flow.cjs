@@ -195,7 +195,7 @@ async function run(browser, label, opts, r) {
   await ctx.setOffline(true);
   await p.goto(`${h.BASE}/trips`);
   await banner.waitFor();
-  await p.getByRole('button', { name: 'Sign out' }).click();
+  await p.getByTestId('account-card').getByRole('button', { name: 'Sign out' }).click();
   await p.waitForURL(/sign-in/);
   r.signOutClears = (await savedKeys(p)).length === 0;
   await p.goto(url);
@@ -218,7 +218,7 @@ async function run(browser, label, opts, r) {
   await p.waitForFunction(() => localStorage.getItem('triptab.saved.trip'));
   const p2 = await ctx.newPage();
   await p2.goto(`${h.BASE}/trips`);
-  await p2.getByRole('button', { name: 'Sign out' }).click();
+  await p2.getByTestId('account-card').getByRole('button', { name: 'Sign out' }).click();
   await p2.waitForURL(/sign-in/);
   await p.waitForURL(/sign-in/);
   await p.waitForTimeout(1500);
@@ -239,8 +239,51 @@ async function run(browser, label, opts, r) {
   await a.getByRole('button', { name: 'Continue with Google' }).click();
   const google = await leaving;
   r.googleComesBack = google.searchParams.get('redirect_to') === `${h.BASE}/sign-in?next=%2Ftrips` && Boolean(google.searchParams.get('code_challenge')) &&
+    google.searchParams.get('prompt') === 'select_account' &&
     (await app.storageState()).origins.some((o) => o.localStorage.some((i) => i.name.endsWith('code-verifier')));
   await a.goto(`${h.BASE}/`);
+  await h.signIn(a, `home-${label}`);
+  await a.waitForURL(/\/trips$/);
+  await a.getByRole('heading', { name: 'My trips' }).waitFor();
+  // Wrong account? It says which one this is, on My trips and on You, with the way out (Mike, 12/23).
+  const account = a.getByTestId('account-card');
+  await a.getByTestId('trips-upcoming').or(a.getByTestId('trips-now')).or(a.getByTestId('trips-past')).first().waitFor();
+  await account.scrollIntoViewIfNeeded();
+  r.saysWhichAccount = /Signed in as \S+@example\.com/.test(await account.innerText());
+  r.accountFits = (await h.overflowX(a)) === 0;
+  await h.shot(a, `home-screen-account-${label}`);
+  await a.goto(`${h.BASE}/you`);
+  await account.getByRole('button', { name: 'Sign out' }).waitFor();
+  await a.getByRole('button', { name: 'Save' }).waitFor();
+  await h.shot(a, `home-screen-you-${label}`);
+  await a.goto(`${h.BASE}/trips`);
+  // A Google account goes straight to Google's list of accounts, signed out here first. (The flow can't
+  // sign in with Google, so the account's own record says it did.)
+  await a.evaluate(() => {
+    const k = Object.keys(localStorage).find((x) => /^sb-.*-auth-token$/.test(x));
+    const s = JSON.parse(localStorage.getItem(k));
+    s.user.identities = [{ provider: 'google' }];
+    localStorage.setItem(k, JSON.stringify(s));
+  });
+  await a.reload();
+  await account.getByRole('button', { name: 'Use another Google account' }).waitFor();
+  await a.getByTestId('trips-upcoming').or(a.getByTestId('trips-now')).or(a.getByTestId('trips-past')).first().waitFor();
+  await account.scrollIntoViewIfNeeded();
+  await a.waitForTimeout(600);
+  await h.shot(a, `home-screen-account-google-${label}`);
+  await app.setOffline(true);
+  await account.getByRole('button', { name: 'Use another Google account' }).click();
+  await account.getByRole('alert').waitFor();
+  r.switchOfflineStaysIn = (await account.count()) === 1;
+  await app.setOffline(false);
+  const switching = new Promise((ok) => a.route('**/auth/v1/authorize**', (route) => (ok(new URL(route.request().url())), route.abort())));
+  await account.getByRole('button', { name: 'Use another Google account' }).click();
+  const other = await switching;
+  r.switchAsksWhich = other.searchParams.get('prompt') === 'select_account' && other.searchParams.get('redirect_to') === `${h.BASE}/sign-in?next=%2Ftrips`;
+  await a.waitForTimeout(1500); // Google was cut off above; let that settle.
+  await a.goto(`${h.BASE}/trips`);
+  await a.waitForURL(/sign-in/);
+  r.switchSignedOut = true;
   await h.signIn(a, `home-${label}`);
   await a.waitForURL(/\/trips$/);
   await a.getByRole('heading', { name: 'My trips' }).waitFor();
@@ -251,7 +294,7 @@ async function run(browser, label, opts, r) {
   await app.close();
   await ctx.close();
 
-  const quick = ['visitorKeepsNothing', 'keptAfterSignIn', 'hintOnce', 'offlinePlan', 'noEditing', 'noExploreOrMap', 'planReadOnly', 'tabsWork', 'listOffline', 'expiredOpens', 'otherTripSaysSo', 'liveAgain',
+  const quick = ['saysWhichAccount', 'accountFits', 'switchOfflineStaysIn', 'switchAsksWhich', 'switchSignedOut', 'visitorKeepsNothing', 'keptAfterSignIn', 'hintOnce', 'offlinePlan', 'noEditing', 'noExploreOrMap', 'planReadOnly', 'tabsWork', 'listOffline', 'expiredOpens', 'otherTripSaysSo', 'liveAgain',
     'deployShows', 'deployKept', 'offlineIsNewBuild', 'rollbackShows', 'rollbackKept', 'halfDeployKeepsWhole', 'thenCatchesUp', 'signOutClears', 'nothingAfter', 'nothingInCaches', 'onlineSignOutClears', 'googleComesBack', 'noHintInApp', 'opensSignedIn'];
   r.failed = quick.filter((k) => r[k] !== true);
   if (r.overflow > 0) r.failed.push('overflow');

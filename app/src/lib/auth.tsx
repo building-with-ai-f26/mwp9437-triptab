@@ -17,6 +17,8 @@ interface AuthState {
   signInOptionsKnown: boolean;
   /** Leaves for Google; the browser comes back to `returnPath` on this site, signed in. */
   signInWithGoogle: (returnPath: string) => Promise<string | null>;
+  /** Signs out here, then opens Google's list of accounts to pick a different one. */
+  switchGoogle: () => Promise<string | null>;
   /** This account can sign in with Google (Google sign-in, or Google linked to it). */
   hasGoogle: boolean;
   /**
@@ -39,6 +41,12 @@ interface AuthState {
   refreshUser: () => Promise<void>;
   signOut: () => Promise<void>;
 }
+
+/**
+ * Google always shows its list of accounts (Mike's 12/23 report). Without this it signs straight back in
+ * with the last one used, so a wrong pick can't be undone by signing out.
+ */
+const ASK_WHICH_ACCOUNT = { prompt: "select_account" };
 
 const AuthContext = createContext<AuthState | null>(null);
 
@@ -143,7 +151,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const signInWithGoogle = async (returnPath: string) => {
     const { error } = await supabase.auth.signInWithOAuth({
       provider: "google",
-      options: { redirectTo: `${window.location.origin}${returnPath}` },
+      options: { redirectTo: `${window.location.origin}${returnPath}`, queryParams: ASK_WHICH_ACCOUNT },
     });
     return error ? "Couldn't reach Google. Try again, or use your email." : null;
   };
@@ -151,7 +159,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const linkGoogle = async (returnPath: string) => {
     const { error } = await supabase.auth.linkIdentity({
       provider: "google",
-      options: { redirectTo: `${window.location.origin}${returnPath}` },
+      options: { redirectTo: `${window.location.origin}${returnPath}`, queryParams: ASK_WHICH_ACCOUNT },
     });
     if (!error) return null;
     if (/manual linking/i.test(error.message) || (error as { code?: string }).code === "manual_linking_disabled") {
@@ -207,6 +215,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (error) await supabase.auth.signOut({ scope: "local" });
   };
 
+  const switchGoogle = async () => {
+    // Checked first: signed out with no connection, there would be no way back in.
+    if (!navigator.onLine) return "No connection. Switch accounts once you're back online.";
+    await signOut();
+    return signInWithGoogle("/sign-in?next=%2Ftrips");
+  };
+
   return (
     <AuthContext.Provider
       value={{
@@ -218,6 +233,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         signInOptionsKnown,
         signInWithGoogle,
         hasGoogle: Boolean(session?.user?.identities?.some((i) => i.provider === "google")),
+        switchGoogle,
         linkGoogle,
         sendPasswordReset,
         setNewPassword,

@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import { TopBar } from "../components/TopBar";
 import { ConfirmBanner } from "../components/ConfirmBanner";
 import { HelpButton, HelpFooter, useHelp } from "../components/Help";
+import { AccountCard } from "../components/AccountCard";
 import { LinkGoogle } from "../components/LinkGoogle";
 import { HomeScreenHint } from "../components/HomeScreenHint";
 import { SavedCopyBanner } from "../components/SavedCopy";
@@ -129,12 +130,15 @@ export default function Trips() {
             <Plus /> <span className="hidden sm:inline">New trip</span>
           </Button>
           <Button variant="glass" size="sm" onClick={() => navigate("/you")} aria-label="You: your profile">
-            <UserRound /> <span className="hidden sm:inline">You</span>
+            <UserRound /> You
           </Button>
           <HelpButton help={help} />
-          <Button variant="ghost" size="sm" onClick={signOut} aria-label="Sign out">
-            <LogOut /> <span className="hidden sm:inline">Sign out</span>
-          </Button>
+          {/* On a phone this was a bare icon nobody could place (Mike, 12/23): there it's in Your account, below. */}
+          <span className="hidden sm:contents">
+            <Button variant="ghost" size="sm" onClick={signOut}>
+              <LogOut /> Sign out
+            </Button>
+          </span>
         </TopBar>
         {saved ? (
           <SavedCopyBanner at={saved}>{kept ? <>{kept} opens, to read. The others open once you're back online.</> : "Your trips open once you're back online."}</SavedCopyBanner>
@@ -233,6 +237,7 @@ export default function Trips() {
           )}
           {trips && trips.length > 0 && !saved && <HomeScreenHint />}
           <LinkGoogle />
+          <AccountCard noTrips={trips?.length === 0} />
         </main>
         <HelpFooter help={help} />
       </div>

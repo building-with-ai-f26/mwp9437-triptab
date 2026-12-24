@@ -7,6 +7,7 @@ import { myProfile, saveMyPrefs, saveMyProfile, type Profile } from "../lib/api"
 import { ACTIVITIES, CUISINES, tasteLabel } from "../lib/tastes";
 import { nameOf, useAuth } from "../lib/auth";
 import { phoneAsTyped, zelleLabel } from "../lib/pay";
+import { AccountCard } from "../components/AccountCard";
 import { ForwardFrom } from "../components/ForwardFrom";
 import { photoFor } from "../lib/photos";
 import { supabase } from "../lib/supabase";
@@ -91,6 +92,7 @@ export default function You() {
           <HelpButton help={help} />
         </TopBar>
         <main className="mx-auto max-w-xl px-4 py-6 sm:px-6 sm:py-8">
+          <AccountCard className="mb-5" />
           {profile === undefined && <Spinner label="Loading your profile" />}
           {profile === null && <ErrorNote>Your profile couldn't be loaded. Try again in a moment.</ErrorNote>}
           {profile && (
@@ -101,7 +103,7 @@ export default function You() {
               <Row label="Name" hint="How the group sees you when you join a trip. Trips you're already on keep the name you have there.">
                 <input className="field" value={name} maxLength={60} autoComplete="name" onChange={(e) => (setName(e.target.value), edit())} />
               </Row>
-              <Row label="Email" hint="The email you sign in with. It isn't changed here.">
+              <Row label="Email" hint="The email you sign in with. To use a different account, see Your account above.">
                 <p className="break-all rounded-xl bg-white/50 px-3 py-2.5 text-sm text-foreground" data-testid="you-email">
                   {user?.email}
                 </p>
