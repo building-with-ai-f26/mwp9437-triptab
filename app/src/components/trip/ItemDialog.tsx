@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { CalendarDays, ChevronRight, CircleDollarSign, Clock, ExternalLink, FileUp, Shuffle, Sparkles, Trash2 } from "lucide-react";
+import { CalendarDays, ChevronRight, CircleDollarSign, Clock, ExternalLink, FileUp, Plus, Shuffle, Sparkles, Trash2 } from "lucide-react";
 import { Button, DarkField, Dialog, Segmented } from "../ui";
 import {
   addDays,
@@ -46,7 +46,8 @@ import { travelPlacement, type TravelWhenValue } from "../../lib/travelTimes";
 import { searchAddresses, type AddressPlace } from "../../lib/places";
 import { PlanView } from "./PlanView";
 import { track } from "../../lib/analytics";
-import { planPrice, type PaidTotal } from "../../lib/schedule";
+import { planPrice, readPayment, type NewPayment, type PaidTotal, type PaymentDraft } from "../../lib/schedule";
+import { PaymentFields } from "./PaymentSchedule";
 import { confirmFirst } from "../../lib/confirm";
 
 export interface ItemDialogState {
@@ -73,7 +74,9 @@ export type PaidNow =
     }
   | { mode: "own"; cents: number; withPoints: boolean; foreign?: { currency: string; cents: number } | null }
   // Paid, the amount not known yet: Confirmed now, and adding it goes on your Actions list (C27).
-  | { mode: "later" };
+  | { mode: "later" }
+  // Several payments (12/23): a deposit and the rest, or a few people each paying a check.
+  | { mode: "parts"; payments: NewPayment[] };
 
 /**
  * Add or edit a plan. Owners only: viewers see the plan read-only (Build 3 adds opting in or out).
@@ -304,7 +307,10 @@ function ItemForm({
   // New plans only: who pays (a default by kind until you pick), and whether it's already paid.
   const [payMode, setPayMode] = useState<PayMode>(it?.pay_mode ?? defaultPayMode(state.kind));
   const [payPicked, setPayPicked] = useState(false);
-  const [paid, setPaid] = useState(false);
+  const [paidHow, setPaidHow] = useState<"no" | "yes" | "parts">("no");
+  // Several payments go on one bill; each-pays-their-own has a line a person instead.
+  const parts = paidHow === "parts" && payMode === "split";
+  const paid = paidHow === "yes" || parts;
   const [paidAmount, setPaidAmount] = useState("");
   // A cost typed in another currency (C33, Mike's call 11/21): new plans only; an existing plan's
   // real cost goes in through Confirm, which has its own.
@@ -313,6 +319,9 @@ function ItemForm({
   const paidRate = useUsdRate(paidCurrency);
   const estRate = useUsdRate(estCurrency);
   const [paidBy, setPaidBy] = useState(meId ?? travelers[0]?.id ?? "");
+  const blankPart = (isPaid: boolean): PaymentDraft => ({ paid: isPaid, amount: "", currency: "USD", day: "", payer: meId ?? travelers[0]?.id ?? "", charged: "" });
+  // A stay's second payment is most often the balance, still to come; a dinner's is someone else's check.
+  const [payParts, setPayParts] = useState<PaymentDraft[]>(() => [blankPart(true), blankPart(state.kind !== "stay")]);
   const [points, setPoints] = useState(false);
   // Cost starts folded, so a plan with no cost (skiing on a season pass) doesn't face five
   // money questions (11/17 pod feedback).
@@ -383,13 +392,20 @@ function ItemForm({
       }, [])
     : [];
   const paidNow = !it && paid;
+  const partsNow = !it && parts;
+  // An empty payment is one not used; anything typed in one has to read as a payment.
+  const typedParts = payParts.filter((p) => p.amount.trim() !== "");
+  const partPayments = typedParts.map(readPayment);
+  const partsReady = partPayments.filter((p) => p !== null);
   // Paid with no amount typed is fine: the amount comes later, as a to-do (C27, Mike's call 11/21).
-  const amountLater = paidNow && paidAmount.trim() === "" && !(payMode === "own" && points);
+  const amountLater = paidNow && !partsNow && paidAmount.trim() === "" && !(payMode === "own" && points);
   const paidTyped = paidAmount.trim() === "" ? 0 : parseDollars(paidAmount);
-  const paidBad = !amountLater && (Number.isNaN(paidTyped) || paidTyped < 0);
-  const paidForeign = paidNow && !amountLater && !paidBad && paidTyped > 0 && paidCurrency !== "USD" ? { currency: paidCurrency, cents: toCents(paidTyped) } : null;
+  const paidBad = !partsNow && !amountLater && (Number.isNaN(paidTyped) || paidTyped < 0);
+  const paidForeign = paidNow && !partsNow && !amountLater && !paidBad && paidTyped > 0 && paidCurrency !== "USD" ? { currency: paidCurrency, cents: toCents(paidTyped) } : null;
   const paidInput: PaidNow | undefined = !paidNow || paidBad || (paidForeign && !paidRate)
     ? undefined
+    : partsNow
+    ? { mode: "parts", payments: partsReady }
     : amountLater
       ? { mode: "later" }
       : payMode === "own"
@@ -436,7 +452,10 @@ function ItemForm({
     ...(paidForeign && paidRate === undefined ? ["Looking up today's rate..."] : []),
     ...(!paidNow && estForeign && !estAsSaved && estRate === null ? [`Couldn't get today's rate for ${estCurrency}. Type the estimate in USD for now.`] : []),
     ...(!paidNow && estForeign && !estAsSaved && estRate === undefined ? ["Looking up today's rate..."] : []),
-    ...(paidNow && !amountLater && payMode === "split" && !paidBy ? ["Pick who paid."] : []),
+    ...(paidNow && !partsNow && !amountLater && payMode === "split" && !paidBy ? ["Pick who paid."] : []),
+    ...(partsNow && !typedParts.length ? ["Enter at least one payment's amount."] : []),
+    ...(partsNow && partsReady.length < typedParts.length ? ["Check each payment: an amount like 120 or $120, and who paid."] : []),
+    ...(partsNow && extraDays.length ? ["Several payments go on one plan: uncheck the other days, or log one cost."] : []),
   ];
   const problems = [...validateItem(input, tripNow), ...(linked.problem ? [linked.problem] : []), ...costProblems];
   // Non-travel plans: the run of parts covered, as indexes into PARTS.
@@ -551,7 +570,9 @@ function ItemForm({
 
   // A plan that's paid in full shows what it cost in place of its estimate.
   const settled = it && hasCost ? paidTotal : null;
-  const costSummary = paidNow
+  const costSummary = partsNow
+    ? `${typedParts.length || "several"} payment${typedParts.length === 1 ? "" : "s"}`
+    : paidNow
     ? "paid, logging it now"
     : scheduleCents != null
       ? `about ${dollars(scheduleCents)}`
@@ -1144,7 +1165,7 @@ function ItemForm({
                 hint={
                   payMode === "own"
                     ? "Each person going logs their own price (flights, lift passes). Prices stay private and never go into Settle up."
-                    : "One person pays and it's split among who's in. If one person buys for only some of the group, pick Everyone pays their own: they select who they bought for when they log their cost."
+                    : "One person pays, or a few do, and it's split among who's in. If one person buys for only some of the group, pick Everyone pays their own: they select who they bought for when they log their cost."
                 }
               >
                 <Segmented
@@ -1163,17 +1184,50 @@ function ItemForm({
               <DarkField group label="Already booked and paid?">
                 <Segmented
                   label="Already booked and paid?"
-                  value={paid ? "yes" : "no"}
-                  onChange={(v) => setPaid(v === "yes")}
+                  value={parts ? "parts" : paid ? "yes" : "no"}
+                  onChange={setPaidHow}
                   options={[
                     { value: "no", label: "Not yet" },
                     { value: "yes", label: "Yes, log it now" },
+                    ...(payMode === "split" ? [{ value: "parts" as const, label: "In several payments" }] : []),
                   ]}
                 />
+                {payMode === "split" && !paid && (
+                  <span className="mt-1.5 block text-xs text-white/70">Several payments: a deposit now and the rest later, or a few people each picking up a check.</span>
+                )}
               </DarkField>
             </>
           )}
-          {paidNow && (
+          {partsNow && (
+            <div className="mb-3 space-y-3" data-testid="new-payments">
+              {payParts.map((p, i) => (
+                <div key={i} role="group" aria-label={`Payment ${i + 1}`} className="space-y-2 rounded-2xl bg-white/5 p-3">
+                  <div className="flex min-h-9 items-center justify-between gap-2">
+                    <p className="text-sm font-semibold text-white">Payment {i + 1}</p>
+                    {payParts.length > 1 && (
+                      <button
+                        type="button"
+                        className="grid size-9 place-items-center rounded-full text-white/70 hover:bg-white/10 hover:text-white"
+                        aria-label={`Remove payment ${i + 1}`}
+                        onClick={() => setPayParts((all) => all.filter((_, k) => k !== i))}
+                      >
+                        <Trash2 className="size-4" />
+                      </button>
+                    )}
+                  </div>
+                  <PaymentFields value={p} onChange={(v) => setPayParts((all) => all.map((x, k) => (k === i ? v : x)))} travelers={travelers} meId={meId} />
+                </div>
+              ))}
+              <Button type="button" size="sm" variant="light" onClick={() => setPayParts((all) => [...all, { ...blankPart(true), currency: all[all.length - 1]?.currency ?? "USD" }])}>
+                <Plus /> Another payment
+              </Button>
+              <p className="text-xs text-white/70">
+                What's paid is split evenly among {kind === "flight" ? "whoever is on the flight (you, to start)" : "everyone on the trip"}, and each person gets credit for what they
+                paid. What's still to pay waits as coming up. Change the split from the plan afterwards.
+              </p>
+            </div>
+          )}
+          {paidNow && !partsNow && (
             <div className="mb-3 rounded-2xl bg-white/5 p-3">
               <DarkField label={payMode === "own" ? (points ? "Cash value or fees (optional)" : "What you paid") : isStay ? "What it cost in total" : "What it cost"}>
                 <span className="flex gap-2">
@@ -1262,7 +1316,7 @@ function ItemForm({
               </span>
               {scheduleCents != null && estAsSaved ? (
                 <span className="mt-1 block text-xs text-white/70" data-testid="fx-est-about">
-                  About {dollars(scheduleCents)}: what's been charged so far plus the rest at today's rate, as on the payment schedule.
+                  About {dollars(scheduleCents)}: what's been charged so far plus the rest at today's rate, as under Payments.
                 </span>
               ) : estAsSaved && estCents != null ? (
                 <span className="mt-1 block text-xs text-white/70" data-testid="fx-est-about">

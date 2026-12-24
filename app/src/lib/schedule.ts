@@ -5,6 +5,7 @@
  * Pure functions, tested offline (schedule.test.ts).
  */
 import { longDay } from "./model";
+import { parseDollars, toCents } from "./money";
 import { splitByWeight } from "./split";
 
 export interface PlanPayment {
@@ -268,4 +269,49 @@ export type LoggedAs = "part" | "extra";
 export function loggedRemainder(billCents: number, cents: number, as: LoggedAs): number | null {
   if (as === "extra") return billCents;
   return cents < billCents ? billCents - cents : null;
+}
+
+export interface NewPayment {
+  /** In `currency`'s cents, as written on the booking. */
+  amount: number;
+  currency: string;
+  /** Paid: the day it was paid; not yet: the day it's due. */
+  due_day: string | null;
+  paid: boolean;
+  paid_by: string;
+  /** Paid in another currency: what the card charged, in US cents, when it's known. */
+  charged_cents: number | null;
+}
+
+/** A payment as it's being typed. */
+export interface PaymentDraft {
+  paid: boolean;
+  amount: string;
+  currency: string;
+  day: string;
+  payer: string;
+  charged: string;
+}
+
+/** Typed dollars as cents, or NaN; empty is null. */
+export const typedCents = (v: string): number | null => {
+  if (v.trim() === "") return null;
+  const n = parseDollars(v);
+  return Number.isNaN(n) ? NaN : toCents(n);
+};
+
+/** What's typed as a payment, or null while something's missing or wrong. */
+export function readPayment(d: PaymentDraft): NewPayment | null {
+  const cents = typedCents(d.amount);
+  const charged = typedCents(d.charged);
+  if (cents == null || Number.isNaN(cents) || cents <= 0 || !d.payer) return null;
+  if (charged != null && (Number.isNaN(charged) || charged <= 0)) return null;
+  return {
+    amount: cents,
+    currency: d.currency,
+    due_day: d.day || null,
+    paid: d.paid,
+    paid_by: d.payer,
+    charged_cents: d.paid && d.currency !== "USD" ? charged : null,
+  };
 }

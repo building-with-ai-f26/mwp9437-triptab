@@ -63,8 +63,8 @@ import { shortDate } from "../lib/schedule";
 import { confirmFirst } from "../lib/confirm";
 import { mapsLink } from "../lib/maps";
 import { foreignLabel, toUsdCents, usdRate } from "../lib/rates";
-import { balanceOf, loggedRemainder, mergeSchedule, paidInAll, paymentTodoTitle, planPrice, scheduleLabel, summarize, type LoggedAs, type PlanPayment } from "../lib/schedule";
-import { PaymentSchedule, type NewPayment } from "../components/trip/PaymentSchedule";
+import { balanceOf, loggedRemainder, mergeSchedule, paidInAll, paymentTodoTitle, planPrice, scheduleLabel, summarize, type LoggedAs, type NewPayment, type PlanPayment } from "../lib/schedule";
+import { PaymentSchedule } from "../components/trip/PaymentSchedule";
 import type { DescribeResult, ItemInput } from "../lib/api";
 import type { PaidNow } from "../components/trip/ItemDialog";
 import {
@@ -866,6 +866,22 @@ export default function TripPage({ sample }: { sample?: TripBundle } = {}) {
   /** A payment's dollars: what the card charged when it's paid and known, else as typed, or today's rate. */
   const newPaymentDollars = async (p: NewPayment): Promise<number> => (p.paid && p.charged_cents != null ? p.charged_cents : paymentDollars(p.amount, p.currency));
 
+  /** A payment as its row, with its to-do made: one still to pay, with a date, goes on its payer's list, due that day. */
+  const paymentRow = async (item: Item, p: NewPayment, position: number, usd: number): Promise<PlanPaymentInput> => ({
+    position,
+    amount_cents: usd,
+    currency: p.currency === "USD" ? null : p.currency,
+    foreign_cents: p.currency === "USD" ? null : p.amount,
+    due_day: p.paid ? null : p.due_day,
+    paid: p.paid,
+    paid_on: p.paid ? (p.due_day ?? new Date().toISOString().slice(0, 10)) : null,
+    paid_by: p.paid_by,
+    action_id:
+      !p.paid && p.due_day
+        ? await addAction(trip.id, paymentTodoTitle(item.title, position), p.paid_by, dueDayOk(p.due_day, trip.end_date) ? p.due_day : null)
+        : null,
+  });
+
   /**
    * A payment added to a plan; the database then sets the plan's bill to what's been paid. A cost
    * already logged stays, as payment 1: whole when the new payment is on top of it, or less the new one
@@ -895,23 +911,7 @@ export default function TripPage({ sample }: { sample?: TripBundle } = {}) {
       });
     }
     const position = rows.length ? Math.max(...rows.map((r) => r.position)) + 1 : kept.length;
-    // A payment still to pay, with a date, goes on its payer's Actions list, due that day.
-    const action =
-      !p.paid && p.due_day
-        ? await addAction(trip.id, paymentTodoTitle(item.title, position), p.paid_by, dueDayOk(p.due_day, trip.end_date) ? p.due_day : null)
-        : null;
-    const row: PlanPaymentInput = {
-      position,
-      amount_cents: usd,
-      currency: p.currency === "USD" ? null : p.currency,
-      foreign_cents: p.currency === "USD" ? null : p.amount,
-      due_day: p.paid ? null : p.due_day,
-      paid: p.paid,
-      paid_on: p.paid ? (p.due_day ?? new Date().toISOString().slice(0, 10)) : null,
-      paid_by: p.paid_by,
-      action_id: action,
-    };
-    await addPlanPayments(trip.id, item.id, [...kept, row]);
+    await addPlanPayments(trip.id, item.id, [...kept, await paymentRow(item, p, position, usd)]);
     track("payment scheduled", { paid: p.paid, has_due: Boolean(p.due_day), foreign: p.currency !== "USD", charged: p.charged_cents != null, payments: rows.length + kept.length + 1, ...(kept.length ? { logged_as: as } : {}) });
     await reload();
   };
@@ -1011,6 +1011,8 @@ export default function TripPage({ sample }: { sample?: TripBundle } = {}) {
    * your own line in the same step. Used by Add a plan and by AI import.
    */
   const createPlan = async (input: ItemInput, paid: PaidNow | undefined, via: "form" | "import" | "ai plan" | "description" | "email") => {
+    // Rates are looked up before anything is saved, so one that fails doesn't leave half a plan.
+    const partsUsd = paid?.mode === "parts" ? await Promise.all(paid.payments.map(newPaymentDollars)) : [];
     const added = await addItem(trip.id, input);
     // Flights are per person: whoever adds one is on it.
     if (added.kind === "flight" && meId) await setGoing(added.id, meId, true);
@@ -1020,10 +1022,16 @@ export default function TripPage({ sample }: { sample?: TripBundle } = {}) {
       part: input.part,
       has_estimate: input.est_cents != null,
       who_pays: added.pay_mode,
-      already_paid: Boolean(paid),
+      already_paid: Boolean(paid) && (paid?.mode !== "parts" || paid.payments.some((p) => p.paid)),
       via,
     });
-    if (paid) await applyPaid(added, paid, "new");
+    if (paid?.mode === "parts") {
+      const rows: PlanPaymentInput[] = [];
+      for (const [i, p] of paid.payments.entries()) rows.push(await paymentRow(added, p, i, partsUsd[i]));
+      // The database makes the plan's bill from the ones already paid.
+      await addPlanPayments(trip.id, added.id, rows);
+      track("payment scheduled", { paid: rows.some((r) => r.paid), has_due: rows.some((r) => r.due_day), foreign: rows.some((r) => r.currency), payments: rows.length, payers: new Set(rows.map((r) => r.paid_by)).size, via: "add a plan" });
+    } else if (paid) await applyPaid(added, paid, "new");
     return added;
   };
 
@@ -1275,19 +1283,25 @@ export default function TripPage({ sample }: { sample?: TripBundle } = {}) {
             />
     </SavedLock>
   );
+  /** A plan's cost logged in full, with no payments yet: the first one added says how it fits. */
+  const loggedCost = (item: Item) => {
+    const bill = scheduleOf(item.id).length ? undefined : expenseByItem.get(item.id);
+    return bill && bill.total_cents > 0 ? { logged: bill.total_cents, loggedBy: bill.paid_by === meId ? "you" : (travelers.find((t) => t.id === bill.paid_by)?.name ?? "someone") } : {};
+  };
   const planCost = (item: Item, brief: boolean) => (
     <>
       {planPanel(item, "cost", brief)}
             {/* A payment schedule (T7): one bill, paid in parts. */}
-            {planPayments && item.pay_mode === "split" && (!brief || scheduleOf(item.id).length > 0) && (
+            {planPayments && item.pay_mode === "split" && (!brief || scheduleOf(item.id).length > 0 || item.status !== "suggested") && (
               <PaymentSchedule
                 item={item}
                 rows={scheduleOf(item.id)}
                 travelers={travelers}
                 meId={meId}
-                canEdit={editable && !brief}
+                canEdit={editable}
+                brief={brief}
+                {...loggedCost(item)}
                 price={planPrice(item)}
-                logged={scheduleOf(item.id).length ? null : (expenseByItem.get(item.id)?.total_cents ?? null)}
                 onAdd={(p, as) => addPayment(item, p, as)}
                 onEdit={(row, p) => editPayment(item, row, p)}
                 onPaid={(row, paid, charged) => setPaymentPaid(row, paid, false, charged ?? null)}
