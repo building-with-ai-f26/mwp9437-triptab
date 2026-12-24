@@ -9,6 +9,7 @@ import { downloadIcs, icsForItems } from "../../lib/ics";
 import { foreignLabel, toUsdCents } from "../../lib/rates";
 import { useUsdRate } from "../../lib/useUsdRate";
 import { CurrencySelect } from "./Currency";
+import { initials, personTone } from "../../lib/initials";
 import { track } from "../../lib/analytics";
 
 /**
@@ -33,6 +34,7 @@ export function PlanPanel({
   votes,
   onVote,
   section,
+  brief = false,
 }: {
   tripName: string;
   item: Item;
@@ -60,6 +62,8 @@ export function PlanPanel({
    * "going" is who's in and Add to calendar, always in view. Both when left out.
    */
   section?: "cost" | "going";
+  /** For reading a plan (12/22): what's paid, who has booked and your own part, with no settings. */
+  brief?: boolean;
 }) {
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -115,9 +119,10 @@ export function PlanPanel({
     </Button>
   );
   return (
-    <div className={section === "cost" ? "space-y-3" : "mb-4 space-y-3 border-b border-white/10 pb-4"}>
+    <div className={section === "cost" ? "space-y-3" : brief ? "space-y-4" : "mb-4 space-y-3 border-b border-white/10 pb-4"}>
       {showCost && (
       <>
+      {!brief && (
       <div>
         <p className="label-luxury mb-1.5 text-white/80">Who pays</p>
         {canEdit && !logged ? (
@@ -146,6 +151,7 @@ export function PlanPanel({
             : "One person pays and it's split among who's in: evenly, or by shares, percent or exact amounts."}
         </p>
       </div>
+      )}
 
       {!own &&
         (item.status === "confirmed" && expense ? (
@@ -165,7 +171,7 @@ export function PlanPanel({
             )}
           </div>
         ) : (
-          canEdit && (
+          canEdit && !brief && (
             <Button className="w-full" onClick={onConfirm}>
               <CircleDollarSign /> {item.status === "confirmed" ? "Add the real cost" : "Confirm with the real cost"}
             </Button>
@@ -205,7 +211,7 @@ export function PlanPanel({
               const has = marked.has(t.id) || Boolean(cover);
               // You change your own; an owner logs for someone who has none, or edits one they entered.
               // A line someone else bought for you is changed on theirs.
-              const mayLog = !cover && (mine || (canEdit && (!has || Boolean(line))));
+              const mayLog = !cover && (mine || (canEdit && !brief && (!has || Boolean(line))));
               const open = editing === t.id;
               return (
                 <li key={t.id} className="px-3 py-2">
@@ -308,7 +314,7 @@ export function PlanPanel({
           </div>
         </div>
       )}
-      {showGoing && billed && (
+      {showGoing && billed && !brief && (
         <p className="rounded-2xl bg-white/5 px-3 py-2.5 text-sm text-white" data-testid="bill-sets-in">
           {meId ? (share != null ? `You're in: your share is ${dollars(share)}. ` : "You're not on this bill. ") : ""}
           <span className="text-white/70">
@@ -332,12 +338,15 @@ export function PlanPanel({
         </div>
       )}
 
-      {showGoing && (
+      {/* To read, everyone's own costs above already name who's in. */}
+      {showGoing && !(brief && own) && (
       <div>
         <p className="label-luxury mb-1.5 text-white/80">
           {flight ? "On this flight" : "Who's in"} ({going.length} of {travelers.length})
         </p>
-        {billed ? (
+        {brief ? (
+          <GoingNames people={going} travelers={travelers} meId={meId} />
+        ) : billed ? (
           <div className="space-y-2">
             <p className="text-sm text-white/80">{going.length ? going.map((t) => t.name).join(", ") : "Nobody yet"}</p>
             {/* Side by side, not stacked (Mike's 11/29 review). */}
@@ -362,7 +371,7 @@ export function PlanPanel({
                   disabled={busy === t.id}
                   onClick={() => set(t.id, !on)}
                   className={`min-h-9 rounded-full px-3 text-sm transition-colors ${
-                    on ? "bg-white/90 font-medium text-foreground" : "border border-white/15 text-white/55 line-through"
+                    on ? "bg-foreground font-medium text-paper" : "border border-white/15 text-white/70 line-through"
                   }`}
                 >
                   {t.name}
@@ -375,13 +384,34 @@ export function PlanPanel({
         )}
       </div>
       )}
-      {showGoing && !billed && <div>{calendarButton}</div>}
+      {showGoing && (!billed || brief) && <div>{calendarButton}</div>}
       {error && (
         <p role="alert" className="rounded-xl bg-red-500/15 px-3 py-2 text-sm text-red-200">
           {error}
         </p>
       )}
     </div>
+  );
+}
+
+/** Who's in, by name, each with the color and initials their card shows. */
+function GoingNames({ people, travelers, meId }: { people: Traveler[]; travelers: Traveler[]; meId: string | null }) {
+  if (!people.length) return <p className="text-sm text-white/80">Nobody yet</p>;
+  return (
+    <ul className="flex flex-wrap gap-x-4 gap-y-2 text-sm text-white">
+      {people.map((t) => (
+        <li key={t.id} className="flex items-center gap-1.5">
+          <span
+            aria-hidden
+            className="grid size-7 place-items-center rounded-full text-[11px] font-bold text-foreground"
+            style={{ background: personTone(travelers.findIndex((x) => x.id === t.id)) ?? undefined }}
+          >
+            {initials(t.name)}
+          </span>
+          {t.id === meId ? "You" : t.name}
+        </li>
+      ))}
+    </ul>
   );
 }
 

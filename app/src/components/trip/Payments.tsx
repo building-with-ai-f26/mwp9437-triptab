@@ -109,7 +109,7 @@ export function SettleDialog({
                             target="_blank"
                             rel="noopener noreferrer"
                             onClick={() => onHandoff(t, "venmo")}
-                            className="inline-flex min-h-9 items-center rounded-full bg-[#1e6aa1] px-3.5 text-sm font-semibold text-white hover:bg-[#185a8a]"
+                            className="inline-flex min-h-9 items-center rounded-full bg-[#1e6aa1] px-3.5 text-sm font-semibold text-paper hover:bg-[#185a8a]"
                           >
                             Pay with Venmo
                           </a>

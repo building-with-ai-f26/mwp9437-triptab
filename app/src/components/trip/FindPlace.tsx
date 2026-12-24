@@ -98,7 +98,7 @@ export function FindPlace({
         </p>
       )}
       {places && (
-        <div className="mt-2 rounded-2xl border border-white/20 bg-white/95 text-foreground shadow-lg" data-testid="find-place-results">
+        <div className="mt-2 rounded-2xl border border-white/20 bg-paper text-foreground shadow-lg" data-testid="find-place-results">
           <div className="flex items-center justify-between gap-2 px-3 pb-1 pt-2">
             <span className="text-xs text-muted-foreground" aria-live="polite">
               {places.length
@@ -132,7 +132,7 @@ export function FindPlace({
               {places.map((p) => {
                 const km = from && p.lat != null && p.lon != null ? kmBetween(from.at, { lat: p.lat, lon: p.lon }) : null;
                 return (
-                  <li key={p.place_id} className="flex w-[78%] shrink-0 snap-start flex-col overflow-hidden rounded-xl border border-border bg-white sm:w-[46%]" data-testid="place-card">
+                  <li key={p.place_id} className="flex w-[78%] shrink-0 snap-start flex-col overflow-hidden rounded-xl border border-border bg-paper sm:w-[46%]" data-testid="place-card">
                     {p.photo && <CardPhoto tripId={tripId} photo={p.photo} root={strip} />}
                     <span className="flex flex-1 flex-col p-3">
                     {p.type && <span className="text-2xs font-semibold uppercase tracking-wide text-primary">{p.type}</span>}
@@ -167,7 +167,7 @@ export function FindPlace({
                           setPlaces(null);
                           track("place picked", { food: p.food, lodging: p.lodging, distance: km != null });
                         }}
-                        className="min-h-11 flex-1 rounded-xl bg-primary px-3 text-sm font-semibold text-white hover:opacity-90"
+                        className="min-h-11 flex-1 rounded-xl bg-primary px-3 text-sm font-semibold text-primary-foreground hover:opacity-90"
                         aria-label={`Pick ${p.name}`}
                       >
                         Pick
@@ -229,7 +229,7 @@ export function CardPhoto({ tripId, photo, root, className = "" }: { tripId: str
         </span>
       )}
       {uri && !failed && photo.by && (
-        <span className="absolute bottom-0 right-0 max-w-full truncate rounded-tl-md bg-black/55 px-1.5 py-0.5 text-2xs text-white">
+        <span className="absolute bottom-0 right-0 max-w-full truncate rounded-tl-md bg-black/55 px-1.5 py-0.5 text-2xs text-paper">
           Photo:{" "}
           {photo.by_uri ? (
             <a href={photo.by_uri} target="_blank" rel="noopener noreferrer" className="underline">

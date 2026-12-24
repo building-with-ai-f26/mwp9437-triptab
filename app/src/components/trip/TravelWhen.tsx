@@ -112,7 +112,7 @@ function PartPick({ label, value, onChange, unsure }: { label: string; value: Da
               aria-checked={on}
               onClick={() => onChange(o.value)}
               className={`min-h-9 rounded-full px-3 text-sm transition-colors ${
-                on ? "bg-primary font-semibold text-white" : "border border-white/15 bg-white/5 text-white/80 hover:bg-white/15"
+                on ? "bg-primary font-semibold text-primary-foreground" : "border border-white/15 bg-white/5 text-white/80 hover:bg-white/15"
               }`}
             >
               {o.text}

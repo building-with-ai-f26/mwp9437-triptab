@@ -5,11 +5,13 @@
 const { chromium } = require('playwright');
 const h = require('./helpers.cjs');
 
+// Due dates must be today or later, so they move with the day the flow runs.
+const inDays = (n) => new Date(Date.now() + n * 864e5).toLocaleDateString('en-CA');
 const TODOS = [
-  ['Book fondue', 'Julia', '2026-12-20'],
-  ['Buy lift passes', 'Mike (you)', '2026-12-10'],
+  ['Book fondue', 'Julia', inDays(12)],
+  ['Buy lift passes', 'Mike (you)', inDays(4)],
   ['Rent skis', 'Sam', ''],
-  ['Pick a restaurant', '', '2026-12-20'],
+  ['Pick a restaurant', '', inDays(12)],
   ['Travel insurance', 'Mike (you)', ''],
 ];
 const EXPECT = {
@@ -23,7 +25,7 @@ const EXPECT = {
 };
 
 const card = (p) => p.locator('section[aria-labelledby="actions-title"]');
-const openTitles = async (p) => (await card(p).getByTestId('todo-open').locator('li p.text-sm').allInnerTexts().catch(() => [])).map((t) => t.trim());
+const openTitles = async (p) => (await card(p).getByTestId('todo-open').locator('li p').allInnerTexts().catch(() => [])).map((t) => t.trim());
 
 const p_empty = async (input) => {
   for (let i = 0; i < 40 && (await input.inputValue()) !== ''; i++) await new Promise((r) => setTimeout(r, 100));
@@ -85,7 +87,7 @@ async function run(browser, label, opts, result) {
   await card(o).locator('details summary', { hasText: '1 done' }).waitFor();
   await show(o, 'Sam', 'Due date');
   await card(o).locator('details summary').click();
-  r.samDone = await card(o).getByTestId('todo-done').locator('li p.text-sm').allInnerTexts();
+  r.samDone = await card(o).getByTestId('todo-done').locator('li p').allInnerTexts();
   r.samOpenNote = await card(o).getByText('None open for this filter.').isVisible();
   await h.shot(o, `todo-sort-done-${label}`);
   await show(o, 'Mine', 'Due date');

@@ -156,7 +156,7 @@ export function ForwardAddress({
         away; from any other address, they wait for an Owner to read them. Nothing is saved until an Owner reviews it.
       </p>
       <div className="mt-2 flex flex-wrap items-center gap-2">
-        <code className="min-w-0 break-all rounded-lg bg-black/25 px-2 py-1 text-xs text-white" data-testid="forward-address-text">
+        <code className="min-w-0 break-all rounded-lg bg-white/5 px-2 py-1 text-xs text-white" data-testid="forward-address-text">
           {address}
         </code>
         <Button

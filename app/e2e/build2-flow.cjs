@@ -17,6 +17,7 @@ const errors = [];
 // usage. PostHog also drops events from browsers that look automated, so the run presents a
 // normal Chrome; the test_run tag is what keeps these events out of the dashboard.
 async function prep(ctx) {
+  await h.autoEdit(ctx);
   await ctx.addInitScript(() => {
     try { localStorage.setItem('triptab.test_run', '1'); } catch {}
     try { localStorage.setItem('triptab.tour_seen', '1'); } catch {}

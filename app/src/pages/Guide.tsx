@@ -58,7 +58,7 @@ const SECTIONS: { id: string; title: string; body: ReactNode }[] = [
           Planned one is solid, a Confirmed one has a green check, and a paid one a green $ check.
         </li>
         <li>
-          <b>Tap a plan</b> to see its details. Say <b>I'm in</b> or <b>I'm out</b>, so the plan and its bill only count
+          <b>Tap a plan</b> to see its details; owners tap <b>Edit</b> there to change it. Say <b>I'm in</b> or <b>I'm out</b>, so the plan and its bill only count
           the people going. The strip at the top of a trip lists every plan with where you stand, <b>You're in</b> or{" "}
           <b>You're out</b>, and a <b>Join</b> or <b>Drop</b> button to change it. On a Suggested plan, tap <b>I want this</b> so the group can see which ideas are popular.
         </li>

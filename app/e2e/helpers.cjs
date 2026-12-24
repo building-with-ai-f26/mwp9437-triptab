@@ -19,9 +19,19 @@ const DESKTOP = {
 const PHONE = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, userAgent: devices['iPhone 13'].userAgent };
 const errors = [];
 
-async function context(browser, opts) {
+/** A plan opens to read, with Edit a tap away (12/22). The flows check the form, so an Owner's Edit
+ *  is tapped as soon as it shows. */
+const autoEdit = (ctx) =>
+  ctx.addInitScript(() => {
+    const tap = () => document.querySelector('dialog[open] [data-testid="plan-edit"]')?.click();
+    new MutationObserver(tap).observe(document, { childList: true, subtree: true, attributes: true, attributeFilter: ['open'] });
+  });
+
+/** Pass { readView: true } to see a plan the way a person does, before Edit. */
+async function context(browser, opts, { readView = false } = {}) {
   // Against a built copy (E2E_BASE), the home screen app's service worker would answer before a flow's faked replies.
   const ctx = await browser.newContext({ serviceWorkers: 'block', ...opts });
+  if (!readView) await autoEdit(ctx);
   await ctx.addInitScript(() => {
     try { localStorage.setItem('triptab.test_run', '1'); } catch {}
     // The flows check other things; tour-flow checks Show me around itself.
@@ -195,4 +205,4 @@ async function openPeople(page) {
   await page.locator('[data-testid="bottom-bar"]:visible, [data-testid="top-tabs"]:visible').getByRole('tab', { name: /People|Trip/ }).click();
 }
 
-module.exports = { sheet, answerSheet, openPeople, openActions, openTravel, addByHand, pickAdd, showDay, openCost, openTimes, run, PW, signIn, joinTrip, withEmail, openAi, OUT, BASE, DESKTOP, PHONE, errors, context, watch, shot, dlg, overflowX, signUp, startSkiTrip, addPlan };
+module.exports = { autoEdit, sheet, answerSheet, openPeople, openActions, openTravel, addByHand, pickAdd, showDay, openCost, openTimes, run, PW, signIn, joinTrip, withEmail, openAi, OUT, BASE, DESKTOP, PHONE, errors, context, watch, shot, dlg, overflowX, signUp, startSkiTrip, addPlan };

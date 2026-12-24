@@ -2,7 +2,7 @@
 // flight, settle up, and a viewer's own view (their share, opting out). Run with the dev server
 // up (npm run dev): node e2e/build3-flow.cjs. Events are tagged test_run in PostHog.
 const path = require('path');
-const { joinTrip, withEmail, openCost, openTravel } = require('./helpers.cjs');
+const { autoEdit, joinTrip, withEmail, openCost, openTravel } = require('./helpers.cjs');
 const { chromium, devices } = require('playwright');
 const OUT = (process.env.E2E_SHOTS || path.join(__dirname, '..', '..', 'docs', 'screenshots'));
 const BASE = 'http://localhost:5173';
@@ -13,6 +13,7 @@ const DESKTOP_UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36
 const PHONE = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, userAgent: devices['iPhone 13'].userAgent };
 
 async function prep(ctx) {
+  await autoEdit(ctx);
   await ctx.addInitScript(() => {
     try { localStorage.setItem('triptab.test_run', '1'); } catch {}
     try { localStorage.setItem('triptab.tour_seen', '1'); } catch {}
@@ -111,7 +112,7 @@ async function addPlan(page, day, slot, f) {
   await g.getByRole('button', { name: 'Add to the tab' }).click();
   await dlg(o).waitFor({ state: 'detached' });
   await o.waitForTimeout(600);
-  result.ownerBalance = await o.locator('section[aria-labelledby="money-title"] .font-display.text-2xl').innerText();
+  result.ownerBalance = await o.locator('[data-testid="my-balance"]').innerText();
   // Every cost and payment, plans included, takes the main column on desktop (Mike's 11/19 review).
   await o.locator('section[aria-labelledby="money-title"]').getByRole('button', { name: /Every cost and payment \(2\)/ }).click();
   const ownerLines = o.locator('section[aria-labelledby="money-lines-title"]');
@@ -119,10 +120,10 @@ async function addPlan(page, day, slot, f) {
   result.ownerLines = (await ownerLines.locator('[data-testid="money-lines"] > li').allInnerTexts()).map((t) => t.replace(/\s+/g, ' '));
   if (!/Fondue at La Caleche.*You paid.*\$120.*you lent \$80/.test(result.ownerLines[0] ?? '')) throw new Error(`the fondue line: ${result.ownerLines[0]}`);
   if (!/Groceries for the chalet.*Priya paid.*\$84.*you borrowed \$42/.test(result.ownerLines[1] ?? '')) throw new Error(`the groceries line: ${result.ownerLines[1]}`);
-  await ownerLines.getByRole('button', { name: /^Plans/ }).click();
+  await ownerLines.getByRole('radio', { name: /^Other/ }).click();
   result.ownerOtherOnly = (await ownerLines.locator('[data-testid="money-lines"] > li').allInnerTexts()).length;
-  if (result.ownerOtherOnly !== 1) throw new Error(`Plans filtered out should leave 1 line, left ${result.ownerOtherOnly}`);
-  await ownerLines.getByRole('button', { name: /^Plans/ }).click();
+  if (result.ownerOtherOnly !== 1) throw new Error(`Other alone should leave 1 line, left ${result.ownerOtherOnly}`);
+  await ownerLines.getByRole('radio', { name: /^All/ }).click();
   await shot(o, 'money-list-desktop');
   await ownerLines.getByText('Fondue at La Caleche').click();
   await dlg(o).getByRole('heading', { name: 'Edit plan' }).waitFor();
@@ -160,7 +161,7 @@ async function addPlan(page, day, slot, f) {
   result.vicFondue = (await v.locator('#day-2027-02-06 .item-card[data-status="confirmed"]').innerText()).replace(/\s+/g, ' ');
   await v.getByRole('tab', { name: 'Money' }).click();
   await v.waitForTimeout(500);
-  result.vicBalance = await v.locator('section[aria-labelledby="money-title"] .font-display.text-2xl').innerText();
+  result.vicBalance = await v.locator('[data-testid="my-balance"]').innerText();
   result.vicCanAddExpense = await v.getByRole('button', { name: 'Expense' }).count();
   result.vicOverflow = await v.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   await shot(v, 'viewer-money-phone');

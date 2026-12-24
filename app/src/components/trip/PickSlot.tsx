@@ -113,7 +113,7 @@ export function PickSlot({
         data-testid="pick-slot"
         data-slot={`${d.date} ${part}`}
         className={`flex min-h-14 w-full min-w-0 flex-col items-stretch justify-start gap-1 rounded-xl p-1 text-left transition ${
-          on ? "bg-primary/15 ring-2 ring-primary" : "hover:bg-white"
+          on ? "bg-primary/15 ring-2 ring-primary" : "hover:bg-paper"
         } ${compact ? "" : "h-full"}`}
       >
         {inner}
@@ -134,7 +134,7 @@ export function PickSlot({
       footer={
         <>
           {error && <p className="mr-auto self-center text-xs font-semibold text-red-300">{error}</p>}
-          <Button variant="ghost" onClick={onClose} className="!text-white">
+          <Button variant="light" onClick={onClose}>
             Cancel
           </Button>
           <Button disabled={!chosen || busy} onClick={() => void add()} data-testid="pick-add">

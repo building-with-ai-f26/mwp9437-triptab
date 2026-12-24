@@ -18,7 +18,8 @@ export const nameOf = (travelers: Traveler[], id: string, meId: string | null): 
 
 export type MoneyKind = "plans" | "expenses" | "payments";
 export const MONEY_KINDS: MoneyKind[] = ["plans", "expenses", "payments"];
-export const MONEY_KIND_LABEL: Record<MoneyKind, string> = { plans: "Plans", expenses: "Other expenses", payments: "Payments" };
+/** The filter's labels, short enough for one row on a phone. */
+export const MONEY_KIND_SHORT: Record<MoneyKind, string> = { plans: "Plans", expenses: "Other", payments: "Payments" };
 
 export type MoneyLine =
   | { kind: "plans" | "expenses"; id: string; day: string | null; title: string; cents: number; paidBy: string; myPart: number | null; own: boolean; expense: ExpenseRow }

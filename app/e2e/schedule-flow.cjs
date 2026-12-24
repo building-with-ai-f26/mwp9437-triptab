@@ -108,7 +108,7 @@ async function run(browser, label, opts, result) {
   r.todoAssignee = await todo.locator('select').inputValue().catch(() => null);
   await p.getByRole('tab', { name: /Money/ }).click();
   const money = p.locator('section[aria-labelledby="money-title"]');
-  r.money = (await money.locator('p.text-xs').first().innerText()).replace(/\s+/g, ' ');
+  r.money = (await money.innerText()).replace(/\s+/g, ' ');
   r.comingUp = (await money.getByTestId('coming-up').innerText()).replace(/\s+/g, ' ');
   await money.scrollIntoViewIfNeeded();
   await h.shot(p, `schedule-money-${label}`);

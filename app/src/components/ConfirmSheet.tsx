@@ -6,7 +6,7 @@ import { Button } from "./ui";
 /**
  * The one in-app question (lib/confirm.ts): a light sheet at the bottom of a phone, a small card in
  * the middle on desktop. It's a native modal <dialog>, so it opens over a dialog that's already up,
- * and it's light so it stands apart from the dark one under it.
+ * and light like the other sheets.
  */
 export function ConfirmSheet() {
   const ask = useSyncExternalStore(onAsking, asking);

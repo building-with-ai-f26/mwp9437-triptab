@@ -1,16 +1,19 @@
-import { useEffect, useRef, type ButtonHTMLAttributes, type ReactNode } from "react";
+import { useEffect, useRef, type ButtonHTMLAttributes, type ReactNode, type TouchEvent } from "react";
 import { X } from "lucide-react";
 
-type Variant = "primary" | "glass" | "dark" | "ghost" | "light" | "danger";
+type Variant = "primary" | "quiet" | "glass" | "dark" | "ghost" | "light" | "danger";
 
 const VARIANTS: Record<Variant, string> = {
   // Brown pill: spring's primary button (brown, shadow, display-type label) in the header pills' shape.
   primary:
     "bg-primary text-primary-foreground hover:bg-gold-dark shadow-lg shadow-primary/20 font-display font-semibold",
+  // On a white surface: outlined, so the one brown button stays the main thing to do (12/22).
+  quiet: "border border-foreground/20 bg-paper font-semibold text-foreground hover:bg-foreground/5",
   glass: "glass border-white/20 text-foreground hover:bg-white/30",
   dark: "bg-foreground text-background hover:bg-foreground/80",
   ghost: "text-muted-foreground hover:text-foreground hover:bg-white/20",
-  light: "bg-white/10 text-white hover:bg-white/20 border border-white/15",
+  // Secondary, on the dark sign-in cards and on a sheet, where white means ink.
+  light: "btn-light bg-white/10 text-white hover:bg-white/20 border border-white/15",
   danger: "text-destructive hover:bg-destructive/10",
 };
 
@@ -54,8 +57,9 @@ export function PhotoFrame({ src, tone = "soft" }: { src: string; tone?: "soft" 
 }
 
 /**
- * The one dialog: a native <dialog>, centered on desktop and pinned to the bottom at phone width,
- * opaque dark glass (no backdrop-filter, which breaks inside dialogs on mobile WebKit).
+ * The one dialog: a native <dialog>, centered on desktop and a sheet at the bottom at phone width,
+ * white like the itinerary's cards since 12/22 (.sheet in index.css). On a phone it has a grabber:
+ * swipe the top of it down to close, as on any iPhone sheet.
  */
 export function Dialog({
   open,
@@ -81,6 +85,30 @@ export function Dialog({
     if (!open && d.open) d.close();
   }, [open]);
 
+  // Swipe down on the grabber or title: the sheet follows the finger, and closes past 90 px.
+  const from = useRef<number | null>(null);
+  const pull = (y: number) => {
+    if (ref.current) ref.current.style.transform = y > 0 ? `translateY(${y}px)` : "";
+  };
+  const swipe = {
+    onTouchStart: (e: TouchEvent) => {
+      from.current = window.matchMedia("(max-width: 639px)").matches ? e.touches[0].clientY : null;
+    },
+    onTouchMove: (e: TouchEvent) => {
+      if (from.current != null) pull(e.touches[0].clientY - from.current);
+    },
+    onTouchEnd: (e: TouchEvent) => {
+      const y = from.current == null ? 0 : e.changedTouches[0].clientY - from.current;
+      from.current = null;
+      pull(0);
+      if (y > 90) onClose();
+    },
+    onTouchCancel: () => {
+      from.current = null;
+      pull(0);
+    },
+  };
+
   return (
     <dialog
       ref={ref}
@@ -92,22 +120,25 @@ export function Dialog({
       onClick={(e) => {
         if (e.target === ref.current) onClose();
       }}
-      // !fixed: glass-card-readable sets position: relative, which a modal dialog turns into
+      // !fixed: a modal dialog whose class sets position: relative turns it into
       // absolute, so on a phone it opened at the top of the page and scrolled you up to it (11/17).
-      className={`glass-card-readable !fixed m-0 mt-auto w-full max-w-none rounded-t-3xl p-0 backdrop:bg-black/50 sm:m-auto sm:rounded-3xl ${wide ? "sm:max-w-4xl" : "sm:max-w-lg"}`}
+      className={`sheet !fixed m-0 mt-auto w-full max-w-none rounded-t-3xl p-0 backdrop:bg-black/50 sm:m-auto sm:rounded-3xl ${wide ? "sm:max-w-4xl" : "sm:max-w-lg"}`}
       aria-label={title}
     >
       {open && (
         <div className="flex max-h-[88dvh] flex-col">
-          <div className="flex items-center justify-between gap-3 border-b border-white/10 px-5 py-4">
-            <h2 className="font-display text-lg font-semibold text-white">{title}</h2>
+          <div className="shrink-0 touch-none border-b border-white/10 px-5 pb-3 pt-2 sm:pt-4" data-testid="sheet-top" {...swipe}>
+            <span aria-hidden className="mx-auto mb-1.5 block h-1.5 w-10 rounded-full bg-stone sm:hidden" />
+            <div className="flex items-center justify-between gap-3">
+            <h2 className="min-w-0 break-words font-display text-xl font-bold text-white">{title}</h2>
             <button
               onClick={onClose}
-              className="-mr-2 grid size-10 place-items-center rounded-full text-white/70 hover:bg-white/10 hover:text-white"
+              className="-mr-2 grid size-10 shrink-0 place-items-center rounded-full text-white/70 hover:bg-white/10 hover:text-white"
               aria-label="Close"
             >
               <X className="size-5" />
             </button>
+            </div>
           </div>
           <div className="overflow-y-auto px-5 py-4">{children}</div>
           {footer && (
@@ -209,7 +240,7 @@ export function Segmented<T extends string>({
             onClick={() => onChange(o.value)}
             className={`min-h-9 rounded-full px-3.5 text-sm transition-colors ${
               on
-                ? "bg-primary font-semibold text-white"
+                ? "bg-primary font-semibold text-primary-foreground"
                 : dark
                   ? "border border-white/15 bg-white/5 text-white/80 hover:bg-white/15"
                   : "border border-white/50 bg-white/30 text-foreground hover:bg-white/50"

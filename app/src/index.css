@@ -19,6 +19,8 @@
   /* Secondary text. Darkened 11/16 (was hsl(220 10% 46%)): the lighter gray measured under
      4.5:1 almost everywhere it sat on glass or a photo (e2e/contrast-check.cjs). */
   --color-muted-foreground: hsl(225 16% 22%);
+  /* White that stays white on a sheet, where --color-white is the ink (see .sheet). */
+  --color-paper: #ffffff;
   --color-border: hsl(35 15% 88%);
   --color-stone: hsl(30 20% 78%);
   --color-stone-dark: hsl(30 15% 55%);
@@ -85,8 +87,8 @@
     background-color: #ffffff;
     color: var(--color-foreground);
   }
-  dialog select option,
-  dialog select optgroup,
+  dialog:not(.sheet) select option,
+  dialog:not(.sheet) select optgroup,
   select.field-dark option,
   select.field-dark optgroup {
     background-color: rgb(30, 30, 30);
@@ -128,6 +130,15 @@
     inset 0 1px 0 rgba(255, 255, 255, 0.35),
     inset 0 -1px 0 rgba(255, 255, 255, 0.1);
   transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* The itinerary's opaque white, for a whole card (12/22): Money, Actions, People and Overview sit on
+   the same surface as a plan's card, so the photo never shows through what you're reading. */
+@utility surface {
+  position: relative;
+  background: #fff;
+  border: 1px solid rgba(0, 0, 0, 0.07);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
 }
 
 /* Dark readable glass for dialogs. Spring's mobile fix: no backdrop-filter inside dialogs
@@ -331,13 +342,62 @@
 
 /* A sheet's main buttons stay in view while its fields scroll (11/23 review, item 9: Add to trip
    sat below an 844 px screen). The row pins to the bottom of the dialog's scrolling body, over the
-   dialog's own dark, and clears the phone's home indicator. -1rem cancels the body's padding. */
+   sheet's own white, and clears the phone's home indicator. -1rem cancels the body's padding. */
 @utility sheet-actions {
   position: sticky;
   bottom: -1rem;
   z-index: 10;
   margin: 0.5rem -1.25rem -1rem;
   padding: 0.75rem 1.25rem max(0.75rem, env(safe-area-inset-bottom));
-  background: rgb(30, 30, 30);
-  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  background: #fff;
+  border-top: 1px solid rgba(24, 24, 37, 0.1);
+}
+
+/* Every dialog is a light sheet (12/22), the same white as the itinerary's cards. Their contents were
+   written white on dark, as tints of white (text-white/80, bg-white/5), and the same pieces still sit
+   on the dark sign-in and join cards. So a sheet redefines "white" as the app's ink, and each tint
+   becomes the same tint of dark on white. Inside a sheet, bg-paper and text-paper are real white. Outside any
+   layer, so these win over the utilities they correct. */
+.sheet {
+  --color-white: hsl(240 20% 12%);
+  --color-red-100: #991b1b;
+  --color-red-200: #991b1b;
+  --color-red-300: #991b1b;
+  --color-green-200: #14532d;
+  --color-amber-100: #713f12;
+  --color-amber-200: #713f12;
+  --color-amber-300: #b45309;
+  background: #fff;
+  color: var(--color-foreground);
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+}
+/* The faintest tints of white were readable on near-black; on white they need more ink (4.5:1). */
+.sheet :is(.text-white\/50, .text-white\/55, .text-white\/60, .text-white\/65) {
+  color: color-mix(in oklab, var(--color-foreground) 72%, transparent);
+}
+.sheet .field-dark {
+  border-color: rgba(24, 24, 37, 0.28);
+  background: #fff;
+  color: var(--color-foreground);
+  color-scheme: light;
+}
+.sheet .field-dark::placeholder {
+  color: rgba(24, 24, 37, 0.62);
+}
+.sheet .field-dark:focus {
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 2px color-mix(in oklab, var(--color-primary) 45%, transparent);
+}
+.sheet .field-dark option,
+.sheet .field-dark optgroup {
+  background-color: #fff;
+  color: var(--color-foreground);
+}
+/* A secondary button on a sheet: white with an outline, so the brown one stays the main thing to do. */
+.sheet .btn-light {
+  border-color: rgba(24, 24, 37, 0.22);
+  background: #fff;
+}
+.sheet .btn-light:hover {
+  background: rgba(24, 24, 37, 0.05);
 }

@@ -91,7 +91,7 @@ async function run(browser, label, opts, result) {
   r.confirmedBadges = await cards(p, 'Skiing').locator('[title="Confirmed and paid"]').count();
   r.pricesAfterConfirm = await cards(p, 'Skiing').filter({ hasText: '$504' }).count();
   if (label === 'phone') await p.getByRole('tab', { name: /Money/ }).click();
-  r.money = (await p.locator('section[aria-labelledby="money-title"] p.text-xs').first().innerText()).replace(/\s+/g, ' ');
+  r.money = (await p.locator('section[aria-labelledby="money-title"]').innerText()).replace(/\s+/g, ' ');
   if (label === 'phone') await p.getByRole('tab', { name: /Itinerary/ }).click();
 
   // 4. The week view shows the same spans.

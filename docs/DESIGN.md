@@ -52,6 +52,8 @@ All from the `@layer utilities` block in [spring `index.css`](https://github.com
 | `.glass-card-solid` | white 25% | `blur(16px) saturate(1.4) brightness(1.05)` | white 30% | same as `.glass-card` | Sidebar cards (the readable layer); itinerary items were glass until 11/19 and are opaque white now (section 7) |
 | `.glass-card-readable` | rgb(30,30,30) at 88% | `blur(20px) saturate(1.3)` | white 15% | `0 8px 32px rgba(0,0,0,.3)` | Dialogs and drawers: dark glass with white text |
 
+**`.surface` (12/22, Mike OK'd 12/23):** Money, Actions, People and the Overview cards are opaque white like the itinerary's cards (black 7% border, `0 4px 16px rgba(0,0,0,.08)`), with `#f7f4ef` for a tile inside a card. `.glass-card-solid` stays on Logistics and Explore.
+
 All four transition `all 0.3s cubic-bezier(0.4, 0, 0.2, 1)`.
 
 **Spring's mobile fix, kept:** inside dialogs and drawers, `backdrop-filter` breaks on mobile WebKit, so `.glass-card-readable` falls back to a fully opaque `rgb(30,30,30)` there ([spring `index.css`](https://github.com/mwp9437/triptab-RETIRED/blob/main/src/index.css), the `[role="dialog"]` rules). The rebuild's one dialog uses the opaque version from the start.
@@ -73,7 +75,7 @@ All four transition `all 0.3s cubic-bezier(0.4, 0, 0.2, 1)`.
 - **Glass buttons** (`Dashboard.tsx` header, `InviteModal.tsx`): `rounded-xl border-white/20 glass hover:bg-white/30`.
 - **Small action buttons on items** (`Dashboard.tsx`): `px-2.5 py-1.5 min-h-[36px] min-w-[44px] rounded-lg border border-white/20 text-xs`, turning `bg-primary/15 text-primary` on hover. The 44px minimum is a phone tap target.
 
-**Rebuild:** the vision calls for brown pill buttons, so the primary button keeps spring's brown, shadow and bold label and takes the header pills' `rounded-full` shape. Header actions stay glass.
+**Rebuild:** the vision calls for brown pill buttons, so the primary button keeps spring's brown, shadow and bold label and takes the header pills' `rounded-full` shape. Header actions stay glass. On a white surface the second button is `quiet` (white, thin dark outline, 12/22), so each card has one brown button.
 
 ## 6. The itinerary timeline
 
@@ -116,7 +118,9 @@ From `Dashboard.tsx` (the item card and the stay row) and `EditablePrice.tsx`.
 
 Spring used a centered Radix dialog on desktop and a bottom drawer on phones, both `glass-card-readable` (`AddActivityModal.tsx`, `AccommodationHub.tsx`), and the phone version broke through four fix attempts (the vision's "rules for the rebuild"). **Rebuild:** one dialog component, the opaque dark version of `glass-card-readable`, centered on desktop and pinned to the bottom of the screen at phone width with its own scroll, checked at 390px on every build.
 
-**Questions (12/22):** TripTab asks its own, never the browser's "triptab.org says" box. `ConfirmSheet` is a light sheet (`background`, dark text) so it stands apart from the dark dialog it opens over: at the bottom on phones, a small card in the middle on desktop. The title names the thing ("Remove Chalet?"), one line says what happens and whether it comes back, and the button names the act: `destructive` red when something goes, brown otherwise, with Cancel under it. Anything Undo can put straight back (a to-do, asking for dates) skips the question and shows the note with Undo.
+**Light sheets (12/22, Mike OK'd 12/23):** every dialog is now an opaque white sheet with dark text (`.sheet` in `index.css`, which turns the old white tints dark inside a sheet), with a grabber on phones and swipe down to close. A plan opens to read first (`PlanView.tsx`): status in words, when, where, cost, who's going, then Edit for owners. The sign-in, join and password cards over a photo stay `glass-card-readable`.
+
+**Questions (12/22):** TripTab asks its own, never the browser's "triptab.org says" box. `ConfirmSheet` is a light sheet (`background`, dark text) like the other sheets: at the bottom on phones, a small card in the middle on desktop. The title names the thing ("Remove Chalet?"), one line says what happens and whether it comes back, and the button names the act: `destructive` red when something goes, brown otherwise, with Cancel under it. Anything Undo can put straight back (a to-do, asking for dates) skips the question and shows the note with Undo.
 
 ## 9. Pod feedback
 

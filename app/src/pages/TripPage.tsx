@@ -135,6 +135,7 @@ import {
   PARTS,
   plansOutside,
   ROLE_LABEL,
+  priceLabel,
   suggestedBy,
   type DayPart,
   type Item,
@@ -1143,6 +1144,90 @@ export default function TripPage({ sample }: { sample?: TripBundle } = {}) {
       collapsible={!overview}
     />
   );
+  /** A plan's panel, in its two halves, to read (brief) or in the form. */
+  const planPanel = (item: Item, section: "going" | "cost", brief: boolean) => (
+    // Locked on a saved copy (no connection), to look at only.
+    <SavedLock on={Boolean(saved)}>
+    <PlanPanel
+              section={section}
+              brief={brief}
+              votes={
+                votes
+                  ? {
+                      names: travelers.filter((t) => votes.some((v) => v.item_id === item.id && v.traveler_id === t.id)).map((t) => (t.id === meId ? "You" : t.name)),
+                      mine: votes.some((v) => v.item_id === item.id && v.traveler_id === meId),
+                    }
+                  : null
+              }
+              onVote={
+                meId
+                  ? async (on) => {
+                      await setVote(item.id, meId, on);
+                      track(on ? "plan voted" : "plan vote removed", { kind: item.kind });
+                      await reload();
+                    }
+                  : undefined
+              }
+              tripName={trip.name}
+              item={item}
+              travelers={travelers}
+              itemPeople={itemPeople}
+              meId={meId}
+              expense={expenseByItem.get(item.id)}
+              expenses={expenses}
+              ownMarks={ownMarks}
+              canEdit={editable}
+              onPayMode={async (mode) => {
+                await updateItem(item.id, { pay_mode: mode });
+                track("plan updated", { kind: item.kind, status: item.status, who_pays: mode });
+                await reload();
+              }}
+              onLogOwn={async (travelerId, cents, withPoints, forIds, foreign) => {
+                const after = await logOwnLine(item.id, travelerId, cents, withPoints, forIds, foreign);
+                trackOwn(item, travelerId, cents, withPoints, item.status, after);
+                if (forIds.length > 0) track("bought for others", { kind: item.kind, covered: forIds.length + 1 });
+                await reload();
+              }}
+              onClearOwn={async (travelerId) => {
+                const after = await clearOwnLine(item.id, travelerId);
+                if (after !== item.status) {
+                  track("plan status changed", { kind: item.kind, from: item.status, to: after, who_pays: "own" });
+                }
+                await reload();
+              }}
+              onGoing={async (travelerId, going) => {
+                await changeGoing(item, travelerId, going);
+                if (travelerId === meId) track(going ? "opted in" : "opted out", { kind: item.kind });
+                await reload();
+              }}
+              onConfirm={() => {
+                setExpenseTarget({ kind: "item", item: item, expense: expenseByItem.get(item.id) });
+                setDialog(null);
+              }}
+            />
+    </SavedLock>
+  );
+  const planCost = (item: Item, brief: boolean) => (
+    <>
+      {planPanel(item, "cost", brief)}
+            {/* A payment schedule (T7): one bill, paid in parts. */}
+            {planPayments && item.pay_mode === "split" && (!brief || scheduleOf(item.id).length > 0) && (
+              <PaymentSchedule
+                item={item}
+                rows={scheduleOf(item.id)}
+                travelers={travelers}
+                meId={meId}
+                canEdit={editable && !brief}
+                price={planPrice(item)}
+                onAdd={(p) => addPayment(item, p)}
+                onEdit={(row, p) => editPayment(item, row, p)}
+                onPaid={(row, paid, charged) => setPaymentPaid(item, row, paid, false, charged ?? null)}
+                onRemove={(row) => removePayment(item, row)}
+              />
+            )}
+    </>
+  );
+
   const sections = (
     [
       ["itinerary", "Itinerary", CalendarDays],
@@ -1525,7 +1610,7 @@ export default function TripPage({ sample }: { sample?: TripBundle } = {}) {
           <aside
             className={`pb-16 pt-4 sm:pt-6 ${
               overview
-                ? "sticky top-32 max-h-[calc(100dvh-8rem)] space-y-4 self-start overflow-y-auto"
+                ? "sticky top-28 max-h-[calc(100dvh-7rem)] space-y-4 self-start overflow-y-auto"
                 : wide && tab === "money"
                   ? "grid grid-cols-[380px_minmax(0,1fr)] items-start gap-8"
                   : wide && tab === "logistics"
@@ -1784,6 +1869,33 @@ export default function TripPage({ sample }: { sample?: TripBundle } = {}) {
                 )}
               </div>
             )}
+            {/* Money first: it is what most people open the trip for (12/22). */}
+            <div className={`space-y-4 ${overview || tab === "money" ? "" : "hidden"}`}>
+              <MoneyCard
+                travelers={travelers}
+                expenses={expenses}
+                balances={balances}
+                transfers={transfers}
+                meId={meId}
+                canEdit={editable}
+                payments={payments}
+                comingUpCents={(planPayments ?? []).filter((r) => !r.paid).reduce((n, r) => n + r.amount_cents, 0)}
+                lineCount={lineCount}
+                onShowAll={overview ? () => {
+                  pickTab("money");
+                  track("money list opened", { lines: lineCount });
+                } : undefined}
+                onAdd={() => setExpenseTarget({ kind: "general" })}
+                onSettleFx={saved ? undefined : async (e, cents) => {
+                  await settleFx(e.id, cents);
+                  track("fx settled", { kept: cents == null, currency: e.currency });
+                  await reload();
+                }}
+                onSettle={() => openSettleUp("money")}
+              />
+              {!wide && moneyList("money-lines-title")}
+            </div>
+            {wide && tab === "money" && <div>{moneyList("money-lines-title")}</div>}
             {/* Actions: a card on Overview, and the Actions page under Logistics (Mike's call, 12/12). */}
             <div className={overview || tab === "todo" || (tab === "logistics" && logiPage === "actions") ? (!overview && wide && tab === "logistics" ? "mx-auto max-w-2xl" : "") : "hidden"}>
               <SavedLock on={Boolean(saved)}>
@@ -1822,7 +1934,8 @@ export default function TripPage({ sample }: { sample?: TripBundle } = {}) {
                 }}
               />
               </SavedLock>
-              {packing && (
+              {/* Tips and packing have their own page under Logistics, so Overview stays short (12/22). */}
+              {packing && !(overview && logistics) && (
                 <div className="mt-4">
                   <SavedLock on={Boolean(saved)}>
                   <PackingCards
@@ -1859,31 +1972,6 @@ export default function TripPage({ sample }: { sample?: TripBundle } = {}) {
               )}
             </div>
             {overview && travelCard}
-            <div className={`space-y-4 ${overview || tab === "money" ? "" : "hidden"}`}>
-              <MoneyCard
-                travelers={travelers}
-                expenses={expenses}
-                balances={balances}
-                meId={meId}
-                canEdit={editable}
-                payments={payments}
-                comingUpCents={(planPayments ?? []).filter((r) => !r.paid).reduce((n, r) => n + r.amount_cents, 0)}
-                lineCount={lineCount}
-                onShowAll={overview ? () => {
-                  pickTab("money");
-                  track("money list opened", { lines: lineCount });
-                } : undefined}
-                onAdd={() => setExpenseTarget({ kind: "general" })}
-                onSettleFx={saved ? undefined : async (e, cents) => {
-                  await settleFx(e.id, cents);
-                  track("fx settled", { kept: cents == null, currency: e.currency });
-                  await reload();
-                }}
-                onSettle={() => openSettleUp("money")}
-              />
-              {!wide && moneyList("money-lines-title")}
-            </div>
-            {wide && tab === "money" && <div>{moneyList("money-lines-title")}</div>}
             <div className={`space-y-4 ${overview || tab === "people" ? "" : "hidden"}`}>
             {peopleCard}
             {/* Phone: People is the Trip page (12/13), with what the header can't fit. */}
@@ -1903,7 +1991,7 @@ export default function TripPage({ sample }: { sample?: TripBundle } = {}) {
               />
             )}
             {!editable && !saved && (
-              <section className="glass-card-solid rounded-2xl p-4 text-sm text-muted-foreground">
+              <section className="surface rounded-2xl p-4 text-sm text-muted-foreground">
                 You're a viewer on this trip: you see every plan and who's going, you can opt in or out, and you can log your own cost on plans where everyone pays their own. Ask an owner
                 if you need to add or change something.
               </section>
@@ -2089,130 +2177,11 @@ export default function TripPage({ sample }: { sample?: TripBundle } = {}) {
               }
             : undefined
         }
-        extras={
-          openItem && (
-            <SavedLock on={Boolean(saved)}>
-            <PlanPanel
-              section="going"
-              votes={
-                votes
-                  ? {
-                      names: travelers.filter((t) => votes.some((v) => v.item_id === openItem.id && v.traveler_id === t.id)).map((t) => (t.id === meId ? "You" : t.name)),
-                      mine: votes.some((v) => v.item_id === openItem.id && v.traveler_id === meId),
-                    }
-                  : null
-              }
-              onVote={
-                meId
-                  ? async (on) => {
-                      await setVote(openItem.id, meId, on);
-                      track(on ? "plan voted" : "plan vote removed", { kind: openItem.kind });
-                      await reload();
-                    }
-                  : undefined
-              }
-              tripName={trip.name}
-              item={openItem}
-              travelers={travelers}
-              itemPeople={itemPeople}
-              meId={meId}
-              expense={expenseByItem.get(openItem.id)}
-              expenses={expenses}
-              ownMarks={ownMarks}
-              canEdit={editable}
-              onPayMode={async (mode) => {
-                await updateItem(openItem.id, { pay_mode: mode });
-                track("plan updated", { kind: openItem.kind, status: openItem.status, who_pays: mode });
-                await reload();
-              }}
-              onLogOwn={async (travelerId, cents, withPoints, forIds, foreign) => {
-                const after = await logOwnLine(openItem.id, travelerId, cents, withPoints, forIds, foreign);
-                trackOwn(openItem, travelerId, cents, withPoints, openItem.status, after);
-                if (forIds.length > 0) track("bought for others", { kind: openItem.kind, covered: forIds.length + 1 });
-                await reload();
-              }}
-              onClearOwn={async (travelerId) => {
-                const after = await clearOwnLine(openItem.id, travelerId);
-                if (after !== openItem.status) {
-                  track("plan status changed", { kind: openItem.kind, from: openItem.status, to: after, who_pays: "own" });
-                }
-                await reload();
-              }}
-              onGoing={async (travelerId, going) => {
-                await changeGoing(openItem, travelerId, going);
-                if (travelerId === meId) track(going ? "opted in" : "opted out", { kind: openItem.kind });
-                await reload();
-              }}
-              onConfirm={() => {
-                setExpenseTarget({ kind: "item", item: openItem, expense: expenseByItem.get(openItem.id) });
-                setDialog(null);
-              }}
-            />
-            </SavedLock>
-          )
-        }
-        costExtras={
-          openItem && (
-            <>
-            <SavedLock on={Boolean(saved)}>
-            <PlanPanel
-              section="cost"
-              tripName={trip.name}
-              item={openItem}
-              travelers={travelers}
-              itemPeople={itemPeople}
-              meId={meId}
-              expense={expenseByItem.get(openItem.id)}
-              expenses={expenses}
-              ownMarks={ownMarks}
-              canEdit={editable}
-              onPayMode={async (mode) => {
-                await updateItem(openItem.id, { pay_mode: mode });
-                track("plan updated", { kind: openItem.kind, status: openItem.status, who_pays: mode });
-                await reload();
-              }}
-              onLogOwn={async (travelerId, cents, withPoints, forIds, foreign) => {
-                const after = await logOwnLine(openItem.id, travelerId, cents, withPoints, forIds, foreign);
-                trackOwn(openItem, travelerId, cents, withPoints, openItem.status, after);
-                if (forIds.length > 0) track("bought for others", { kind: openItem.kind, covered: forIds.length + 1 });
-                await reload();
-              }}
-              onClearOwn={async (travelerId) => {
-                const after = await clearOwnLine(openItem.id, travelerId);
-                if (after !== openItem.status) {
-                  track("plan status changed", { kind: openItem.kind, from: openItem.status, to: after, who_pays: "own" });
-                }
-                await reload();
-              }}
-              onGoing={async (travelerId, going) => {
-                await changeGoing(openItem, travelerId, going);
-                if (travelerId === meId) track(going ? "opted in" : "opted out", { kind: openItem.kind });
-                await reload();
-              }}
-              onConfirm={() => {
-                setExpenseTarget({ kind: "item", item: openItem, expense: expenseByItem.get(openItem.id) });
-                setDialog(null);
-              }}
-            />
-            </SavedLock>
-            {/* A payment schedule (T7): one bill, paid in parts. */}
-            {planPayments && openItem.pay_mode === "split" && (
-              <PaymentSchedule
-                item={openItem}
-                rows={scheduleOf(openItem.id)}
-                travelers={travelers}
-                meId={meId}
-                canEdit={editable}
-                price={planPrice(openItem)}
-                onAdd={(p) => addPayment(openItem, p)}
-                onEdit={(row, p) => editPayment(openItem, row, p)}
-                onPaid={(row, paid, charged) => setPaymentPaid(openItem, row, paid, false, charged ?? null)}
-                onRemove={(row) => removePayment(openItem, row)}
-              />
-            )}
-            </>
-          )
-        }
+        extras={openItem && planPanel(openItem, "going", false)}
+        costExtras={openItem && planCost(openItem, false)}
+        view={openItem ? { going: planPanel(openItem, "going", true), cost: planCost(openItem, true), saved: Boolean(saved) } : undefined}
+        by={openItem ? (actions.suggestedBy?.(openItem) ?? null) : null}
+        price={openItem ? priceLabel(openItem, actions.exactCents?.(openItem)) : null}
         onClose={() => {
           setDialog(null);
           trackedEdit.current = null;

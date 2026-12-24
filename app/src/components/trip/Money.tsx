@@ -13,6 +13,7 @@ import { CurrencySelect } from "./Currency";
 import { useUsdRate } from "../../lib/useUsdRate";
 import { journeyOrder } from "../../lib/journey";
 import { initials } from "../../lib/initials";
+import type { Transfer } from "../../types";
 import { confirmFirst } from "../../lib/confirm";
 
 export type ExpenseTarget = { kind: "item"; item: Item; expense?: ExpenseRow } | { kind: "general"; expense?: ExpenseRow };
@@ -383,14 +384,16 @@ function ExpenseForm({
 }
 
 /**
- * The Money summary: your balance first, then the group's, then Settle up (spring ExpensesPanel).
- * Every line behind it is in MoneyList; on desktop "Every cost and payment" opens that list in the
- * main column (Mike's 11/19 review: the summary stays a summary).
+ * The Money summary (design pass, 12/22): where you stand as the headline, who you pay or who pays
+ * you right under it, then Settle up, the one main button. The group's balances and the trip's
+ * numbers follow. Every line behind it is in MoneyList; on desktop "Every cost and payment" opens
+ * that list in the main column (Mike's 11/19 review: the summary stays a summary).
  */
 export function MoneyCard({
   travelers,
   expenses,
   balances,
+  transfers,
   meId,
   canEdit,
   payments,
@@ -404,6 +407,8 @@ export function MoneyCard({
   travelers: Traveler[];
   expenses: ExpenseRow[];
   balances: Record<string, number>;
+  /** The fewest payments that square everyone, as in Settle up; yours are named under your balance. */
+  transfers: Transfer[];
   meId: string | null;
   canEdit: boolean;
   /** Null on a database without payments yet. */
@@ -422,83 +427,111 @@ export function MoneyCard({
   const mine = myNumbers(expenses, meId, payments ?? []);
   const pendingFx = expenses.filter((e) => e.fx_pending && !e.own && e.currency && e.foreign_cents != null);
   const anyMoney = groupExpenses(expenses).length > 0 || (payments?.length ?? 0) > 0;
+  const myTransfers = transfers.filter((t) => meId && (t.from === meId || t.to === meId));
+  const name = (id: string) => travelers.find((t) => t.id === id)?.name ?? "someone";
 
   return (
-    <section className="glass-card-solid rounded-2xl p-4" aria-labelledby="money-title">
-      <div className="mb-3 flex items-center justify-between gap-2">
+    <section className="surface rounded-2xl p-4 sm:p-5" aria-labelledby="money-title">
+      <div className="flex items-center justify-between gap-2">
         <h2 id="money-title" className="font-display text-lg font-bold">
           Money
         </h2>
         {canEdit && (
-          <Button size="sm" variant="glass" onClick={onAdd}>
+          <Button size="sm" variant="quiet" onClick={onAdd}>
             <Plus /> Expense
           </Button>
         )}
       </div>
 
-      <div className="mb-3 rounded-2xl bg-white/35 p-3">
-        <p className="label-luxury text-muted-foreground">Your balance</p>
-        <p
-          className={`font-display text-2xl font-bold ${mine.balance > 0 ? "text-green-800" : mine.balance < 0 ? "text-destructive" : ""}`}
-        >
-          {mine.balance > 0 ? `You're owed ${dollars(mine.balance)}` : mine.balance < 0 ? `You owe ${dollars(-mine.balance)}` : "You're even"}
-        </p>
-        <p className="mt-1 text-xs text-muted-foreground">
-          Trip spend {dollars(mine.tripTotal)} · your share {dollars(mine.share)} · you paid {dollars(mine.paid)}
-        </p>
-        {comingUpCents > 0 && (
-          <p className="mt-1 text-xs text-muted-foreground" data-testid="coming-up">
-            Coming up {dollars(comingUpCents)}: payments still to make on a schedule, in no balance until they're paid.
-          </p>
-        )}
-        {mine.own > 0 && (
-          <p className="mt-1 text-xs text-muted-foreground" data-testid="own-spend">
-            Includes {dollars(mine.own)} you paid on your own (flights and the like). Own costs are never split and never in Settle up.
-          </p>
-        )}
-      </div>
-
-      {anyMoney ? (
-        <ul className="mb-3 space-y-1 text-sm">
-          {travelers.map((t) => {
-            const b = balances[t.id] ?? 0;
-            return (
-              <li key={t.id} className="flex items-center justify-between gap-2">
-                <span className="truncate">
-                  {t.name}
-                  {t.id === meId ? " (you)" : ""}
-                </span>
-                <span className={`tabular-nums ${b > 0 ? "text-green-800" : b < 0 ? "text-destructive" : "text-muted-foreground"}`}>
-                  {b > 0 ? `is owed ${dollars(b)}` : b < 0 ? `owes ${dollars(-b)}` : "even"}
-                </span>
-              </li>
-            );
-          })}
+      <p className="label-luxury mt-3 text-2xs text-muted-foreground">Your balance</p>
+      <p
+        data-testid="my-balance"
+        className={`font-display text-[2rem] font-bold leading-tight tabular-nums ${mine.balance > 0 ? "text-green-800" : mine.balance < 0 ? "text-red-700" : ""}`}
+      >
+        {mine.balance > 0 ? `You're owed ${dollars(mine.balance)}` : mine.balance < 0 ? `You owe ${dollars(-mine.balance)}` : "You're even"}
+      </p>
+      {myTransfers.length > 0 && (
+        <ul className="mt-1.5 space-y-1 text-sm" data-testid="my-transfers">
+          {myTransfers.map((t) => (
+            <li key={`${t.from}-${t.to}`} className="flex items-baseline justify-between gap-3">
+              <span className="min-w-0 truncate">{t.from === meId ? `You pay ${name(t.to)}` : `${name(t.from)} pays you`}</span>
+              <span className="font-semibold tabular-nums">{dollars(t.amountCents)}</span>
+            </li>
+          ))}
         </ul>
-      ) : (
-        <p className="mb-3 text-sm text-muted-foreground">Nothing on the tab yet. Confirm a plan with its cost, or add an expense.</p>
       )}
+      <Button className="mt-4 w-full" onClick={onSettle} disabled={!anyMoney}>
+        <Scale /> Settle up
+      </Button>
 
       {pendingFx.length > 0 && (
-        <FxPending
-          expenses={pendingFx}
-          travelers={travelers}
-          meId={meId}
-          canEdit={canEdit}
-          onSettleFx={onSettleFx}
-        />
+        <div className="mt-4">
+          <FxPending expenses={pendingFx} travelers={travelers} meId={meId} canEdit={canEdit} onSettleFx={onSettleFx} />
+        </div>
       )}
 
-      <div className="flex flex-col gap-2">
-        {onShowAll && lineCount > 0 && (
-          <Button variant="glass" className="w-full" onClick={onShowAll}>
-            <ListIcon /> {`Every cost and payment (${lineCount})`}
-          </Button>
-        )}
-        <Button className="w-full" onClick={onSettle} disabled={!anyMoney}>
-          <Scale /> Settle up
+      <dl className="mt-4 grid grid-cols-3 gap-2 border-t border-foreground/10 pt-3">
+        {(
+          [
+            ["Trip spend", mine.tripTotal],
+            ["Your share", mine.share],
+            ["You paid", mine.paid],
+          ] as const
+        ).map(([label, cents]) => (
+          <div key={label} className="min-w-0">
+            <dt className="text-xs text-muted-foreground">{label}</dt>
+            <dd className="text-base font-semibold">{dollars(cents)}</dd>
+          </div>
+        ))}
+      </dl>
+      {comingUpCents > 0 && (
+        <p className="mt-2 text-xs text-muted-foreground" data-testid="coming-up">
+          Coming up {dollars(comingUpCents)}: payments still to make on a schedule, in no balance until they're paid.
+        </p>
+      )}
+      {mine.own > 0 && (
+        <p className="mt-2 text-xs text-muted-foreground" data-testid="own-spend">
+          Includes {dollars(mine.own)} you paid on your own (flights and the like). Own costs are never split and never in Settle up.
+        </p>
+      )}
+
+      {anyMoney ? (
+        <div className="mt-4 border-t border-foreground/10 pt-3">
+          <h3 className="label-luxury text-2xs text-muted-foreground">The group</h3>
+          <ul className="mt-1.5 text-sm">
+            {travelers.map((t, i) => {
+              const b = balances[t.id] ?? 0;
+              return (
+                <li key={t.id} className="flex min-h-10 items-center gap-2.5">
+                  {/* The same color and initials as on the itinerary's cards. */}
+                  <span
+                    aria-hidden
+                    className="grid size-7 shrink-0 place-items-center rounded-full text-[11px] font-bold text-foreground"
+                    style={{ background: personTone(i) ?? undefined }}
+                  >
+                    {initials(t.name)}
+                  </span>
+                  <span className="min-w-0 flex-1 truncate">
+                    {t.name}
+                    {t.id === meId ? " (you)" : ""}
+                  </span>
+                  <span className={`tabular-nums ${b > 0 ? "font-medium text-green-800" : b < 0 ? "font-medium text-red-700" : "text-muted-foreground"}`}>
+                    {b > 0 ? `is owed ${dollars(b)}` : b < 0 ? `owes ${dollars(-b)}` : "even"}
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      ) : (
+        <p className="mt-4 text-sm text-muted-foreground">Nothing on the tab yet. Confirm a plan with its cost, or add an expense.</p>
+      )}
+
+      {onShowAll && lineCount > 0 && (
+        <Button variant="quiet" className="mt-3 w-full" onClick={onShowAll}>
+          <ListIcon /> {`Every cost and payment (${lineCount})`}
         </Button>
-      </div>
+      )}
     </section>
   );
 }
@@ -537,7 +570,7 @@ function FxPending({
     setBusy(null);
   };
   return (
-    <section className="mb-3 rounded-2xl bg-amber-100/70 p-3 text-sm" aria-labelledby="fx-title" data-testid="fx-pending">
+    <section className="rounded-2xl bg-amber-100/70 p-3 text-sm" aria-labelledby="fx-title" data-testid="fx-pending">
       <h3 id="fx-title" className="font-semibold text-foreground">
         {expenses.length === 1 ? "A cost is still an estimate" : `${expenses.length} costs are still estimates`}
       </h3>
@@ -645,14 +678,14 @@ export function TravelCard({
   const mine = travel.filter((f) => meId && isGoing(f, meId, itemPeople));
   if (compact && travel.length === 0 && !onStops) return null;
   const stopsButton = onStops && (
-    <Button variant="glass" size="sm" onClick={onStops}>
+    <Button variant="quiet" size="sm" onClick={onStops}>
       <MapPin /> Stops and dates
     </Button>
   );
 
   const seeEveryone = (
     <>
-      <Button variant="glass" size="sm" onClick={() => setEveryone(true)} disabled={travel.length === 0}>
+      <Button variant="quiet" size="sm" onClick={() => setEveryone(true)} disabled={travel.length === 0}>
         See everyone's
       </Button>
       <Dialog open={everyone} onClose={() => setEveryone(false)} title="Everyone's travel and lodging">
@@ -674,7 +707,7 @@ export function TravelCard({
 
   if (compact && mine.length === 0) {
     return (
-      <section className="glass-card-solid mt-4 flex flex-wrap items-center justify-between gap-2 rounded-2xl px-4 py-2" aria-labelledby="travel-title">
+      <section className="surface mt-4 flex flex-wrap items-center justify-between gap-2 rounded-2xl px-4 py-2" aria-labelledby="travel-title">
         <h2 id="travel-title" className="flex min-w-0 items-center gap-2 text-sm font-semibold">
           <Luggage className="size-4 shrink-0 text-primary" />
           <span className="truncate">
@@ -699,7 +732,7 @@ export function TravelCard({
       : "none yet";
 
   return (
-    <section className={`glass-card-solid rounded-2xl ${shut ? "px-4 py-2" : "p-4"} ${compact || collapsible ? "mt-4" : ""}`} aria-labelledby="travel-title">
+    <section className={`surface rounded-2xl ${shut ? "px-4 py-2" : "p-4"} ${compact || collapsible ? "mt-4" : ""}`} aria-labelledby="travel-title">
       {collapsible ? (
         <div className={`flex flex-wrap items-center justify-between gap-2 ${shut ? "" : "mb-2"}`}>
           <h2 id="travel-title" className="min-w-0 flex-1">
@@ -811,7 +844,7 @@ export function EveryonesTravel({
   // Dark in the dialog; light on a glass card (12/12).
   const tone = dark
     ? { card: "bg-white/5", hover: "hover:bg-white/10", text: "text-white", sub: "text-white/75", icon: "text-white/80" }
-    : { card: "bg-white/50", hover: "hover:bg-white/70", text: "text-foreground", sub: "text-muted-foreground", icon: "text-primary" };
+    : { card: "bg-[#f7f4ef]", hover: "hover:bg-[#efe9e0]", text: "text-foreground", sub: "text-muted-foreground", icon: "text-primary" };
   const name = (t: Traveler) => (t.id === meId ? "You" : t.name);
   // You first, then the trip's order.
   const ordered = [...travelers].sort((a, b) => (a.id === meId ? -1 : b.id === meId ? 1 : 0));

@@ -135,6 +135,7 @@ export type EventName =
   | "trip created"
   | "person added"
   | "plan added"
+  | "plan edit opened"
   | "plan updated"
   | "plan status changed"
   | "plan moved"

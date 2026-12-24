@@ -59,7 +59,7 @@ export function YourPlans({
         type="button"
         onClick={() => setOpen(true)}
         data-testid="your-plans"
-        className="glass-card-solid mt-4 flex w-full items-center gap-3 rounded-2xl p-4 text-left sm:mt-6"
+        className="surface mt-4 flex w-full items-center gap-3 rounded-2xl p-4 text-left sm:mt-6"
       >
         <span className="min-w-0 flex-1">
           <span className="block font-display text-lg font-semibold text-foreground">
@@ -113,7 +113,7 @@ export function YourPlans({
                       disabled={busy === item.id}
                       onClick={() => set(item, !going)}
                       className={`min-h-11 w-[4.5rem] shrink-0 rounded-full text-sm font-semibold transition-colors ${
-                        going ? "border border-white/30 text-white" : "bg-white/90 text-foreground"
+                        going ? "border border-white/30 text-white" : "bg-primary text-primary-foreground"
                       }`}
                     >
                       {going ? "Drop" : "Join"}

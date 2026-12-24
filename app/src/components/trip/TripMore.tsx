@@ -39,7 +39,7 @@ export function TripMore({
   trashCount: number;
 }) {
   return (
-    <section data-testid="trip-more" className="glass-card-solid rounded-2xl p-4" aria-labelledby="trip-more-title">
+    <section data-testid="trip-more" className="surface rounded-2xl p-4 sm:p-5" aria-labelledby="trip-more-title">
       <h2 id="trip-more-title" className="font-display text-lg font-bold">
         Trip settings
       </h2>
