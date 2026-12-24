@@ -34,6 +34,7 @@ import { YourPlans } from "../components/trip/YourPlans";
 import { InviteCard, InviteDialog } from "../components/trip/Invite";
 import { EveryonesTravel, ExpenseDialog, MoneyCard, TravelCard, type ExpenseTarget } from "../components/trip/Money";
 import { TrashDialog } from "../components/trip/Trash";
+import { HomeScreenPrompt } from "../components/HomeScreen";
 import { TripMore } from "../components/trip/TripMore";
 import { MoneyList } from "../components/trip/MoneyList";
 import { moneyLines, nameOf } from "../lib/moneyLines";
@@ -2313,6 +2314,13 @@ export default function TripPage({ sample }: { sample?: TripBundle } = {}) {
           await reload();
         }}
       />
+      {/* Never while they're paying: Settle up, a payment they haven't confirmed, or Money with something to pay. */}
+      {!sample && (
+        <HomeScreenPrompt
+          busy={Boolean(saved || touring || moveNote || settling || handoff) || (tab === "money" && transfers.some((t) => t.from === meId))}
+          lifted={!wide && editable && tab === "itinerary"}
+        />
+      )}
       {moveNote && (
         <div
           role="status"
