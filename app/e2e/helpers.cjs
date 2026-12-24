@@ -36,6 +36,8 @@ async function context(browser, opts, { readView = false } = {}) {
     try { localStorage.setItem('triptab.test_run', '1'); } catch {}
     // The flows check other things; tour-flow checks Show me around itself.
     try { localStorage.setItem('triptab.tour_seen', '1'); } catch {}
+    // Nor the home screen pop-up: home-screen-ask-flow checks that.
+    try { if (!localStorage.getItem('triptab.home_screen_ask')) localStorage.setItem('triptab.home_screen_ask', JSON.stringify({ times: 3, last: Date.now() })); } catch {}
     // Settle up asks how people pay you once (C45); first-minute-flow and pay-info-flow check that themselves.
     try { localStorage.setItem('triptab.pay_asked', '1'); } catch {}
     Object.defineProperty(navigator, 'webdriver', { get: () => false });

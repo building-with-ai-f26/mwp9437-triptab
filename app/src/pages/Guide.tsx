@@ -186,8 +186,8 @@ const SECTIONS: { id: string; title: string; body: ReactNode }[] = [
     body: (
       <ul>
         <li>
-          <b>iPhone:</b> open triptab.org in Safari, tap Share (on some iPhones it's behind the ... button), then Add to
-          Home Screen. The home screen app keeps its own sign-in, so you sign in there once.
+          <b>iPhone:</b> tap Share in your browser (in Safari it can be behind the ... button), then Add to Home Screen. Under
+          Trip, on a phone, Add TripTab to your home screen shows the steps. The home screen app keeps its own sign-in, so you sign in there once.
         </li>
         <li>
           <b>Android:</b> open triptab.org in Chrome, open its menu, then Add to Home screen or Install app.
