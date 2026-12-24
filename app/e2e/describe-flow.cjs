@@ -1,7 +1,7 @@
 // Run with the dev server up (npm run dev): node e2e/describe-flow.cjs
 // Describe your trip click-through (Build 3, the 11/17 pod notes): on Start a trip, a person
 // describes what's planned, checks the name and stops it filled in, starts the trip, reviews the
-// plans it found on import's screen, and finds its follow-up questions on their To do list. At
+// plans it found on import's screen, and finds its follow-up questions on their Actions list. At
 // 1280 and at 390 wide.
 //
 // The describe-trip function's reply is CANNED here, so the run costs nothing and tests only the
@@ -91,12 +91,12 @@ async function run(browser, label, opts, result) {
   const cards = h.dlg(p).getByTestId('proposal');
   r.proposed = await cards.count();
   r.dinnerMarkedCheckThis = (await cards.nth(2).innerText()).includes('check this');
-  // Its questions are optional (Mike's 11/18 call, C11): all start ticked to park on the To do list;
+  // Its questions are optional (Mike's 11/18 call, C11): all start ticked to park on the Actions list;
   // the second is unticked here, as if answered on its plan, so only the first is parked.
   const followups = h.dlg(p).getByTestId('followups');
   r.followups = (await followups.innerText()).replace(/\s+/g, ' ');
   r.allTickedAtFirst = (await followups.getByRole('checkbox').evaluateAll((els) => els.map((e) => e.checked))).every(Boolean);
-  await followups.getByLabel(`Park on my To do list: ${QUESTIONS[1]}`).uncheck();
+  await followups.getByLabel(`Park on my Actions list: ${QUESTIONS[1]}`).uncheck();
   // The review card (11/19): cost starts folded on a plan with none, parts pick all that apply,
   // and a plan gets a Where.
   const ski = cards.nth(1);
@@ -114,7 +114,7 @@ async function run(browser, label, opts, result) {
   r.stay = (await p.locator('#day-2027-02-05 .item-card').filter({ hasText: 'Chamonix Airbnb' }).first().innerText()).replace(/\s+/g, ' ');
   r.dinner = (await p.locator('#day-2027-02-11 .item-card').filter({ hasText: 'Dinner reservation' }).innerText()).replace(/\s+/g, ' ');
 
-  // 4. The question left ticked is on the To do list, assigned to the person who described the trip.
+  // 4. The question left ticked is on the Actions list, assigned to the person who described the trip.
   if (label === 'phone') await h.openActions(p);
   const todo = p.locator('section[aria-labelledby="actions-title"]');
   await todo.getByText(QUESTIONS[0]).waitFor();
@@ -142,7 +142,7 @@ async function run(browser, label, opts, result) {
     r.noTripMessage.length > 0 && r.textKeptAfterError && r.textKeptOnChange && r.calls === 3 &&
     r.tripName === 'Euro ski trip' && r.stops.join() === 'Chamonix,Andorra' &&
     r.dates.join() === '2027-02-05,2027-02-12,2027-02-12,2027-02-16' &&
-    /review the 3 plans/.test(r.note) && /2 optional questions/.test(r.note) && /park them on your To do list/.test(r.note) &&
+    /review the 3 plans/.test(r.note) && /2 optional questions/.test(r.note) && /park them on your Actions list/.test(r.note) &&
     r.proposed === 3 && r.dinnerMarkedCheckThis && r.dinner.includes('Dinner reservation') &&
     /if you like/.test(r.followups) && QUESTIONS.every((q) => r.followups.includes(q)) && r.allTickedAtFirst &&
     r.todos.some((t) => t.includes(QUESTIONS[0])) && r.answeredNotParked && r.todoAssignees.every((a) => /Mike/.test(a)) &&

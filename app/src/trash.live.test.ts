@@ -60,7 +60,8 @@ beforeAll(async () => {
   if (bill.error) throw new Error(`confirm_item: ${bill.error.message}`);
   const sched = await owner.from("plan_payments").insert([
     { trip_id: tripId, item_id: chalet, position: 1, amount_cents: 276865, currency: "EUR", foreign_cents: 251125, paid: true, paid_by: mike },
-    { trip_id: tripId, item_id: chalet, position: 2, amount_cents: 23135, paid: false, paid_by: mike },
+    { trip_id: tripId, item_id: chalet, position: 2, amount_cents: 23135, paid: true, paid_by: vic },
+    { trip_id: tripId, item_id: chalet, position: 3, amount_cents: 10000, paid: false, paid_by: mike },
   ]);
   expect(sched.error).toBeNull();
   const place = await owner.from("lodging_options").insert({ trip_id: tripId, title: "Chalet option", added_by: mike }).select("id").single();
@@ -94,7 +95,7 @@ describe("deleting a plan", () => {
 
   it("puts it back with its bill, shares, who's in, euro schedule and booked place", async () => {
     const before = await chaletState();
-    expect(before.schedule).toHaveLength(2);
+    expect(before.schedule).toHaveLength(3);
     const del = await trash(owner, "plan", chalet);
     expect(del.error).toBeNull();
     expect((await chaletState()).item).toBeNull();

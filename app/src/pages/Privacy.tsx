@@ -37,7 +37,7 @@ const SECTIONS: { title: string; body: ReactNode }[] = [
         </li>
         <li>
           <b>What you like:</b> if you fill in the short survey on your profile, the cuisines and activities you
-          ticked. It's optional, and private unless you choose to share it.
+          checked. It's optional, and private unless you choose to share it.
         </li>
         <li>
           <b>Plans you say you want:</b> if you tap I want this on a suggested plan, TripTab keeps that vote until you
@@ -146,7 +146,7 @@ const SECTIONS: { title: string; body: ReactNode }[] = [
           included), until you start a new ask; what you add from it goes on the trip as Suggested, for everyone.
           "Get tips and a packing list" sends it the trip's name, dates, stops, plans and what's already on its packing list;
           the tips it writes are kept on the trip for everyone on it, and its packing ideas are added only once an Owner
-          keeps them. Your own packing list, and what you tick on it, is seen by you alone; what you suggest to everyone,
+          keeps them. Your own packing list, and what you check off on it, is seen by you alone; what you suggest to everyone,
           and who is bringing a group thing, is seen by the people on the trip.
         </li>
         <li>
