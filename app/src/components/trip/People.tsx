@@ -184,7 +184,7 @@ export function PeopleCard({
                     <option value="viewer">Viewer</option>
                   </select>
                 ) : (
-                  <span className="rounded-full bg-[#f7f4ef] px-2.5 py-1 text-[13px] font-semibold text-gold-dark">
+                  <span className="rounded-full bg-tile px-2.5 py-1 text-[13px] font-semibold text-gold-dark">
                     {ROLE_LABEL[t.role]}
                   </span>
                 )}
@@ -524,7 +524,7 @@ function GroupLinkSection({
   };
 
   return (
-    <section className="mb-3 rounded-2xl bg-[#f7f4ef] p-3" aria-labelledby="link-title">
+    <section className="mb-3 rounded-2xl bg-tile p-3" aria-labelledby="link-title">
       <div className="flex items-center justify-between gap-2">
         <h3 id="link-title" className="flex items-center gap-1.5 text-sm font-semibold">
           <Link2 className="size-4 text-primary" /> Group link

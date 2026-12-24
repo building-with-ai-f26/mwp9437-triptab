@@ -1262,7 +1262,7 @@ function ItemForm({
               {payMode === "own" ? (
                 <>
                   <label className="mb-2 flex min-h-9 items-center gap-2.5 text-sm text-white">
-                    <input type="checkbox" className="size-5 accent-[#8c7054]" checked={points} onChange={(e) => setPoints(e.target.checked)} />
+                    <input type="checkbox" className="size-5 accent-primary" checked={points} onChange={(e) => setPoints(e.target.checked)} />
                     Paid with points
                   </label>
                   <p className="text-xs text-white/60">

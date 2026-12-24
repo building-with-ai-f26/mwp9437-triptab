@@ -165,7 +165,7 @@ export function PickSlot({
           </button>
         </div>
       )}
-      <div className="rounded-2xl bg-[#f7f4ef] p-1.5 text-foreground" data-testid="pick-week-grid">
+      <div className="rounded-2xl bg-tile p-1.5 text-foreground" data-testid="pick-week-grid">
         {wide ? (
           <div className="grid gap-x-0.5" style={{ gridTemplateColumns: `64px repeat(${week.length}, minmax(0, 1fr))` }}>
             <div />

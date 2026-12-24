@@ -89,8 +89,8 @@ export function Tour<T extends string>({
         className="pointer-events-none fixed z-[61] rounded-2xl ring-2 ring-white transition-all duration-300"
         style={
           box
-            ? { top: box.top, left: box.left, width: box.width, height: box.height, boxShadow: "0 0 0 9999px rgba(24,18,12,0.55)" }
-            : { top: "50%", left: "50%", width: 0, height: 0, boxShadow: "0 0 0 9999px rgba(24,18,12,0.55)" }
+            ? { top: box.top, left: box.left, width: box.width, height: box.height, boxShadow: "0 0 0 9999px rgba(24,24,37,0.55)" }
+            : { top: "50%", left: "50%", width: 0, height: 0, boxShadow: "0 0 0 9999px rgba(24,24,37,0.55)" }
         }
       />
       <div

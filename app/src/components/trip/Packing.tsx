@@ -149,7 +149,7 @@ export function PackingCards({
         ) : (
           <div className="mt-2 space-y-3">
             {tips.map((p) => (
-              <article key={p.place} className="rounded-2xl bg-[#f7f4ef] p-3" data-testid="tips-place">
+              <article key={p.place} className="rounded-2xl bg-tile p-3" data-testid="tips-place">
                 <h3 className="font-display text-base font-bold">{p.place}</h3>
                 <dl className="mt-1 space-y-1.5 text-sm">
                   <Tip icon={<Car />} label="Getting around">{p.getting_around}</Tip>
@@ -185,7 +185,7 @@ export function PackingCards({
         </p>
 
         {open.length > 0 && (
-          <div className="mb-3 rounded-2xl bg-[#f7f4ef] p-3" data-testid="packing-suggested">
+          <div className="mb-3 rounded-2xl bg-tile p-3" data-testid="packing-suggested">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h3 className="text-[13px] font-bold text-foreground">Suggested for everyone ({open.length})</h3>
               {!readOnly && open.length > 1 && (
@@ -263,13 +263,13 @@ export function PackingCards({
               </select>
               {!forGroup && (
                 <label className="flex min-h-11 items-center gap-2 font-semibold text-foreground">
-                  <input type="checkbox" className="size-5 accent-[#8c7054]" checked={tellAll} onChange={(e) => setTellAll(e.target.checked)} />
+                  <input type="checkbox" className="size-5 accent-primary" checked={tellAll} onChange={(e) => setTellAll(e.target.checked)} />
                   Suggest to everyone
                 </label>
               )}
               {canEdit && (
                 <label className="flex min-h-11 items-center gap-2 font-semibold text-foreground">
-                  <input type="checkbox" className="size-5 accent-[#8c7054]" checked={forGroup} onChange={(e) => setForGroup(e.target.checked)} />
+                  <input type="checkbox" className="size-5 accent-primary" checked={forGroup} onChange={(e) => setForGroup(e.target.checked)} />
                   One for the group
                 </label>
               )}
@@ -291,7 +291,7 @@ export function PackingCards({
                     <li key={i.id} className="flex items-start gap-2.5 py-2">
                       <input
                         type="checkbox"
-                        className="mt-0.5 size-5 shrink-0 accent-[#8c7054]"
+                        className="mt-0.5 size-5 shrink-0 accent-primary"
                         checked={done}
                         disabled={readOnly}
                         onChange={() => toggle(i)}
@@ -336,7 +336,7 @@ export function PackingCards({
                   <li key={i.id} className="flex items-start gap-2.5 py-2">
                     <input
                       type="checkbox"
-                      className="mt-0.5 size-5 shrink-0 accent-[#8c7054]"
+                      className="mt-0.5 size-5 shrink-0 accent-primary"
                       checked={bringing}
                       disabled={readOnly}
                       onChange={() => toggle(i)}
@@ -406,7 +406,7 @@ export function PackingCards({
               <label className="flex items-start gap-3 py-2 text-white">
                 <input
                   type="checkbox"
-                  className="mt-0.5 size-5 shrink-0 accent-[#c9a77c]"
+                  className="mt-0.5 size-5 shrink-0 accent-primary"
                   checked={keep.has(n)}
                   onChange={() =>
                     setKeep((k) => {

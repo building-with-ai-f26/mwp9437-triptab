@@ -358,7 +358,7 @@ export function ImportDialog({
                     <label className="flex items-start gap-2.5 text-sm text-white/90">
                       <input
                         type="checkbox"
-                        className="mt-0.5 size-5 shrink-0 accent-[#8c7054]"
+                        className="mt-0.5 size-5 shrink-0 accent-primary"
                         checked={park[i]}
                         onChange={(e) => setPark((all) => all.map((v, k) => (k === i ? e.target.checked : v)))}
                         aria-label={`Park on my Actions list: ${q}`}
@@ -388,7 +388,7 @@ export function ImportDialog({
                   data-problem={problems.length > 0}
                 >
                   <label className="mb-2 flex items-center gap-2.5 text-sm font-semibold text-white">
-                    <input type="checkbox" className="size-5 accent-[#8c7054]" checked={d.keep} onChange={(e) => patch(i, { keep: e.target.checked })} />
+                    <input type="checkbox" className="size-5 accent-primary" checked={d.keep} onChange={(e) => patch(i, { keep: e.target.checked })} />
                     Keep this one
                   </label>
                   {d.mergeInto && (
@@ -603,7 +603,7 @@ export function ImportDialog({
                                 </select>
                               </label>
                               <label className="mb-2 flex min-h-11 items-center gap-2.5 self-end text-sm text-white">
-                                <input type="checkbox" className="size-5 accent-[#8c7054]" checked={d.paid} onChange={(e) => patch(i, { paid: e.target.checked })} />
+                                <input type="checkbox" className="size-5 accent-primary" checked={d.paid} onChange={(e) => patch(i, { paid: e.target.checked })} />
                                 <span>
                                   Already paid{flag("paid")}
                                   <span className="block text-xs text-white/55">

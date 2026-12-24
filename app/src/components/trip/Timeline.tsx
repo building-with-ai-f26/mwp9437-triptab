@@ -91,10 +91,10 @@ export function daySummary(day: TimelineDay): string {
   return `${plans} · ${list} open`;
 }
 
-/** The time of day, as a tone on the rail: warm morning, through dusk, to indigo night. */
+/** The time of day, as a tone on the rail: coral morning, through dusk, to violet night. */
 const PART_TONE: Record<DayPart, string> = {
-  morning: "var(--color-primary)",
-  day: "color-mix(in oklab, var(--color-primary) 45%, var(--color-rose))",
+  morning: "var(--color-coral)",
+  day: "color-mix(in oklab, var(--color-coral) 45%, var(--color-rose))",
   evening: "var(--color-rose)",
   night: "var(--color-indigo)",
 };
@@ -353,14 +353,14 @@ function GoingFaces({ badge, colorOf }: { badge: GoingBadge; colorOf?: (id: stri
           {badge.shown.map((p) => (
             <span
               key={p.id}
-              className="grid size-6 place-items-center rounded-full bg-[#efe6da] text-[11px] font-bold tracking-tight text-foreground ring-2 ring-white"
+              className="grid size-6 place-items-center rounded-full bg-mist text-[11px] font-bold tracking-tight text-foreground ring-2 ring-white"
               style={colorOf?.(p.id) ? { background: colorOf(p.id)! } : undefined}
             >
               {p.initials}
             </span>
           ))}
           {badge.more > 0 && (
-            <span className="grid h-6 min-w-6 place-items-center rounded-full bg-[#e9e7e3] px-1 text-[11px] font-bold text-foreground ring-2 ring-white">
+            <span className="grid h-6 min-w-6 place-items-center rounded-full bg-muted px-1 text-[11px] font-bold text-foreground ring-2 ring-white">
               +{badge.more}
             </span>
           )}
@@ -470,7 +470,7 @@ function CardButton({ item, placed, actions, drag, tall = false }: { item: Item;
               {note && <span className="text-foreground/75">{note}</span>}
               {votes && votes.count > 0 && (
                 <span
-                  className={`inline-flex items-center gap-1 rounded-full px-1.5 py-0.5 text-2xs font-semibold ${votes.mine ? "bg-primary text-primary-foreground" : "bg-[#efe6da] text-foreground"}`}
+                  className={`inline-flex items-center gap-1 rounded-full px-1.5 py-0.5 text-2xs font-semibold ${votes.mine ? "bg-primary text-primary-foreground" : "bg-mist text-foreground"}`}
                   data-testid="votes"
                   role="img"
                   aria-label={`${votes.count} ${votes.count === 1 ? "person wants" : "people want"} this${votes.mine ? ", you included" : ""}`}
