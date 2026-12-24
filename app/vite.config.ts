@@ -51,9 +51,32 @@ function serviceWorker(): Plugin {
   };
 }
 
+/**
+ * Stops a build whose glass has lost its blur (12/24). The CSS minifier drops `backdrop-filter` when
+ * the -webkit- line is written after it, and Chrome ignores the -webkit- one, so words showed through
+ * the bars on triptab.org while the dev server looked right. Write the -webkit- line first.
+ */
+function glassKeepsItsBlur(): Plugin {
+  return {
+    name: "triptab-glass-blur",
+    apply: "build",
+    enforce: "post",
+    generateBundle(_options, bundle) {
+      for (const file of Object.values(bundle)) {
+        if (file.type !== "asset" || !file.fileName.endsWith(".css")) continue;
+        for (const [rule] of String(file.source).matchAll(/[^{}]*\{[^{}]*\}/g)) {
+          if (rule.includes("-webkit-backdrop-filter:") && !/[;{]backdrop-filter:/.test(rule)) {
+            this.error(`Lost backdrop-filter, so no blur in Chrome: ${rule.slice(0, 80)}`);
+          }
+        }
+      }
+    },
+  };
+}
+
 // https://vite.dev/config/
 export default defineConfig({
-  plugins: [react(), tailwindcss(), buildVersion(), serviceWorker()],
+  plugins: [react(), tailwindcss(), buildVersion(), serviceWorker(), glassKeepsItsBlur()],
   server: { port: 5173 },
   test: {
     // Live tests hit the real Supabase project; they run with `npm run test:rls`, not `npm test`.
