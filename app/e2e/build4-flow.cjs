@@ -78,7 +78,8 @@ const h = require('./helpers.cjs');
 
   // Add to calendar: the whole trip (your plans) from the header, and one plan from its dialog.
   const fs = require('fs');
-  const [tripIcs] = await Promise.all([o.waitForEvent('download'), o.getByRole('button', { name: 'Add your plans to your calendar' }).click()]);
+  await o.getByRole('button', { name: 'Add your plans to your calendar' }).click();
+  const [tripIcs] = await Promise.all([o.waitForEvent('download'), h.dlg(o).getByRole('button', { name: /^Add \d+ plans?$/ }).click()]);
   const tripText = fs.readFileSync(await tripIcs.path(), 'utf8');
   result.tripIcs = { file: tripIcs.suggestedFilename(), events: (tripText.match(/BEGIN:VEVENT/g) || []).length, hasSki: tripText.includes('SUMMARY:Ski school'), hasStay: tripText.includes('SUMMARY:Stay: Chamonix Airbnb') };
   await o.locator('#day-2027-02-06').getByText('Ski school').click();

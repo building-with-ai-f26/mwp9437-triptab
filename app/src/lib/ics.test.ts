@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { icsForItems, icsText } from "./ics";
+import { icsForItems, icsText, pickForCalendar } from "./ics";
 import type { Item } from "./model";
 
 const base: Item = {
@@ -54,5 +54,38 @@ describe("add to calendar (.ics)", () => {
     expect(icsText("a\u2028b\u2029c\u0085d\u0000e\u001bf")).toBe("a\\nb\\nc\\ndef");
     const ics = icsForItems({ name: "Trip" }, [{ ...base, notes: "x".repeat(200) }], stamp);
     expect(ics.split("\r\n").every((l) => new TextEncoder().encode(l).length <= 75)).toBe(true);
+  });
+});
+
+describe("choosing what goes in the calendar", () => {
+  const plan = (id: string, over: Partial<Item>): Item => ({ ...base, id, ...over });
+  const items = [
+    plan("flight", { kind: "flight", day: "2027-02-04", end_day: "2027-02-05", status: "confirmed" }),
+    plan("stay", { kind: "stay", day: "2027-02-05", end_day: "2027-02-08" }),
+    plan("ski", { day: "2027-02-06", end_day: "2027-02-09" }),
+    plan("dinner", { kind: "meal", day: "2027-02-08", status: "suggested" }),
+  ];
+  const all = { offKinds: [], offStatuses: [], from: "2027-02-04", to: "2027-02-10" };
+  const ids = (pick: Partial<Parameters<typeof pickForCalendar>[1]>) => pickForCalendar(items, { ...all, ...pick }).map((i) => i.id);
+
+  it("keeps everything until something is left out", () => {
+    expect(ids({})).toEqual(["flight", "stay", "ski", "dinner"]);
+  });
+
+  it("leaves out types and statuses", () => {
+    expect(ids({ offKinds: ["stay", "meal"] })).toEqual(["flight", "ski"]);
+    expect(ids({ offStatuses: ["suggested"] })).toEqual(["flight", "stay", "ski"]);
+    expect(ids({ offKinds: ["flight"], offStatuses: ["planned", "suggested"] })).toEqual([]);
+  });
+
+  it("keeps a plan that runs into the picked days, both ends included", () => {
+    expect(ids({ from: "2027-02-05", to: "2027-02-05" })).toEqual(["flight", "stay"]);
+    expect(ids({ from: "2027-02-09" })).toEqual(["ski"]);
+    expect(ids({ from: "2027-02-10" })).toEqual([]);
+  });
+
+  it("counts a stay by its nights, not its check-out day", () => {
+    expect(ids({ from: "2027-02-07", to: "2027-02-07" })).toEqual(["stay", "ski"]);
+    expect(ids({ from: "2027-02-08", to: "2027-02-08" })).toEqual(["ski", "dinner"]);
   });
 });
