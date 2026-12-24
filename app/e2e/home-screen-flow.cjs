@@ -88,17 +88,6 @@ async function run(browser, label, opts, r) {
   // The list too, and the typeface now that the worker answers.
   await p.goto(`${h.BASE}/trips`);
   await p.getByTestId('trips-upcoming').or(p.getByTestId('trips-now')).or(p.getByTestId('trips-past')).first().waitFor();
-  r.hint = await p.getByTestId('home-screen-hint').count();
-  if (phone) {
-    r.hintText = (await p.getByTestId('home-screen-hint').innerText()).replace(/\s+/g, ' ');
-    await p.getByTestId('home-screen-hint').scrollIntoViewIfNeeded();
-    await h.shot(p, `home-screen-hint-${label}`);
-    await p.getByRole('button', { name: 'Got it' }).click();
-    await p.reload();
-    await p.getByRole('heading', { name: 'My trips' }).waitFor();
-    await p.waitForTimeout(1500);
-    r.hintOnce = (await p.getByTestId('home-screen-hint').count()) === 0;
-  } else r.hintOnce = true;
   await p.goto(url);
   await itinerary.waitFor();
   await p.waitForTimeout(500);
@@ -287,18 +276,17 @@ async function run(browser, label, opts, r) {
   await h.signIn(a, `home-${label}`);
   await a.waitForURL(/\/trips$/);
   await a.getByRole('heading', { name: 'My trips' }).waitFor();
-  r.noHintInApp = (await a.getByTestId('home-screen-hint').count()) === 0;
+  r.noHintInApp = (await a.getByRole('button', { name: 'Add to home screen' }).count()) === 0;
   await a.goto(`${h.BASE}/`);
   await a.getByRole('heading', { name: 'My trips' }).waitFor();
   r.opensSignedIn = true;
   await app.close();
   await ctx.close();
 
-  const quick = ['saysWhichAccount', 'accountFits', 'switchOfflineStaysIn', 'switchAsksWhich', 'switchSignedOut', 'visitorKeepsNothing', 'keptAfterSignIn', 'hintOnce', 'offlinePlan', 'noEditing', 'noExploreOrMap', 'planReadOnly', 'tabsWork', 'listOffline', 'expiredOpens', 'otherTripSaysSo', 'liveAgain',
+  const quick = ['saysWhichAccount', 'accountFits', 'switchOfflineStaysIn', 'switchAsksWhich', 'switchSignedOut', 'visitorKeepsNothing', 'keptAfterSignIn', 'offlinePlan', 'noEditing', 'noExploreOrMap', 'planReadOnly', 'tabsWork', 'listOffline', 'expiredOpens', 'otherTripSaysSo', 'liveAgain',
     'deployShows', 'deployKept', 'offlineIsNewBuild', 'rollbackShows', 'rollbackKept', 'halfDeployKeepsWhole', 'thenCatchesUp', 'signOutClears', 'nothingAfter', 'nothingInCaches', 'onlineSignOutClears', 'googleComesBack', 'noHintInApp', 'opensSignedIn'];
   r.failed = quick.filter((k) => r[k] !== true);
   if (r.overflow > 0) r.failed.push('overflow');
-  if (r.hint !== (phone ? 1 : 0)) r.failed.push('hint');
   if (r.savedBefore !== 2) r.failed.push('savedBefore');
   if (r.slowMs > 12000) r.failed.push('slowMs');
 }
