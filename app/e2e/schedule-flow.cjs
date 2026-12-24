@@ -7,7 +7,7 @@
 // - The card reads "1 of 2 paid · next due <that day>" with no "$ ✓", a to-do "Pay Chalet: payment 2" is on
 //   the payer's list due that day, and Money shows $2,768.65 spent and about $4,879.88 coming up.
 // - Ticking payment 2 paid asks what the card charged ($4,901.10): the "$ ✓", and its to-do ticked.
-// - A third payment's to-do, ticked on the To do list, marks that payment paid.
+// - A third payment's to-do, ticked on the Actions list, marks that payment paid.
 // - The plan sheet: Change who's in and Add to calendar on one row; Cost and who pays a section with a
 //   Show / Hide pill.
 const { chromium } = require('playwright');
@@ -137,7 +137,7 @@ async function run(browser, label, opts, result) {
   await h.openActions(p);
   r.todoTicked = await todos.getByLabel('Mark not done: Pay Chalet: payment 2').count();
 
-  // A third payment, ticked from the To do list: the payment is marked paid.
+  // A third payment, ticked from the Actions list: the payment is marked paid.
   await openChalet(p, phone);
   await addPayment(p, { amount: '500', currency: 'USD', date: '2027-01-05', paid: false });
   await close(p);

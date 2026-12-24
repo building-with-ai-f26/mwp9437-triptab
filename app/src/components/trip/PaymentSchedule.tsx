@@ -6,7 +6,7 @@ import { dollars, type Item, type Traveler } from "../../lib/model";
 import { parseDollars, toCents } from "../../lib/money";
 import { foreignLabel, toUsdCents } from "../../lib/rates";
 import { useUsdRate } from "../../lib/useUsdRate";
-import { balanceOf, shortDate, summarize, type PlanPayment, type Priced } from "../../lib/schedule";
+import { balanceOf, shortDate, summarize, type LoggedAs, type PlanPayment, type Priced } from "../../lib/schedule";
 
 export interface NewPayment {
   /** In `currency`'s cents, as written on the booking. */
@@ -37,6 +37,7 @@ export function PaymentSchedule({
   travelers,
   meId,
   canEdit,
+  logged = null,
   onAdd,
   onEdit,
   onPaid,
@@ -49,7 +50,9 @@ export function PaymentSchedule({
   travelers: Traveler[];
   meId: string | null;
   canEdit: boolean;
-  onAdd: (p: NewPayment) => Promise<void>;
+  /** A cost logged on the plan before any payment, in cents: the first payment says how it fits. */
+  logged?: number | null;
+  onAdd: (p: NewPayment, as?: LoggedAs) => Promise<void>;
   onEdit: (row: PlanPayment, p: NewPayment) => Promise<void>;
   onPaid: (row: PlanPayment, paid: boolean, chargedCents?: number | null) => Promise<void>;
   onRemove: (row: PlanPayment) => Promise<void>;
@@ -244,14 +247,15 @@ export function PaymentSchedule({
           meId={meId}
           busy={busy}
           submit="Add payment"
+          logged={logged}
           onCancel={() => setOpen(null)}
-          onSave={(p) => run(() => onAdd(p))}
+          onSave={(p, as) => run(() => onAdd(p, as))}
         />
       )}
       {rows.length > 0 && !s.allPaid && (
         <p className="text-xs text-white/60">
           {item.title} counts as {dollars(s.paidCents)} paid so far; the rest shows as coming up in Money until it's paid. Each payment still to pay with a date is
-          on its payer's To do list.
+          on its payer's Actions list.
         </p>
       )}
       {error && (
@@ -279,6 +283,7 @@ function PaymentForm({
   meId,
   busy,
   submit,
+  logged = null,
   onCancel,
   onSave,
 }: {
@@ -289,8 +294,9 @@ function PaymentForm({
   meId: string | null;
   busy: boolean;
   submit: string;
+  logged?: number | null;
   onCancel: () => void;
-  onSave: (p: NewPayment) => void;
+  onSave: (p: NewPayment, as?: LoggedAs) => void;
 }) {
   const [paid, setPaid] = useState(initial.paid);
   const [amount, setAmount] = useState(centsText(initial.amount));
@@ -298,6 +304,8 @@ function PaymentForm({
   const [day, setDay] = useState(initial.due_day ?? "");
   const [payer, setPayer] = useState(initial.paid_by);
   const [charged, setCharged] = useState(centsText(initial.charged_cents));
+  const asks = logged != null && logged > 0;
+  const [as, setAs] = useState<LoggedAs>("part");
   const rate = useUsdRate(currency);
   const cents = typedCents(amount);
   const chargedCents = typedCents(charged);
@@ -316,6 +324,20 @@ function PaymentForm({
           { value: "due", label: "Still to pay" },
         ]}
       />
+      {asks && (
+        <div data-testid="logged-as">
+          <p className="mb-1 text-xs text-white/70">{dollars(logged!)} is already logged on this plan. This payment is:</p>
+          <Segmented
+            label="How this payment fits the cost already logged"
+            value={as}
+            onChange={setAs}
+            options={[
+              { value: "part", label: "Part of it" },
+              { value: "extra", label: "On top of it" },
+            ]}
+          />
+        </div>
+      )}
       <DarkField label={foreign && !paid ? "Amount on the booking (estimate)" : "Amount on the booking"}>
         <span className="flex gap-2">
           <input
@@ -331,7 +353,7 @@ function PaymentForm({
         </span>
         {foreign && !paid && about != null && (
           <span className="mt-1 block text-xs text-white/70" data-testid="payment-about">
-            About {dollars(about)} at today's rate. Until it's paid that's the estimate; when it hits your card, tick Paid and enter what was charged.
+            About {dollars(about)} at today's rate. Until it's paid that's the estimate; when it hits your card, check Paid and enter what was charged.
           </span>
         )}
       </DarkField>
@@ -372,14 +394,17 @@ function PaymentForm({
           size="sm"
           disabled={busy || !ok}
           onClick={() =>
-            onSave({
-              amount: cents as number,
-              currency,
-              due_day: day || null,
-              paid,
-              paid_by: payer,
-              charged_cents: paid && foreign && chargedCents != null && !Number.isNaN(chargedCents) ? chargedCents : null,
-            })
+            onSave(
+              {
+                amount: cents as number,
+                currency,
+                due_day: day || null,
+                paid,
+                paid_by: payer,
+                charged_cents: paid && foreign && chargedCents != null && !Number.isNaN(chargedCents) ? chargedCents : null,
+              },
+              asks ? as : undefined,
+            )
           }
         >
           <Check /> {submit}

@@ -47,7 +47,9 @@ export function repeatOnDays(input: ItemInput, paid: PaidNow | undefined, days: 
       p =
         paid.mode === "split"
           ? { ...paid, totalCents: paidShares.usd[i], foreign: paid.foreign && paidShares.foreign ? { ...paid.foreign, cents: paidShares.foreign[i] } : paid.foreign }
-          : { ...paid, cents: paidShares.usd[i] };
+          : paid.mode === "own"
+            ? { ...paid, cents: paidShares.usd[i] }
+            : paid;
     }
     return { input: one, paid: p };
   });

@@ -18,6 +18,7 @@ import { track } from "../lib/analytics";
 import { useAuth } from "../lib/auth";
 import { dateRange, ROLE_LABEL, todayIso } from "../lib/model";
 import { groupTrips, startsIn, tripDayLabel } from "../lib/tripGroups";
+import { openOnTrip } from "../lib/today";
 import { photoFor } from "../lib/photos";
 
 const RESORT = photoFor("resort lisbon");
@@ -87,6 +88,16 @@ export default function Trips() {
     };
   }, [load, saved, error]);
   const kept = saved ? savedTrip(userId)?.bundle.trip.name : undefined;
+
+  // During a trip, opening TripTab at its front door goes straight to that trip (12/24), once a visit:
+  // Back, or My trips on the trip's page, shows this list. A saved list opens only the trip kept with it.
+  useEffect(() => {
+    if (!trips || location.pathname !== "/") return;
+    const trip = openOnTrip(groupTrips(trips).now);
+    if (!trip || (saved && savedTrip(userId)?.id !== trip.id)) return;
+    track("trip opened on today", { saved: Boolean(saved) });
+    navigate(`/trips/${trip.id}`);
+  }, [trips, saved, userId, location.pathname, navigate]);
 
   const restore = async (trashId: string) => {
     const back = await restoreTrash(trashId);

@@ -198,6 +198,7 @@ export type EventName =
   | "expense added"
   | "settle up viewed"
   | "money list opened"
+  | "trip opened on today"
   | "tour started"
   | "help opened"
   | "guide opened"
