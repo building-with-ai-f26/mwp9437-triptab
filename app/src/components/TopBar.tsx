@@ -15,7 +15,7 @@ export function TopBar({
   children?: ReactNode;
 }) {
   return (
-    <header className="liquid [--glass-shadow:none] [--glass-blur:11px] [--glass-tint:linear-gradient(rgb(252_249_244)_78px,rgb(252_249_244/0.9)_90px,rgb(252_249_244/0.7)_126px)] sticky top-0 z-40 flex h-14 items-center justify-between gap-2 border-x-0 border-t-0 px-3 sm:h-16 sm:px-6">
+    <header className="liquid liquid-top sticky top-0 z-40 flex h-14 items-center justify-between gap-2 border-x-0 border-t-0 px-3 sm:h-16 sm:px-6">
       <div className="flex min-w-0 items-center gap-2 sm:gap-3">
         {back && (
           <Link

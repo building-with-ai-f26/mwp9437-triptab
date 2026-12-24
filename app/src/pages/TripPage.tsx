@@ -2042,7 +2042,7 @@ export default function TripPage({ sample }: { sample?: TripBundle } = {}) {
       <nav
         aria-label="Trip sections"
         data-testid="bottom-bar"
-        className="liquid fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-40 mx-auto max-w-md px-1.5 [--glass-r:2rem] [--glass-blur:11px] [--glass-tint:linear-gradient(rgb(252_249_244/0.66)_70px,rgb(252_249_244/0.7)_95px,rgb(252_249_244/0.94)_126px)] lg:hidden"
+        className="liquid fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-40 mx-auto max-w-md px-1.5 [--glass-r:2rem] liquid-bottom lg:hidden"
       >
         <div className="mx-auto flex max-w-md" role="tablist">
           {[...barRest.slice(0, 2), ...(barCenter ? [barCenter] : []), ...barRest.slice(2)].map(([key, label, Icon]) =>

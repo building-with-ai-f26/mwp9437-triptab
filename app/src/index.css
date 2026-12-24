@@ -21,6 +21,8 @@
   --color-muted-foreground: hsl(225 16% 22%);
   /* White that stays white on a sheet, where --color-white is the ink (see .sheet). */
   --color-paper: #ffffff;
+  /* The tint of the glass bars. */
+  --color-foam: rgb(252, 249, 244);
   --color-border: hsl(35 15% 88%);
   --color-stone: hsl(30 20% 78%);
   --color-stone-dark: hsl(30 15% 55%);
@@ -165,7 +167,7 @@
   &::before {
     inset: -71px 0;
     clip-path: inset(70px 0 round var(--glass-r, 0px));
-    background: var(--glass-tint, rgba(252, 249, 244, 0.7));
+    background: var(--glass-tint, color-mix(in srgb, var(--color-foam) 70%, transparent));
     backdrop-filter: blur(var(--glass-blur, 20px)) saturate(1.8) brightness(1.06);
     -webkit-backdrop-filter: blur(var(--glass-blur, 20px)) saturate(1.8) brightness(1.06);
   }
@@ -178,6 +180,27 @@
       inset 0 10px 14px -10px rgba(255, 255, 255, var(--glass-shine, 0.95)),
       inset 0 -1px 0 rgba(255, 255, 255, 0.35);
   }
+}
+
+/* The top bar: the tint is solid at the screen's top edge (70px down the blurred layer) and clears below. */
+@utility liquid-top {
+  --glass-shadow: none;
+  --glass-blur: 11px;
+  --glass-tint: linear-gradient(
+    var(--color-foam) 78px,
+    color-mix(in srgb, var(--color-foam) 90%, transparent) 90px,
+    color-mix(in srgb, var(--color-foam) 70%, transparent) 126px
+  );
+}
+
+/* The phone's floating bottom bar: the same, thicker toward the bottom. */
+@utility liquid-bottom {
+  --glass-blur: 11px;
+  --glass-tint: linear-gradient(
+    color-mix(in srgb, var(--color-foam) 66%, transparent) 70px,
+    color-mix(in srgb, var(--color-foam) 70%, transparent) 95px,
+    color-mix(in srgb, var(--color-foam) 94%, transparent) 126px
+  );
 }
 
 /* Glass in the lead color, for the floating Add and the bar's middle button. Everything comes from
@@ -193,7 +216,7 @@
 /* Less transparency, in an iPhone's or Mac's Accessibility settings: solid bars and buttons again. */
 @media (prefers-reduced-transparency: reduce) {
   .liquid::before {
-    background: rgb(246, 241, 233);
+    background: var(--color-foam);
   }
   .liquid-lead::before {
     background: color-mix(in oklab, var(--color-primary) 80%, black);
