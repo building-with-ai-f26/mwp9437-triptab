@@ -11,7 +11,7 @@ import { LANDING_PHOTO } from "../lib/photos";
  * it describes, the same as the privacy page. Show me around, on a trip, is the short tour of the
  * same things.
  */
-const UPDATED = "December 22, 2026";
+const UPDATED = "December 24, 2026";
 
 const SECTIONS: { id: string; title: string; body: ReactNode }[] = [
   {
@@ -28,7 +28,8 @@ const SECTIONS: { id: string; title: string; body: ReactNode }[] = [
           <Link to="/sample">the sample trip</Link>: nothing there is saved.
         </li>
         <li>
-          <b>Invite the group:</b> tap Invite and drop the group link in your group chat. Before signing up, a friend
+          <b>Invite the group:</b> tap Invite and drop the group link in your group chat, where it shows the trip's name,
+          dates, photo and who's in, never a cost. Before signing up, a friend
           sees who invited them, who's coming and the next few plans. They pick their name, make an account and they're
           on the trip.
         </li>

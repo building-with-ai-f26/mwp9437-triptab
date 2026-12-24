@@ -7,7 +7,7 @@ import { LANDING_PHOTO } from "../lib/photos";
  * TripTab's privacy page (Build 3), linked from the landing page, sign-in and Google's consent
  * screen. Every line describes what the code does today: change it with the code it describes.
  */
-const UPDATED = "December 22, 2026";
+const UPDATED = "December 24, 2026";
 const CONTACT = "privacy@triptab.org";
 
 const SECTIONS: { title: string; body: ReactNode }[] = [
@@ -92,6 +92,12 @@ const SECTIONS: { title: string; body: ReactNode }[] = [
           of the people on it and whether they've joined, so they can pick their own, who started the trip, and
           its next three plans (what, which day and whether it's confirmed; never a cost, a place or notes). An
           Owner can turn the link off or make a new one at any time.
+        </li>
+        <li>
+          Pasted into a chat app such as iMessage, WhatsApp or Slack, a group link shows a preview: the trip's name,
+          dates and stops, a photo of the place, and how many people have joined, with up to three of their first names.
+          The app you paste it into reads and may keep that preview, so turning the link off doesn't remove one already
+          sent.
         </li>
         <li>Emails and phone numbers of the people on a trip are shown to its Owners only.</li>
         <li>Bookings forwarded to a trip's address, and who sent them, are shown to its Owners only.</li>
