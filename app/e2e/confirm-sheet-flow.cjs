@@ -79,7 +79,7 @@ async function run(browser, label, opts, result) {
   await h.showDay(p, DAY);
   await card(p).click();
   await h.openCost(h.dlg(p));
-  await sched.getByTestId('schedule-summary').filter({ hasText: /paid/i }).waitFor();
+  await sched.getByTestId('schedule-summary').filter({ hasText: 'All 1 paid' }).waitFor();
   r.paidAfterUndo = (await sched.getByTestId('schedule-summary').innerText()).trim();
   await h.dlg(p).getByRole('button', { name: /^(Done|Close)$/ }).first().click();
   await h.dlg(p).waitFor({ state: 'detached' });
@@ -125,7 +125,7 @@ async function run(browser, label, opts, result) {
 
   const ok =
     r.focus === 'Cancel' && r.role === 'alertdialog' && r.placed && r.smallestButton >= 44 && /^Remove Chalet\?.*Remove plan Cancel$/.test(r.removeSays) &&
-    r.dialogStays && r.todoNote === 'Deleted Pay Chalet: payment 1.' && r.todoAsked === 0 && r.todoSame && /paid/i.test(r.paidAfterUndo) && !/0 of/.test(r.paidAfterUndo) &&
+    r.dialogStays && r.todoNote === 'Deleted Pay Chalet: payment 1.' && r.todoAsked === 0 && r.todoSame && /^All 1 paid/.test(r.paidAfterUndo) &&
     /^Stopped asking/.test(r.datesNote) && r.datesBack && /old one stops working/.test(r.linkSays) && r.linkKept && r.copyHolds && r.copyMasked === 1 &&
     r.saysCopied === 0 && r.overflow <= 0;
   if (!ok) result.failure = `${result.failure ? `${result.failure} | ` : ''}${label}: a check failed`;

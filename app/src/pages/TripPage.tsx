@@ -336,8 +336,9 @@ export default function TripPage({ sample }: { sample?: TripBundle } = {}) {
         setMoveNote({ text: `Putting ${what} back...` });
         try {
           await putBack();
-          setMoveNote({ text: `Put ${what} back.` });
+          // Reload first: a to-do ticked right after "Put it back" needs its payment back too.
           await reload();
+          setMoveNote({ text: `Put ${what} back.` });
         } catch (e) {
           setMoveNote({ text: `Couldn't put it back: ${(e as Error).message}` });
         }
