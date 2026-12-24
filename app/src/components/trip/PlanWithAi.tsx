@@ -159,7 +159,7 @@ export function PlanWithAiDialog({
                 <label className="flex items-start gap-2.5 text-sm text-white">
                   <input
                     type="checkbox"
-                    className="mt-0.5 size-5 shrink-0 accent-[#8c7054]"
+                    className="mt-0.5 size-5 shrink-0 accent-primary"
                     checked={keep[i] ?? false}
                     onChange={(e) => setKeep((all) => all.map((k, j) => (j === i ? e.target.checked : k)))}
                     aria-label={`Keep ${idea.title}`}

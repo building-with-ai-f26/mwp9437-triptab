@@ -29,9 +29,9 @@ const KIND_COLOR: Record<string, string> = {
   see: "hsl(200 55% 36%)",
   do: "hsl(350 55% 48%)",
   events: "hsl(150 40% 30%)",
-  house: "hsl(30 20% 32%)",
-  plane: "hsl(225 35% 42%)",
-  car: "hsl(225 35% 42%)",
+  house: "hsl(200 10% 34%)",
+  plane: "#6d5ba8",
+  car: "#6d5ba8",
 };
 const KIND_LABEL: Record<string, string> = {
   eat: "Food",

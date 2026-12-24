@@ -1,5 +1,6 @@
 /* TripTab design tokens and glass recipes, ported from the spring app.
-   Source of each value: docs/DESIGN.md (spring src/index.css and tailwind.config.ts). */
+   Source of each value: docs/DESIGN.md. The palette is lagoon and coral (Mike's call, 12/24); the
+   token names gold-dark, gold-light and sand are spring's, kept so every class still works. */
 @import "tailwindcss";
 
 @theme {
@@ -8,23 +9,33 @@
   --font-sans: "Schibsted Grotesk", ui-sans-serif, system-ui, sans-serif;
   --font-display: "Schibsted Grotesk", ui-sans-serif, system-ui, sans-serif;
 
-  --color-background: hsl(45 25% 97%);
+  --color-background: #f7fafb;
   --color-foreground: hsl(240 20% 12%);
-  --color-primary: hsl(30 25% 44%);
+  /* Lagoon: buttons, links and where you are. */
+  --color-primary: #006584;
   --color-primary-foreground: #ffffff;
-  --color-gold-dark: hsl(30 30% 32%);
-  --color-gold-light: hsl(30 20% 90%);
-  --color-sand: hsl(35 30% 92%);
-  --color-muted: hsl(40 15% 94%);
+  /* Deep lagoon: day numbers, small colored text, a pressed button. */
+  --color-gold-dark: #004d66;
+  --color-gold-light: #e0eff3;
+  --color-sand: #e0eff3;
+  /* Foam: the bars. Tile: a box inside a white card. Mist: chips and initials. */
+  --color-foam: #f1f7f9;
+  --color-tile: #f4f9fa;
+  --color-mist: #dcecf1;
+  /* Coral: the logo and small highlights only, never words or a button. */
+  --color-coral: #ff8a70;
+  --color-muted: #eef3f5;
   /* Secondary text. Darkened 11/16 (was hsl(220 10% 46%)): the lighter gray measured under
      4.5:1 almost everywhere it sat on glass or a photo (e2e/contrast-check.cjs). */
   --color-muted-foreground: hsl(225 16% 22%);
   /* White that stays white on a sheet, where --color-white is the ink (see .sheet). */
   --color-paper: #ffffff;
-  --color-border: hsl(35 15% 88%);
-  --color-stone: hsl(30 20% 78%);
-  --color-stone-dark: hsl(30 15% 55%);
-  --color-indigo: hsl(225 30% 45%);
+  --color-border: #dfe6e9;
+  --color-stone: #c3ced3;
+  --color-stone-dark: #7c8a90;
+  --color-meal: #c8702a;
+  /* Travel. Violet since 12/24: the old slate blue read as lagoon. */
+  --color-indigo: #6d5ba8;
   --color-rose: hsl(350 50% 65%);
   --color-sage: hsl(155 20% 55%);
   --color-destructive: hsl(0 72% 51%);
@@ -147,7 +158,7 @@
    through them while it scrolled under. A hairline marks the edge. */
 @utility glass-bar {
   position: relative;
-  background: rgb(246, 241, 233);
+  background: var(--color-foam);
   border: 1px solid color-mix(in oklab, var(--color-foreground) 12%, transparent);
   box-shadow: 0 4px 20px rgba(0, 0, 0, 0.06);
 }
@@ -234,7 +245,7 @@
     border-left-color: var(--color-rose);
   }
   .item-card[data-kind="meal"] {
-    border-left-color: var(--color-primary);
+    border-left-color: var(--color-meal);
   }
   .item-card[data-kind="transport"],
   .item-card[data-kind="flight"] {
@@ -393,7 +404,7 @@
   background-color: #fff;
   color: var(--color-foreground);
 }
-/* A secondary button on a sheet: white with an outline, so the brown one stays the main thing to do. */
+/* A secondary button on a sheet: white with an outline, so the lagoon one stays the main thing to do. */
 .sheet .btn-light {
   border-color: rgba(24, 24, 37, 0.22);
   background: #fff;

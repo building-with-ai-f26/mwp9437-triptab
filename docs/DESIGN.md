@@ -6,24 +6,34 @@ The rebuild keeps the spring app's look (confirmed 11/9) and none of its data mo
 
 From [spring `index.css`](https://github.com/mwp9437/triptab-RETIRED/blob/main/src/index.css) (the `:root` block of CSS variables, written as HSL) and `tailwind.config.ts` (which maps them to Tailwind color names). Hex values are converted from the HSL.
 
-| Token | Spring HSL | Hex | Used for |
+**Rebuild: lagoon and coral, and the split ticket (Mike's call, 12/24),** replacing spring's brown and ivory ("more modern, fun, mass appeal yet elegant"; no bronze). The token names are spring's, so `gold-dark`, `gold-light` and `sand` now hold blues. The status styling (section 7) didn't change.
+
+| Token | Hex | Spring's | Used for |
 | --- | --- | --- | --- |
-| `background` (ivory) | 45 25% 97% | #f9f8f5 | Page background behind the photo overlay |
-| `foreground` (charcoal) | 240 20% 12% | #181825 | Body text, the dark pill buttons in the landing header |
-| `primary` = `gold` = `accent` (brown) | 30 25% 44% | #8c7054 | Primary buttons, day numbers, focus rings, icon accents |
-| `gold-dark` | 30 30% 32% | #6a5239 | Pressed and hover brown |
-| `gold-light` | 30 20% 90% | #ebe6e0 | Tinted chips |
-| `secondary` = `sand` | 35 30% 92% | #f1ece4 | Secondary buttons and fills |
-| `muted` | 40 15% 94% | #f2f0ed | Quiet fills |
-| `muted-foreground` | 220 10% 46% | #6a7181 | Labels, times, suggested-plan titles |
-| `border` | 35 15% 88% | #e5e1dc | Hairlines on solid surfaces |
-| `stone` | 30 20% 78% | #d2c7bc | Neutral swatches |
-| `stone-dark` = `sand-dark` | 30 15% 55% | #9d8c7b | Left stripe on stays |
-| `indigo` = `ocean` | 225 30% 45% | #506295 | Left stripe on transport |
-| `rose` = `coral` | 350 50% 65% | #d27988 | Left stripe on activities |
-| `sage` = `seafoam` | 155 20% 55% | #75a390 | Left stripe on free time; the `$` expense badge |
-| green-500 / green-600 (Tailwind defaults) | | #22c55e / #16a34a | The confirmed check badge |
-| `destructive` | 0 72% 51% | #dc2828 | Delete |
+| `background` | #f7fafb | #f9f8f5 | Page background behind the photo overlay |
+| `foreground` (ink) | #181825 | same | Body text, the dark pill buttons in the landing header |
+| `primary` (lagoon) | #006584 | #8c7054 | Primary buttons, links, where you are, focus rings, icon accents |
+| `gold-dark` (deep lagoon) | #004d66 | #6a5239 | Day numbers, small colored text, pressed and hover |
+| `gold-light`, `sand` | #e0eff3 | #ebe6e0, #f1ece4 | Tinted chips, secondary fills |
+| `coral` | #ff8a70 | none | The logo's stub and small highlights (the morning end of the day line). Never words, never a button: white on it is under 3:1 |
+| `foam` | #f1f7f9 | #f6f1e9 | The sticky bars and the phone's bottom bar |
+| `tile` | #f4f9fa | #f7f4ef | A box inside a white card |
+| `mist` | #dcecf1 | #efe6da | Initials, vote chips, the money filter's track |
+| `muted` | #eef3f5 | #f2f0ed | Quiet fills |
+| `muted-foreground` | hsl(225 16% 22%) | #6a7181 | Labels, times (darkened 11/16) |
+| `border` | #dfe6e9 | #e5e1dc | Hairlines on solid surfaces |
+| `stone` | #c3ced3 | #d2c7bc | The grabber on a phone sheet |
+| `stone-dark` | #7c8a90 | #9d8c7b | Left stripe on stays |
+| `meal` | #c8702a | primary | Left stripe on meals |
+| `indigo` | #6d5ba8 | #506295 | Left stripe on transport: violet, since slate blue read as lagoon |
+| `rose` | #d27988 | same | Left stripe on activities |
+| `sage` | #75a390 | same | Left stripe on free time; the `$` expense badge |
+| green-500 / green-600 (Tailwind defaults) | #22c55e / #16a34a | same | The confirmed check badge |
+| `destructive` | #dc2828 | same | Delete |
+
+Measured 12/24: white on lagoon 6.6:1 (white on the brown was 4.6), deep lagoon on mist 7.7:1. In a simulation of red-green color blindness, lagoon stays well apart from the green that means paid; the brown nearly matched it.
+
+**The logo:** a trip ticket with a T cut through it, its stub torn off and lifted in coral, tilted 12 degrees. White ticket and coral stub on lagoon is the icon; on a white page the ticket is lagoon. `app/scripts/mark.cjs` holds the drawing (with a bolder one for 32px and under), `Brand.tsx` the same paths for the app. After a change to it, run `make-app-icons.cjs`, `make-og-image.cjs` and `make-email-header.cjs`. The email colors are in `supabase/functions/_shared/email.ts`.
 
 `--radius` is `1rem` (16px). Cards and chips use `rounded-2xl` (16px) or `rounded-xl` (12px).
 
@@ -48,11 +58,11 @@ All from the `@layer utilities` block in [spring `index.css`](https://github.com
 | `.glass` | white 8% | `blur(8px) saturate(1.3)` | white 15% | inset top highlight white 20% | Small chips: day chips, icon buttons, the day-number tile |
 | `.glass-dark` | black 12% | `blur(8px) saturate(1.3)` | white 8% | inset white 10% | Dark chips (rare) |
 | `.glass-card` | white 12% | `blur(12px) saturate(1.4) brightness(1.05)` | white 25% | `0 8px 32px rgba(0,0,0,.08)` plus inset highlights | Landing entry cards, trip cards |
-| `.glass-bar` | solid rgb(246,241,233) (92% with a blur until 12/22, when titles still showed through) | none | hairline, foreground 12% | `0 4px 20px rgba(0,0,0,.06)` | Sticky header, sticky day strip |
+| `.glass-bar` | solid `foam` (92% with a blur until 12/22, when titles still showed through) | none | hairline, foreground 12% | `0 4px 20px rgba(0,0,0,.06)` | Sticky header, sticky day strip |
 | `.glass-card-solid` | white 25% | `blur(16px) saturate(1.4) brightness(1.05)` | white 30% | same as `.glass-card` | Sidebar cards (the readable layer); itinerary items were glass until 11/19 and are opaque white now (section 7) |
 | `.glass-card-readable` | rgb(30,30,30) at 88% | `blur(20px) saturate(1.3)` | white 15% | `0 8px 32px rgba(0,0,0,.3)` | Dialogs and drawers: dark glass with white text |
 
-**`.surface` (12/22, Mike OK'd 12/23):** Money, Actions, People and the Overview cards are opaque white like the itinerary's cards (black 7% border, `0 4px 16px rgba(0,0,0,.08)`), with `#f7f4ef` for a tile inside a card. `.glass-card-solid` stays on Logistics and Explore.
+**`.surface` (12/22, Mike OK'd 12/23):** Money, Actions, People and the Overview cards are opaque white like the itinerary's cards (black 7% border, `0 4px 16px rgba(0,0,0,.08)`), with `tile` for a box inside a card. `.glass-card-solid` stays on Logistics and Explore.
 
 All four transition `all 0.3s cubic-bezier(0.4, 0, 0.2, 1)`.
 
@@ -75,7 +85,7 @@ All four transition `all 0.3s cubic-bezier(0.4, 0, 0.2, 1)`.
 - **Glass buttons** (`Dashboard.tsx` header, `InviteModal.tsx`): `rounded-xl border-white/20 glass hover:bg-white/30`.
 - **Small action buttons on items** (`Dashboard.tsx`): `px-2.5 py-1.5 min-h-[36px] min-w-[44px] rounded-lg border border-white/20 text-xs`, turning `bg-primary/15 text-primary` on hover. The 44px minimum is a phone tap target.
 
-**Rebuild:** the vision calls for brown pill buttons, so the primary button keeps spring's brown, shadow and bold label and takes the header pills' `rounded-full` shape. Header actions stay glass. On a white surface the second button is `quiet` (white, thin dark outline, 12/22), so each card has one brown button.
+**Rebuild:** the vision calls for pill buttons, so the primary button keeps spring's shadow (brown until 12/24, lagoon since) and bold label and takes the header pills' `rounded-full` shape. Header actions stay glass. On a white surface the second button is `quiet` (white, thin dark outline, 12/22), so each card has one lagoon button.
 
 ## 6. The itinerary timeline
 
@@ -84,7 +94,7 @@ From `Dashboard.tsx` (the "Left: Itinerary" column).
 - **Layout:** two columns at `lg` (1024px) and up: the itinerary on the left (`flex-1`) and a 380px glass sidebar on the right with actions and money. On phones, a three-way tab toggle (Schedule, Details, Expenses) sits under the header: `flex-1 py-2 rounded-xl text-sm font-display font-semibold`, the active tab as `glass-card shadow-md`.
 - **Sticky header:** `glass-bar` (spring: `glass-card`), trip name in `font-display font-bold`.
 - **Day chips:** a sticky, horizontally scrolling row (`sticky top-0 z-30 glass-card overflow-x-auto`). Each chip is `glass rounded-2xl min-w-[36px] sm:min-w-[40px]` with the weekday in bold over the date number; tapping scrolls to that day. **Rebuild:** the chip shows the actual day, "Thu" over "2/5", per the vision (spring showed only "T" over "5").
-- **Day header:** a 40px `glass rounded-2xl` tile with the day number in brown bold, then the day title in semibold and the date as a small uppercase `tracking-luxury` label, then a round glass `+` button.
+- **Day header:** a 40px `glass rounded-2xl` tile with the day number in brown bold (deep lagoon since 12/24), then the day title in semibold and the date as a small uppercase `tracking-luxury` label, then a round glass `+` button.
 - **Items:** indented 52px from the day header, over a vertical hairline (`absolute left-4 w-px bg-border/40`). Each item is a `glass-card-solid rounded-2xl p-3.5` card with a 4px left stripe colored by kind (indigo transport, rose activity, gold meal, sage free time). Height scales with duration (56 to 140px). A meta line under the title shows a clock with the times and a pin with the place.
 - **Stays:** after the day's items, separated by `border-t border-border/30`: a `glass rounded-2xl p-3` row with a 32px `bg-primary/10` bed tile, "Check in: Name @ 3 PM" on the first night, "Check out: Name @ 11 AM" on the last, the place, and the price "/night". A day with no stay shows a dashed "Add lodging" placeholder with a sparkle.
 - **Empty slots:** spring guessed missing slots from clock times (Morning Activity 9 to 12, Evening Plans 18 to 21) and drew a dashed placeholder for each: `rounded-2xl border-2 border-dashed border-white/20 bg-white/5`, italic muted title, two buttons ("Add to itinerary" in `bg-primary/15 text-primary`, "See alternatives" ghost).
@@ -107,12 +117,12 @@ From `Dashboard.tsx` (the item card and the stay row) and `EditablePrice.tsx`.
 
 **Rebuild:** three statuses instead of two (the vision: Suggested, Planned, Confirmed, and Confirmed means paid).
 
-- **Suggested:** changed 11/16 (Mike's walkthrough: faint text was hard to read). The same glass and dark text as Planned, marked by a 2px dotted outline in the text color at 55% and no kind stripe, with the brown sparkle icon. The price keeps `~` and "est.".
+- **Suggested:** changed 11/16 (Mike's walkthrough: faint text was hard to read). The same glass and dark text as Planned, marked by a 2px dotted outline in the text color at 55% and no kind stripe, with the lagoon sparkle icon. The price keeps `~` and "est.".
 - **Planned:** new. Solid glass and the kind's stripe, so it reads as decided, but the price keeps `~` and "est." and there is no badge yet.
 - **Confirmed:** changed 11/20 (C21, Mike's call): Confirmed means it's happening, with or without a cost. A confirmed plan whose cost isn't in yet (a christening, a car rental before its price is known) shows a plain green check (`bg-green-500/20 text-green-700`, no "$") and keeps its "~$45 est."; once its cost is in (the bill, or everyone's own line) it shows the green "$ ✓" and the exact price. The legend reads "Confirmed ✓ · Paid $✓".
 - Opted out: what's on the card fades to 50%; the card itself stays opaque (since 11/19).
 - **Every plan card is opaque white (Mike's 11/19 review),** across the board: the day view, stays, overnight rows, the week view and the card you drag. `.item-card` is `#fff` with a hairline `rgba(0,0,0,.07)` border, the kind's 4px stripe and a soft `0 4px 16px rgba(0,0,0,.08)` shadow; no backdrop blur, so the trip photo never shows through. A slot a plan runs on into keeps the white, drops the shadow and sets its text at 75%.
-- **Who's going (11/19):** on a trip of two or more, each card ends with the initials of who's in, as 24px opaque circles (`#efe6da`, 9px bold, a 2px white ring, overlapping by 2px), you first, up to four, or three and a `+N`. When the whole group is in it says Everyone instead. The card's label reads the names ("You, Test Traveler and Vic are in"). The old "3 of 4 in" and "1 on it" counts are gone on those trips.
+- **Who's going (11/19):** on a trip of two or more, each card ends with the initials of who's in, as 24px opaque circles (`mist`, 9px bold, a 2px white ring, overlapping by 2px), you first, up to four, or three and a `+N`. When the whole group is in it says Everyone instead. The card's label reads the names ("You, Test Traveler and Vic are in"). The old "3 of 4 in" and "1 on it" counts are gone on those trips.
 
 ## 8. Dialogs
 
@@ -120,7 +130,7 @@ Spring used a centered Radix dialog on desktop and a bottom drawer on phones, bo
 
 **Light sheets (12/22, Mike OK'd 12/23):** every dialog is now an opaque white sheet with dark text (`.sheet` in `index.css`, which turns the old white tints dark inside a sheet), with a grabber on phones and swipe down to close. A plan opens to read first (`PlanView.tsx`): status in words, when, where, cost, who's going, then Edit for owners. The sign-in, join and password cards over a photo stay `glass-card-readable`.
 
-**Questions (12/22):** TripTab asks its own, never the browser's "triptab.org says" box. `ConfirmSheet` is a light sheet (`background`, dark text) like the other sheets: at the bottom on phones, a small card in the middle on desktop. The title names the thing ("Remove Chalet?"), one line says what happens and whether it comes back, and the button names the act: `destructive` red when something goes, brown otherwise, with Cancel under it. Anything Undo can put straight back (a to-do, asking for dates) skips the question and shows the note with Undo.
+**Questions (12/22):** TripTab asks its own, never the browser's "triptab.org says" box. `ConfirmSheet` is a light sheet (`background`, dark text) like the other sheets: at the bottom on phones, a small card in the middle on desktop. The title names the thing ("Remove Chalet?"), one line says what happens and whether it comes back, and the button names the act: `destructive` red when something goes, lagoon otherwise, with Cancel under it. Anything Undo can put straight back (a to-do, asking for dates) skips the question and shows the note with Undo.
 
 ## 9. Pod feedback
 

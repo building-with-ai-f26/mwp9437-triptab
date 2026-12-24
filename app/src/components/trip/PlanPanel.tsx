@@ -546,7 +546,7 @@ function OwnLineForm({
         )}
       </div>
       <label className="flex min-h-9 items-center gap-2.5 text-sm text-white">
-        <input type="checkbox" className="size-5 accent-[#8c7054]" checked={points} onChange={(e) => setPoints(e.target.checked)} />
+        <input type="checkbox" className="size-5 accent-primary" checked={points} onChange={(e) => setPoints(e.target.checked)} />
         Paid with points
       </label>
       {points && <p className="text-xs text-white/60">Points only touch your own line; nobody else's numbers change.</p>}
@@ -555,7 +555,7 @@ function OwnLineForm({
           <label className="flex min-h-11 items-center gap-2.5 px-3 text-sm text-white">
             <input
               type="checkbox"
-              className="size-5 accent-[#8c7054]"
+              className="size-5 accent-primary"
               checked={forOpen}
               onChange={(e) => {
                 setForOpen(e.target.checked);
@@ -576,7 +576,7 @@ function OwnLineForm({
                       <label className={`flex min-h-10 items-center gap-2.5 text-sm ${off ? "text-white/50" : "text-white"}`}>
                         <input
                           type="checkbox"
-                          className="size-5 accent-[#8c7054]"
+                          className="size-5 accent-primary"
                           checked={on}
                           disabled={off}
                           aria-label={`Bought for ${t.name}`}

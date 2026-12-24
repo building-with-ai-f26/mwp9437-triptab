@@ -133,7 +133,7 @@ export function PaymentSchedule({
                       <label className="flex min-h-9 items-center gap-2 pr-1 text-xs">
                         <input
                           type="checkbox"
-                          className="size-5 accent-[#8c7054]"
+                          className="size-5 accent-primary"
                           checked={r.paid}
                           disabled={busy}
                           onChange={(e) => {
