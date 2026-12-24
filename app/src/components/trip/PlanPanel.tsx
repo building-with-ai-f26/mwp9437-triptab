@@ -35,6 +35,7 @@ export function PlanPanel({
   onVote,
   section,
   brief = false,
+  hasPayments = false,
 }: {
   tripName: string;
   item: Item;
@@ -64,6 +65,8 @@ export function PlanPanel({
   section?: "cost" | "going";
   /** For reading a plan (12/22): what's paid, who has booked and your own part, with no settings. */
   brief?: boolean;
+  /** It has payments of its own: those are where its cost is logged and changed. */
+  hasPayments?: boolean;
 }) {
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -72,6 +75,11 @@ export function PlanPanel({
   const meIn = meId ? isGoing(item, meId, itemPeople) : false;
   const share = myShareOf(expense, meId);
   const payer = travelers.find((t) => t.id === expense?.paid_by)?.name;
+  // "Mike $100, Sam $60" when a few people paid (12/23).
+  const severalPaid =
+    expense?.payers && expense.payers.length > 1
+      ? expense.payers.map((p) => `${travelers.find((t) => t.id === p.traveler_id)?.name ?? "someone"} ${dollars(p.amount_cents)}`).join(", ")
+      : null;
   const own = item.pay_mode === "own";
   // The plan's one bill is in: who's in is who's on it, changed where the bill is (C47).
   const billed = !own && Boolean(expense);
@@ -145,7 +153,7 @@ export function PlanPanel({
             {PAY_MODE_LABEL[item.pay_mode]}
             {canEdit && logged && (
               <span className="block text-xs text-white/60">
-                {own ? "To make it one bill, clear the costs logged below first." : "To switch, undo the confirmation first (Edit cost)."}
+                {own ? "To make it one bill, clear the costs logged below first." : hasPayments ? "To switch, remove its payments first." : "To switch, undo the confirmation first (Edit cost)."}
               </span>
             )}
           </p>
@@ -153,7 +161,7 @@ export function PlanPanel({
         <p className="mt-1.5 text-xs text-white/60">
           {own
             ? "Each person going logs what they paid. Everyone sees who has booked; a price shows only to that person and whoever entered it, and never goes into Settle up. Bought for some of the others too? Tick them when you log yours: they owe you their part."
-            : "One person pays and it's split among who's in: evenly, or by shares, percent or exact amounts."}
+            : "One cost, split among who's in: evenly, or by shares, percent or exact amounts. A few people can each pay part of it."}
         </p>
       </div>
       )}
@@ -166,17 +174,17 @@ export function PlanPanel({
                 $ <Check className="size-3" strokeWidth={3} />
               </span>
               Paid {dollars(expense.total_cents)}
-              {payer ? ` by ${payer}` : ""}
+              {severalPaid ? `: ${severalPaid}` : payer ? ` by ${payer}` : ""}
               {share != null ? `. Your share: ${dollars(share)}` : ". You're not in this one"}
             </span>
             {canEdit && (
               <Button size="sm" variant="light" onClick={onConfirm}>
-                <Pencil /> Edit cost
+                <Pencil /> {hasPayments ? "Edit split" : "Edit cost"}
               </Button>
             )}
           </div>
         ) : (
-          canEdit && !brief && (
+          canEdit && !brief && !hasPayments && (
             <Button className="w-full" onClick={onConfirm}>
               <CircleDollarSign /> {item.status === "confirmed" ? "Add the real cost" : "Confirm with the real cost"}
             </Button>
