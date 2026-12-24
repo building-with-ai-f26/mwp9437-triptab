@@ -201,7 +201,7 @@ export function HelpFooter({ help, onTour }: { help: HelpState; onTour?: () => v
   return (
     <>
       <footer className="mx-auto max-w-4xl px-4 pb-6 pt-2 text-center text-sm text-foreground" data-testid="help-footer" data-tour="help">
-        <div className="inline-flex flex-wrap items-center justify-center gap-x-4 gap-y-1 rounded-2xl bg-[rgba(246,241,233,0.9)] px-4 py-1">
+        <div className="inline-flex flex-wrap items-center justify-center gap-x-4 gap-y-1 rounded-2xl bg-foam/90 px-4 py-1">
           {onTour && (
             <button type="button" className={link} onClick={onTour}>
               Show me around

@@ -232,7 +232,7 @@ export default function Privacy() {
       <div className="relative z-10">
         <TopBar back={{ to: "/", label: "Home" }} title="Privacy" subtitle={`Updated ${UPDATED}`} />
         <main className="mx-auto max-w-3xl px-4 py-6 sm:px-6 sm:py-10">
-          <article className="glass-card-solid rounded-3xl !bg-[rgba(246,241,233,0.94)] p-6 text-foreground sm:p-10">
+          <article className="glass-card-solid rounded-3xl !bg-foam/94 p-6 text-foreground sm:p-10">
             <h1 className="mb-2 font-display text-3xl font-bold italic sm:text-4xl">How TripTab uses your data</h1>
             <p className="mb-8 text-base">
               TripTab plans group trips and keeps the tab. It keeps only what it needs to do that, and shows your trip

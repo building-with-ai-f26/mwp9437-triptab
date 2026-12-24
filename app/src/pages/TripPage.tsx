@@ -1479,7 +1479,7 @@ export default function TripPage({ sample }: { sample?: TripBundle } = {}) {
 
         {/* Desktop: the trip's sections as a banner under the header (Mike's call, 11/23). Overview is
             the itinerary with every card beside it; each other tab is that section with room to itself. */}
-        <nav aria-label="Trip sections" data-testid="top-tabs" className="liquid [--glass-shadow:0_4px_14px_rgb(24_18_12/0.1)] sticky top-16 z-30 hidden border-x-0 border-t-0 lg:block">
+        <nav aria-label="Trip sections" data-testid="top-tabs" className="liquid [--glass-shadow:0_4px_14px_rgb(24_24_37/0.1)] sticky top-16 z-30 hidden border-x-0 border-t-0 lg:block">
           <div className="mx-auto flex h-12 max-w-6xl items-center gap-1.5 px-6" role="tablist">
             {([["overview", "Overview", LayoutDashboard], ...sections] as const).map(([key, label, Icon]) => (
               <button

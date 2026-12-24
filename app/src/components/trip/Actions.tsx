@@ -98,7 +98,7 @@ export function ActionsCard({
       <li key={a.id} className="flex items-start gap-3 py-3">
         <input
           type="checkbox"
-          className="mt-0.5 size-6 shrink-0 accent-[#8c7054]"
+          className="mt-0.5 size-6 shrink-0 accent-primary"
           checked={a.done}
           disabled={!mayTick}
           onChange={() => run(() => onDone(a, !a.done))}

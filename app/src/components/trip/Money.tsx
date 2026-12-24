@@ -302,7 +302,7 @@ function ExpenseForm({
             return (
               <li key={t.id} className="flex min-h-12 items-center gap-3 px-3 py-1.5">
                 <label className="flex min-w-0 flex-1 items-center gap-2.5 text-sm text-white">
-                  <input type="checkbox" className="size-5 accent-[#8c7054]" checked={on} onChange={() => toggle(t.id)} />
+                  <input type="checkbox" className="size-5 accent-primary" checked={on} onChange={() => toggle(t.id)} />
                   <span className="truncate">
                     {t.name}
                     {t.id === meId ? " (you)" : ""}
@@ -855,7 +855,7 @@ export function EveryonesTravel({
   // Dark in the dialog; light on a glass card (12/12).
   const tone = dark
     ? { card: "bg-white/5", hover: "hover:bg-white/10", text: "text-white", sub: "text-white/75", icon: "text-white/80" }
-    : { card: "bg-[#f7f4ef]", hover: "hover:bg-[#efe9e0]", text: "text-foreground", sub: "text-muted-foreground", icon: "text-primary" };
+    : { card: "bg-tile", hover: "hover:bg-mist", text: "text-foreground", sub: "text-muted-foreground", icon: "text-primary" };
   const name = (t: Traveler) => (t.id === meId ? "You" : t.name);
   // You first, then the trip's order.
   const ordered = [...travelers].sort((a, b) => (a.id === meId ? -1 : b.id === meId ? 1 : 0));
@@ -923,7 +923,7 @@ export function EveryonesTravel({
                             <span
                               key={t.id}
                               title={name(t)}
-                              className="grid size-7 place-items-center rounded-full bg-[#efe6da] text-[11px] font-bold tracking-tight text-foreground"
+                              className="grid size-7 place-items-center rounded-full bg-mist text-[11px] font-bold tracking-tight text-foreground"
                               style={{ background: personTone(travelers.findIndex((x) => x.id === t.id)) ?? undefined }}
                             >
                               {initials(t.name)}

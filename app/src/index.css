@@ -1,5 +1,6 @@
 /* TripTab design tokens and glass recipes, ported from the spring app.
-   Source of each value: docs/DESIGN.md (spring src/index.css and tailwind.config.ts). */
+   Source of each value: docs/DESIGN.md. The palette is lagoon and coral (Mike's call, 12/24); the
+   token names gold-dark, gold-light and sand are spring's, kept so every class still works. */
 @import "tailwindcss";
 
 @theme {
@@ -8,25 +9,33 @@
   --font-sans: "Schibsted Grotesk", ui-sans-serif, system-ui, sans-serif;
   --font-display: "Schibsted Grotesk", ui-sans-serif, system-ui, sans-serif;
 
-  --color-background: hsl(45 25% 97%);
+  --color-background: #f7fafb;
   --color-foreground: hsl(240 20% 12%);
-  --color-primary: hsl(30 25% 44%);
+  /* Lagoon: buttons, links and where you are. */
+  --color-primary: #006584;
   --color-primary-foreground: #ffffff;
-  --color-gold-dark: hsl(30 30% 32%);
-  --color-gold-light: hsl(30 20% 90%);
-  --color-sand: hsl(35 30% 92%);
-  --color-muted: hsl(40 15% 94%);
+  /* Deep lagoon: day numbers, small colored text, a pressed button. */
+  --color-gold-dark: #004d66;
+  --color-gold-light: #e0eff3;
+  --color-sand: #e0eff3;
+  /* Foam: the bars. Tile: a box inside a white card. Mist: chips and initials. */
+  --color-foam: #f1f7f9;
+  --color-tile: #f4f9fa;
+  --color-mist: #dcecf1;
+  /* Coral: the logo and small highlights only, never words or a button. */
+  --color-coral: #ff8a70;
+  --color-muted: #eef3f5;
   /* Secondary text. Darkened 11/16 (was hsl(220 10% 46%)): the lighter gray measured under
      4.5:1 almost everywhere it sat on glass or a photo (e2e/contrast-check.cjs). */
   --color-muted-foreground: hsl(225 16% 22%);
   /* White that stays white on a sheet, where --color-white is the ink (see .sheet). */
   --color-paper: #ffffff;
-  /* The tint of the glass bars. */
-  --color-foam: rgb(252, 249, 244);
-  --color-border: hsl(35 15% 88%);
-  --color-stone: hsl(30 20% 78%);
-  --color-stone-dark: hsl(30 15% 55%);
-  --color-indigo: hsl(225 30% 45%);
+  --color-border: #dfe6e9;
+  --color-stone: #c3ced3;
+  --color-stone-dark: #7c8a90;
+  --color-meal: #c8702a;
+  /* Travel. Violet since 12/24: the old slate blue read as lagoon. */
+  --color-indigo: #6d5ba8;
   --color-rose: hsl(350 50% 65%);
   --color-sage: hsl(155 20% 55%);
   --color-destructive: hsl(0 72% 51%);
@@ -105,7 +114,7 @@
   -webkit-backdrop-filter: blur(10px) saturate(1.7);
   border: 1px solid rgba(255, 255, 255, 0.55);
   box-shadow:
-    0 2px 8px rgba(24, 18, 12, 0.08),
+    0 2px 8px rgba(24, 24, 37, 0.08),
     inset 0 1px 0 rgba(255, 255, 255, 0.85);
   transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
 }
@@ -156,7 +165,7 @@
   isolation: isolate;
   border-radius: var(--glass-r, 0px);
   border: 1px solid rgba(255, 255, 255, 0.7);
-  box-shadow: var(--glass-shadow, 0 8px 28px rgba(24, 18, 12, 0.16));
+  box-shadow: var(--glass-shadow, 0 8px 28px rgba(24, 24, 37, 0.16));
   &::before,
   &::after {
     content: "";
@@ -204,10 +213,10 @@
 }
 
 /* Glass in the lead color, for the floating Add and the bar's middle button. Everything comes from
-   --color-primary, so a new palette changes it by itself; the black mixed in keeps the white label
-   readable over a white card. */
+   --color-primary, so a new palette changes it by itself. A lighter lead color needs a thicker tint:
+   the white label sits over white cards. */
 @utility liquid-lead {
-  --glass-tint: color-mix(in oklab, color-mix(in oklab, var(--color-primary) 80%, black) 88%, transparent);
+  --glass-tint: color-mix(in srgb, var(--color-primary) 90%, transparent);
   --glass-shine: 0.5;
   --glass-shadow: 0 8px 22px color-mix(in oklab, color-mix(in oklab, var(--color-primary) 60%, black) 40%, transparent);
   border-color: rgba(255, 255, 255, 0.45);
@@ -219,7 +228,7 @@
     background: var(--color-foam);
   }
   .liquid-lead::before {
-    background: color-mix(in oklab, var(--color-primary) 80%, black);
+    background: var(--color-primary);
   }
 }
 
@@ -307,7 +316,7 @@
     border-left-color: var(--color-rose);
   }
   .item-card[data-kind="meal"] {
-    border-left-color: var(--color-primary);
+    border-left-color: var(--color-meal);
   }
   .item-card[data-kind="transport"],
   .item-card[data-kind="flight"] {
@@ -454,7 +463,7 @@
     0 16px 48px rgba(0, 0, 0, 0.3);
 }
 .sheet-glass::backdrop {
-  background: rgba(24, 20, 16, 0.34);
+  background: rgba(24, 24, 37, 0.34);
   backdrop-filter: blur(9px) saturate(1.5);
   -webkit-backdrop-filter: blur(9px) saturate(1.5);
 }
@@ -480,7 +489,7 @@
   background-color: #fff;
   color: var(--color-foreground);
 }
-/* A secondary button on a sheet: white with an outline, so the brown one stays the main thing to do. */
+/* A secondary button on a sheet: white with an outline, so the lagoon one stays the main thing to do. */
 .sheet .btn-light {
   border-color: rgba(24, 24, 37, 0.22);
   background: #fff;

@@ -22,7 +22,7 @@ export function ConfirmBanner() {
   if (!emailPending || hidden) return null;
 
   return (
-    <div role="status" className="glass-card-solid mx-4 mt-3 flex items-start gap-3 rounded-2xl !bg-[rgba(246,241,233,0.94)] px-4 py-3 text-sm text-foreground sm:mx-auto sm:max-w-4xl">
+    <div role="status" className="glass-card-solid mx-4 mt-3 flex items-start gap-3 rounded-2xl !bg-foam/94 px-4 py-3 text-sm text-foreground sm:mx-auto sm:max-w-4xl">
       <MailCheck className="mt-0.5 size-5 shrink-0 text-primary" />
       <div className="min-w-0 flex-1">
         <p className="font-semibold">Confirm your email</p>

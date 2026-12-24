@@ -4,10 +4,10 @@ import { X } from "lucide-react";
 type Variant = "primary" | "quiet" | "glass" | "dark" | "ghost" | "light" | "danger";
 
 const VARIANTS: Record<Variant, string> = {
-  // Brown pill: spring's primary button (brown, shadow, display-type label) in the header pills' shape.
+  // Lagoon pill: spring's primary button (lagoon since 12/24, shadow, display-type label) in the header pills' shape.
   primary:
     "bg-primary text-primary-foreground hover:bg-gold-dark shadow-lg shadow-primary/20 font-display font-semibold",
-  // On a white surface: outlined, so the one brown button stays the main thing to do (12/22).
+  // On a white surface: outlined, so the one lagoon button stays the main thing to do (12/22).
   quiet: "border border-foreground/20 bg-paper font-semibold text-foreground hover:bg-foreground/5",
   glass: "glass text-foreground hover:bg-white/40",
   dark: "bg-foreground text-background hover:bg-foreground/80",

@@ -247,7 +247,7 @@ function AskPanel({
               </select>
             </label>
             <label className="flex min-h-9 items-center gap-2">
-              <input type="checkbox" className="size-5 accent-[#8c7054]" checked={useTastes} onChange={(e) => setUseTastes(e.target.checked)} />
+              <input type="checkbox" className="size-5 accent-primary" checked={useTastes} onChange={(e) => setUseTastes(e.target.checked)} />
               Consider group preferences
             </label>
           </div>
@@ -313,7 +313,7 @@ function AskPanel({
           </DarkField>
           <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-white/70">
             <label className="flex min-h-9 items-center gap-2">
-              <input type="checkbox" className="size-5 accent-[#8c7054]" checked={useTastes} onChange={(e) => setUseTastes(e.target.checked)} />
+              <input type="checkbox" className="size-5 accent-primary" checked={useTastes} onChange={(e) => setUseTastes(e.target.checked)} />
               Consider group preferences
             </label>
             <button type="button" className="min-h-9 underline underline-offset-4" onClick={newAsk}>
@@ -411,7 +411,7 @@ function OptionCard({
           {o.needs_reservation && (
             <div className="space-y-2 rounded-xl bg-white/5 p-2">
               <label className="flex min-h-9 items-center gap-2 text-sm">
-                <input type="checkbox" className="size-5 accent-[#8c7054]" checked={book} onChange={(e) => setBook(e.target.checked)} />
+                <input type="checkbox" className="size-5 accent-primary" checked={book} onChange={(e) => setBook(e.target.checked)} />
                 Add "Book {o.title}" to Actions
               </label>
               {book && (

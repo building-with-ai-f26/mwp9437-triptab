@@ -59,9 +59,9 @@ export function MoneyList({
       </h2>
       <p className="mb-3 text-xs text-muted-foreground">By date. Tap a cost or payment to see or change it.</p>
 
-      {/* One choice in one row (12/22): three brown pills read as buttons, and you couldn't tell which was on. */}
+      {/* One choice in one row (12/22): three filled pills read as buttons, and you couldn't tell which was on. */}
       {all.length > 0 && (
-        <div className="mb-2 flex rounded-full bg-[#efe9e0] p-1" role="radiogroup" aria-label="Show">
+        <div className="mb-2 flex rounded-full bg-mist p-1" role="radiogroup" aria-label="Show">
           {(["all", ...MONEY_KINDS] as const).map((k) => {
             const on = show === k;
             return (
