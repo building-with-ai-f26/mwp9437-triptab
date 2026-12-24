@@ -7,7 +7,7 @@ import { ConfirmBanner } from "../components/ConfirmBanner";
 import { HelpButton, HelpFooter, useHelp } from "../components/Help";
 import { AccountCard } from "../components/AccountCard";
 import { LinkGoogle } from "../components/LinkGoogle";
-import { HomeScreenHint } from "../components/HomeScreenHint";
+import { HomeScreenPrompt } from "../components/HomeScreen";
 import { SavedCopyBanner } from "../components/SavedCopy";
 import { RETRY_MS, SAVED_AFTER_MS, savedList, savedTrip, saveList } from "../lib/saved";
 import { hasLiveSession } from "../lib/supabase";
@@ -235,12 +235,12 @@ export default function Trips() {
               </ul>
             </section>
           )}
-          {trips && trips.length > 0 && !saved && <HomeScreenHint />}
           <LinkGoogle />
           <AccountCard noTrips={trips?.length === 0} />
         </main>
         <HelpFooter help={help} />
       </div>
+      <HomeScreenPrompt busy={Boolean(saved || note) || !trips?.length} />
       {note && (
         <div
           role="status"

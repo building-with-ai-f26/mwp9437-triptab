@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bookedLabel, coveringLineOf, evenParts, goingList, peopleMatchingBills, groupExpenses, isGoing, myNumbers, myShareOf, ownLineOf, ownProgress, settle, statusFor, venmoLink, venmoNote } from "./ledger";
+import { bookedLabel, coveringLineOf, evenParts, goingList, peopleMatchingBills, groupExpenses, isGoing, myNumbers, myShareOf, ownLineOf, ownProgress, sameRecently, settle, statusFor, venmoLink, venmoNote } from "./ledger";
 import type { ExpenseRow, ItemPerson, Payment } from "./api";
 import type { Traveler } from "./model";
 
@@ -386,5 +386,29 @@ describe("one person buys for part of the group (12/7)", () => {
     expect(p.complete).toBe(false);
     expect(statusFor({ id: "lifts", kind: "activity", status: "planned", pay_mode: "own" }, "ben", [], marks)).toBe("confirmed");
     expect(statusFor({ id: "lifts", kind: "activity", status: "planned", pay_mode: "own" }, "eve", [], marks)).toBe("planned");
+  });
+});
+
+describe("a plan several people paid for (Mike's ask, 12/23)", () => {
+  // Dinner and bar, $160 split two ways: Mike picked up $100 and Vic $60.
+  const night = { ...expense("night", "mike", 16000, [["mike", 8000], ["vic", 8000]], "night"), payers: [{ traveler_id: "mike", amount_cents: 10000 }, { traveler_id: "vic", amount_cents: 6000 }] };
+
+  it("credits each payer in balances, Settle up and your own numbers", () => {
+    const { balances, transfers } = settle([night], people);
+    expect(balances).toEqual({ mike: 2000, vic: -2000, priya: 0 });
+    expect(transfers).toEqual([{ from: "vic", to: "mike", amountCents: 2000 }]);
+    expect(myNumbers([night], "vic")).toMatchObject({ paid: 6000, share: 8000, balance: -2000 });
+  });
+});
+
+describe("the same payment recorded twice (12/23)", () => {
+  const paid = { id: "p", trip_id: "t", from_traveler: "vic", to_traveler: "mike", amount_cents: 5000, paid_on: "2026-12-20", method: "venmo", note: null, created_by: null, created_at: "" } as unknown as Payment;
+  const d = { from: "vic", to: "mike", cents: 5000, paidOn: "2026-12-22" };
+
+  it("spots the same people and amount within three days, and nothing else", () => {
+    expect(sameRecently([paid], d)).toBe(paid);
+    expect(sameRecently([paid], { ...d, paidOn: "2026-12-24" })).toBeUndefined();
+    expect(sameRecently([paid], { ...d, cents: 5001 })).toBeUndefined();
+    expect(sameRecently([paid], { ...d, from: "mike", to: "vic" })).toBeUndefined();
   });
 });

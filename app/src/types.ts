@@ -26,6 +26,8 @@ export interface Expense {
   description: string;
   totalCents: number;
   paidBy: string;
+  /** Several people paid it (12/23): traveler id -> cents, adding up to totalCents. paidBy alone when left out. */
+  payers?: Record<string, number>;
   /** Traveler id -> cents that traveler owes for this expense. */
   shares: Record<string, number>;
   createdAt: string;

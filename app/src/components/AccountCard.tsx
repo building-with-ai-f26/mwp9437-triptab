@@ -1,6 +1,7 @@
 import { useState } from "react";
-import { LogOut, RefreshCw } from "lucide-react";
+import { LogOut, RefreshCw, Smartphone } from "lucide-react";
 import { Button } from "./ui";
+import { useAddToHomeScreen } from "./HomeScreen";
 import { useAuth } from "../lib/auth";
 
 /**
@@ -10,6 +11,7 @@ import { useAuth } from "../lib/auth";
  */
 export function AccountCard({ noTrips = false, className = "mt-6" }: { noTrips?: boolean; className?: string }) {
   const { user, hasGoogle, googleEnabled, signOut, switchGoogle } = useAuth();
+  const home = useAddToHomeScreen("account");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   if (!user) return null;
@@ -48,7 +50,13 @@ export function AccountCard({ noTrips = false, className = "mt-6" }: { noTrips?:
         <Button variant="glass" disabled={busy} onClick={signOut}>
           <LogOut /> Sign out
         </Button>
+        {home.can && (
+          <Button variant="glass" onClick={home.start}>
+            <Smartphone /> Add to home screen
+          </Button>
+        )}
       </div>
+      {home.sheet}
     </section>
   );
 }
