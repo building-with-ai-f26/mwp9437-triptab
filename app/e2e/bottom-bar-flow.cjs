@@ -18,9 +18,10 @@ async function phone(browser, r) {
   r.center = await p.getByTestId('bar-center').innerText();
   r.fab = await p.locator('[data-tour="add-phone"]').isVisible();
   r.minTap = await tabs.evaluateAll((els) => Math.min(...els.map((e) => Math.round(Math.min(e.getBoundingClientRect().height, e.getBoundingClientRect().width)))));
+  // Since 12/24 the bar is a glass capsule floating 12px in from the bottom and the sides.
   const atBottom = async () => {
     const b = await bar.boundingBox();
-    return Math.round(b.y + b.height) === 844 && Math.round(b.width) === 390;
+    return Math.round(b.y + b.height) === 832 && Math.round(b.width) === 366;
   };
   r.pinned = await atBottom();
   await h.shot(p, 'bottom-bar-itinerary-phone');

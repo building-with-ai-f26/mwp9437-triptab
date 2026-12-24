@@ -43,7 +43,7 @@ export function ConfirmSheet() {
       onClick={(e) => {
         if (e.target === ref.current) answer(false);
       }}
-      className="fixed m-0 mt-auto w-full max-w-none rounded-t-3xl bg-background p-0 text-foreground shadow-2xl backdrop:bg-black/50 sm:m-auto sm:max-w-sm sm:rounded-3xl"
+      className="sheet-glass fixed mx-2 mb-2 mt-auto w-[calc(100%-1rem)] max-w-none rounded-[2rem] bg-background p-0 text-foreground sm:m-auto sm:w-full sm:max-w-sm"
     >
       {ask && (
         <div className="px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-6">

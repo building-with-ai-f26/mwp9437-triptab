@@ -45,10 +45,12 @@ All from the `@layer utilities` block in [spring `index.css`](https://github.com
 
 | Class | Background | Blur | Border | Shadow | Used for |
 | --- | --- | --- | --- | --- | --- |
-| `.glass` | white 8% | `blur(8px) saturate(1.3)` | white 15% | inset top highlight white 20% | Small chips: day chips, icon buttons, the day-number tile |
+| `.glass` | white 50% to 26%, top to bottom (8% until 12/24) | 10px, saturate 1.7 | white 55% | `0 2px 8px rgba(24,18,12,.08)`, lit top edge | Header pills, icon tiles, round buttons |
 | `.glass-dark` | black 12% | `blur(8px) saturate(1.3)` | white 8% | inset white 10% | Dark chips (rare) |
 | `.glass-card` | white 12% | `blur(12px) saturate(1.4) brightness(1.05)` | white 25% | `0 8px 32px rgba(0,0,0,.08)` plus inset highlights | Landing entry cards, trip cards |
-| `.glass-bar` | solid rgb(246,241,233) (92% with a blur until 12/22, when titles still showed through) | none | hairline, foreground 12% | `0 4px 20px rgba(0,0,0,.06)` | Sticky header, sticky day strip |
+| `.liquid` | cream at 70%, thicker toward the screen's edge | 11 to 20px, saturate 1.8, on a layer taller than the bar and clipped to it (Chrome leaves words sharp under a short blurred box) | white 70% | `0 8px 28px rgba(24,18,12,.16)`, lit top edge | **Rebuild (12/24):** the top bar, day strip, section tabs and the phone's floating bottom bar. Never a card with words or amounts |
+| `.liquid-lead` | the lead color mixed darker, 88% (from `--color-primary`, so a new palette carries over) | as `.liquid` | white 45% | lead color, 40% | The floating Add and the bottom bar's middle button |
+| `.sheet-glass` | solid white inside a 7px rim of white 42% | 9px on the page behind, never inside the dialog | white 55% | `0 16px 48px rgba(0,0,0,.3)` | Every pop-up's edge; on a phone it floats 8px in |
 | `.glass-card-solid` | white 25% | `blur(16px) saturate(1.4) brightness(1.05)` | white 30% | same as `.glass-card` | Sidebar cards (the readable layer); itinerary items were glass until 11/19 and are opaque white now (section 7) |
 | `.glass-card-readable` | rgb(30,30,30) at 88% | `blur(20px) saturate(1.3)` | white 15% | `0 8px 32px rgba(0,0,0,.3)` | Dialogs and drawers: dark glass with white text |
 
@@ -82,7 +84,7 @@ All four transition `all 0.3s cubic-bezier(0.4, 0, 0.2, 1)`.
 From `Dashboard.tsx` (the "Left: Itinerary" column).
 
 - **Layout:** two columns at `lg` (1024px) and up: the itinerary on the left (`flex-1`) and a 380px glass sidebar on the right with actions and money. On phones, a three-way tab toggle (Schedule, Details, Expenses) sits under the header: `flex-1 py-2 rounded-xl text-sm font-display font-semibold`, the active tab as `glass-card shadow-md`.
-- **Sticky header:** `glass-bar` (spring: `glass-card`), trip name in `font-display font-bold`.
+- **Sticky header:** `liquid` (spring: `glass-card`), trip name in `font-display font-bold`.
 - **Day chips:** a sticky, horizontally scrolling row (`sticky top-0 z-30 glass-card overflow-x-auto`). Each chip is `glass rounded-2xl min-w-[36px] sm:min-w-[40px]` with the weekday in bold over the date number; tapping scrolls to that day. **Rebuild:** the chip shows the actual day, "Thu" over "2/5", per the vision (spring showed only "T" over "5").
 - **Day header:** a 40px `glass rounded-2xl` tile with the day number in brown bold, then the day title in semibold and the date as a small uppercase `tracking-luxury` label, then a round glass `+` button.
 - **Items:** indented 52px from the day header, over a vertical hairline (`absolute left-4 w-px bg-border/40`). Each item is a `glass-card-solid rounded-2xl p-3.5` card with a 4px left stripe colored by kind (indigo transport, rose activity, gold meal, sage free time). Height scales with duration (56 to 140px). A meta line under the title shows a clock with the times and a pin with the place.

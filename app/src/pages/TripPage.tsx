@@ -1399,7 +1399,7 @@ export default function TripPage({ sample }: { sample?: TripBundle } = {}) {
 
         {/* Desktop: the trip's sections as a banner under the header (Mike's call, 11/23). Overview is
             the itinerary with every card beside it; each other tab is that section with room to itself. */}
-        <nav aria-label="Trip sections" data-testid="top-tabs" className="sticky top-16 z-30 hidden border-b border-foreground/10 bg-[#f4f0ea] shadow-sm lg:block">
+        <nav aria-label="Trip sections" data-testid="top-tabs" className="liquid [--glass-shadow:0_4px_14px_rgb(24_18_12/0.1)] sticky top-16 z-30 hidden border-x-0 border-t-0 lg:block">
           <div className="mx-auto flex h-12 max-w-6xl items-center gap-1.5 px-6" role="tablist">
             {([["overview", "Overview", LayoutDashboard], ...sections] as const).map(([key, label, Icon]) => (
               <button
@@ -1423,9 +1423,9 @@ export default function TripPage({ sample }: { sample?: TripBundle } = {}) {
           </div>
         </nav>
 
-        {/* On a phone the bottom bar covers the last 4.5rem (plus the home indicator), so the page ends above it;
+        {/* On a phone the bottom bar covers the last 5.75rem (plus the home indicator), so the page ends above it;
             on the itinerary the floating Add needs 4rem more. */}
-        <div className={`mx-auto max-w-6xl px-4 ${editable && tab === "itinerary" ? "pb-[calc(8.5rem+env(safe-area-inset-bottom))]" : "pb-[calc(4.5rem+env(safe-area-inset-bottom))]"} sm:px-6 lg:pb-0 ${overview ? "grid grid-cols-[minmax(0,1fr)_380px] gap-8" : ""}`}>
+        <div className={`mx-auto max-w-6xl px-4 ${editable && tab === "itinerary" ? "pb-[calc(9.5rem+env(safe-area-inset-bottom))]" : "pb-[calc(5.75rem+env(safe-area-inset-bottom))]"} sm:px-6 lg:pb-0 ${overview ? "grid grid-cols-[minmax(0,1fr)_380px] gap-8" : ""}`}>
           <main className={overview || tab === "itinerary" ? "" : "hidden"}>
             <>
             {/* With Logistics (12/7), the travel summary moves there from the top of the itinerary. */}
@@ -2041,7 +2041,7 @@ export default function TripPage({ sample }: { sample?: TripBundle } = {}) {
       <nav
         aria-label="Trip sections"
         data-testid="bottom-bar"
-        className="fixed inset-x-0 bottom-0 z-40 border-t border-foreground/10 bg-[#f4f0ea] pb-[env(safe-area-inset-bottom)] shadow-[0_-4px_16px_rgba(24,18,12,0.08)] lg:hidden"
+        className="liquid fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-40 mx-auto max-w-md px-1.5 [--glass-r:2rem] [--glass-blur:11px] [--glass-tint:linear-gradient(rgb(252_249_244/0.66)_70px,rgb(252_249_244/0.7)_95px,rgb(252_249_244/0.94)_126px)] lg:hidden"
       >
         <div className="mx-auto flex max-w-md" role="tablist">
           {[...barRest.slice(0, 2), ...(barCenter ? [barCenter] : []), ...barRest.slice(2)].map(([key, label, Icon]) =>
@@ -2055,8 +2055,8 @@ export default function TripPage({ sample }: { sample?: TripBundle } = {}) {
                 className="flex min-h-14 flex-1 flex-col items-center justify-end gap-0.5 pb-1 text-foreground"
               >
                 <span
-                  className={`-mt-6 grid size-14 place-items-center rounded-full border-4 border-[#f4f0ea] text-primary-foreground shadow-[0_6px_16px_rgba(140,112,84,0.45)] transition-colors ${
-                    tab === key ? "bg-foreground" : "bg-primary"
+                  className={`-mt-6 grid size-14 place-items-center relative rounded-full text-primary-foreground ${
+                    tab === key ? "border border-white/45 bg-foreground shadow-lg" : "liquid liquid-lead [--glass-r:1.75rem]"
                   }`}
                 >
                   <Icon className="size-6" />
@@ -2099,7 +2099,7 @@ export default function TripPage({ sample }: { sample?: TripBundle } = {}) {
             setChoosingAi(true);
             track("add opened", { from: "floating add" });
           }}
-          className="fixed bottom-[calc(5rem+env(safe-area-inset-bottom))] right-4 z-40 inline-flex h-13 items-center gap-1.5 rounded-full bg-primary pl-4 pr-5 font-display text-base font-bold text-primary-foreground shadow-[0_8px_20px_rgba(140,112,84,0.45)] lg:hidden"
+          className="fixed bottom-[calc(6rem+env(safe-area-inset-bottom))] right-4 z-40 inline-flex h-13 items-center gap-1.5 liquid liquid-lead [--glass-r:1.625rem] pl-4 pr-5 font-display text-base font-bold text-primary-foreground lg:hidden"
         >
           <Plus className="size-5" aria-hidden /> Add
         </button>
@@ -2262,7 +2262,7 @@ export default function TripPage({ sample }: { sample?: TripBundle } = {}) {
         <div
           role="status"
           data-testid="move-note"
-          className="glass-card-solid fixed inset-x-4 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-50 mx-auto flex max-w-md items-center gap-3 rounded-2xl px-4 py-3 text-sm shadow-xl lg:bottom-4"
+          className="glass-card-solid fixed inset-x-4 bottom-[calc(6rem+env(safe-area-inset-bottom))] z-50 mx-auto flex max-w-md items-center gap-3 rounded-2xl px-4 py-3 text-sm shadow-xl lg:bottom-4"
         >
           <p className="min-w-0 flex-1 text-foreground">{moveNote.text}</p>
           {moveNote.undo && (

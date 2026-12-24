@@ -1,6 +1,6 @@
 // Easy to read and to speak to (12/22), at 390 and 1280 wide, on the sample trip and on an owner's:
 // no text under 12 px (11 for initials and counts), every field 16 px on a phone (iPhone Safari zooms
-// the page on anything smaller), sticky bars solid, and every control's spoken name holding the words
+// the page on anything smaller), sticky bars solid or blurred glass, and every control's spoken name holding the words
 // on it, so "Tap Fri" works in Voice Control. Run with `npm run dev` going. Exits 1 on any miss.
 const { chromium } = require('playwright');
 const h = require('./helpers.cjs');
@@ -22,9 +22,12 @@ const scan = (page, phone) => page.evaluate((phone) => {
   if (phone)
     for (const el of root.querySelectorAll('select, textarea, input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"])'))
       if (shown(el) && px(el) < 16) out.add(`${px(el)}px field: ${el.getAttribute('aria-label') ?? el.placeholder ?? el.tagName}`);
-  for (const el of document.querySelectorAll('header.sticky, nav.sticky')) {
-    const alpha = getComputedStyle(el).backgroundColor.match(/^(?:rgba\(.*,|.*\/)\s*([\d.]+)\)$/)?.[1];
-    if (shown(el) && alpha && Number(alpha) < 1) out.add(`see-through bar: ${el.getAttribute('aria-label') ?? 'header'}`);
+  // A bar is solid, or it's glass: a blurred, mostly opaque layer (12/24). See-through with no blur is
+  // the 12/22 bug, where a plan's title showed through as words.
+  for (const el of document.querySelectorAll('header.sticky, nav.sticky, [data-testid="bottom-bar"]')) {
+    const alpha = Number(getComputedStyle(el).backgroundColor.match(/^(?:rgba\(.*,|.*\/)\s*([\d.]+)\)$/)?.[1] ?? 1);
+    const blur = Number(getComputedStyle(el, '::before').backdropFilter.match(/blur\(([\d.]+)px\)/)?.[1] ?? 0);
+    if (shown(el) && alpha < 1 && blur < 8) out.add(`see-through bar with no blur: ${el.getAttribute('aria-label') ?? 'header'}`);
   }
   const words = (s) => s.toLowerCase().normalize('NFKC').split(/[^\p{L}\p{N}$'/.]+/u).filter(Boolean);
   for (const el of root.querySelectorAll('button[aria-label], a[aria-label], [role="tab"][aria-label], [role="radio"][aria-label]')) {
