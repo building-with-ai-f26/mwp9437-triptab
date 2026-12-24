@@ -2,10 +2,24 @@ import type { CostType, Expense, Transfer, Traveler } from "../types";
 
 export const toCents = (dollars: number): number => Math.round(dollars * 100);
 
-/** Reads a typed amount like "$120", "1,200.50" or " 35 " as dollars; anything else is NaN. */
+/** Reads a typed number that isn't money (shares, percent): "2", "33.333"; anything else is NaN. */
+export const parseNumber = (typed: string): number => {
+  const cleaned = typed.replace(/[%\s]/g, "").replace(/^(\d+),(\d+)$/, "$1.$2");
+  return /^-?(\d+\.?\d*|\.\d+)$/.test(cleaned) ? Number(cleaned) : NaN;
+};
+
+/**
+ * Reads a typed amount as dollars (or any currency's units): "$120", "1,200.50", " 35 ", and the way
+ * much of Europe writes them, "12,50" and "1.200,50". "12,50" used to read as 1,250 (12/23). Anything
+ * unclear is NaN, so the form asks again: "1.200" could be 1.20 or 1,200.
+ */
 export const parseDollars = (typed: string): number => {
-  const cleaned = typed.replace(/[$,\s]/g, "");
-  return cleaned === "" ? NaN : Number(cleaned);
+  const t = typed.replace(/[$€£\s]/g, "");
+  if (/^-?\d{1,3}(,\d{3})+(\.\d{0,2})?$/.test(t)) return Number(t.replace(/,/g, ""));
+  if (/^-?\d{1,3}(\.\d{3})+,\d{1,2}$/.test(t)) return Number(t.replace(/\./g, "").replace(",", "."));
+  if (/^-?\d+,\d{1,2}$/.test(t)) return Number(t.replace(",", "."));
+  if (/^-?(\d+\.?\d{0,2}|\.\d{1,2})$/.test(t)) return Number(t);
+  return NaN;
 };
 
 export const formatCents = (cents: number): string => {

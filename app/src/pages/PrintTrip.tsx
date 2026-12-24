@@ -41,11 +41,11 @@ export default function PrintTrip() {
     );
   }
 
-  const { trip, stops, travelers, expenses, itemPeople, actions } = bundle;
+  const { trip, stops, travelers, expenses, itemPeople, actions, payments } = bundle;
   const me = travelers.find((t) => t.user_id === user?.id) ?? null;
   const exact = new Map(expenses.filter((e) => e.item_id && !e.own).map((e) => [e.item_id as string, e.total_cents]));
-  const { balances, transfers } = settle(expenses, travelers);
-  const mine = myNumbers(expenses, me?.id ?? null);
+  const { balances, transfers } = settle(expenses, travelers, payments ?? []);
+  const mine = myNumbers(expenses, me?.id ?? null, payments ?? []);
   const name = (tid: string | null) => travelers.find((t) => t.id === tid)?.name ?? "Nobody yet";
   const open = actions.filter((a) => !a.done);
 

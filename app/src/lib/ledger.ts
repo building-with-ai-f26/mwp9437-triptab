@@ -80,6 +80,15 @@ export function settle(
 }
 
 /**
+ * A payment already recorded that looks like this one: the same two people and amount, dated within
+ * three days. Both people often record the same payment, and it counted twice (12/23).
+ */
+export function sameRecently(payments: Payment[], d: { from: string; to: string; cents: number; paidOn: string }): Payment | undefined {
+  const day = (iso: string) => Date.parse(`${iso}T00:00:00Z`) / 86_400_000;
+  return payments.find((p) => p.from_traveler === d.from && p.to_traveler === d.to && p.amount_cents === d.cents && Math.abs(day(p.paid_on) - day(d.paidOn)) <= 3);
+}
+
+/**
  * "Pay with Venmo": opens Venmo (the app on a phone) with the person, amount and note filled in.
  * TripTab never sees or moves the money; recording the payment is a separate tap.
  */

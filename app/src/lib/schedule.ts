@@ -5,8 +5,7 @@
  * Pure functions, tested offline (schedule.test.ts).
  */
 import { longDay } from "./model";
-import { parseDollars, toCents } from "./money";
-import { splitByWeight, type SplitMode } from "./split";
+import { splitByWeight } from "./split";
 
 export interface PlanPayment {
   id: string;
@@ -197,7 +196,7 @@ export interface ImportedPayment {
 export type ScheduleMergeStep =
   /** A payment already on the plan, given the booking's currency and amount; its dollars stay as they are. */
   | { op: "label"; id: string; currency: string; foreign_cents: number }
-  /** A payment the plan doesn't have yet. `dollars` is a paid one's known charge (the plan's bill), if any. */
+  /** A payment the plan doesn't have yet. `dollars` is a paid one's known charge (its part of the plan's bill), if any. */
   | { op: "add"; position: number; payment: ImportedPayment; dollars: number | null };
 
 /**
@@ -205,7 +204,7 @@ export type ScheduleMergeStep =
  * chalet's euro deposit and balance, forwarded after the plan was made). Payments line up in order:
  * one the plan already has keeps its dollars (what the card charged) and gains the booking's amount if
  * it was only in dollars; the rest are added. A plan with a bill and no schedule yet: its bill is what
- * the first paid payment charged, when it's the only paid one.
+ * the paid payments charged.
  */
 export function mergeSchedule(
   existing: Pick<PlanPayment, "id" | "position" | "currency" | "foreign_cents">[],
@@ -215,7 +214,8 @@ export function mergeSchedule(
 ): ScheduleMergeStep[] {
   const have = [...existing].sort((a, b) => a.position - b.position);
   const steps: ScheduleMergeStep[] = [];
-  const onlyPaid = incoming.filter((p) => p.paid).length === 1;
+  // The bill is what the paid ones charged, in proportion when there are several.
+  const paidParts = splitByWeight(billCents ?? 0, Object.fromEntries(incoming.flatMap((p, i) => (p.paid ? [[`p${i}`, p.amount_cents]] : []))));
   const nextPos = have.length ? Math.max(...have.map((r) => r.position)) + 1 : 0;
   incoming.forEach((p, i) => {
     const row = have[i];
@@ -223,7 +223,7 @@ export function mergeSchedule(
       if (currency !== "USD" && !row.currency) steps.push({ op: "label", id: row.id, currency, foreign_cents: p.amount_cents });
       return;
     }
-    const dollars = have.length === 0 && p.paid && onlyPaid && billCents != null && billCents > 0 ? billCents : null;
+    const dollars = have.length === 0 && p.paid && billCents != null && billCents > 0 ? (paidParts[`p${i}`] ?? null) : null;
     steps.push({ op: "add", position: nextPos + (i - have.length), payment: p, dollars });
   });
   return steps;
@@ -261,28 +261,6 @@ export function withPayers<E extends { item_id: string | null; own?: boolean; to
   });
 }
 
-export interface BillShare {
-  traveler_id: string;
-  amount_cents: number;
-  weight?: number | null;
-}
-
-/**
- * A plan's split carried over to a new total: by shares or percent stays by the same shares, exact
- * amounts keep their proportions (and stay as they are when the total hasn't moved), and an even
- * split stays even.
- */
-export function carrySplit(total: number, bill: { split_mode: SplitMode; total_cents: number; expense_shares: BillShare[] }): { mode: SplitMode; shares: BillShare[] } {
-  const was = bill.expense_shares;
-  if (total === bill.total_cents) return { mode: bill.split_mode, shares: was.map(({ traveler_id, amount_cents, weight }) => ({ traveler_id, amount_cents, weight: weight ?? null })) };
-  const ids = was.map((x) => x.traveler_id);
-  if (bill.split_mode === "even") return { mode: "even", shares: evenShares(total, ids) };
-  const weights = Object.fromEntries(was.map((x) => [x.traveler_id, Number((bill.split_mode === "exact" ? x.amount_cents : x.weight) ?? 0)]));
-  if (!ids.some((id) => weights[id] > 0)) return { mode: "even", shares: evenShares(total, ids) };
-  const parts = splitByWeight(total, weights);
-  return { mode: bill.split_mode, shares: was.map((x) => ({ traveler_id: x.traveler_id, amount_cents: parts[x.traveler_id] ?? 0, weight: x.weight ?? null })) };
-}
-
 /** A cost logged in full before its first payment is added: the new payment is part of it, or on top of it. */
 export type LoggedAs = "part" | "extra";
 
@@ -290,49 +268,4 @@ export type LoggedAs = "part" | "extra";
 export function loggedRemainder(billCents: number, cents: number, as: LoggedAs): number | null {
   if (as === "extra") return billCents;
   return cents < billCents ? billCents - cents : null;
-}
-
-export interface NewPayment {
-  /** In `currency`'s cents, as written on the booking. */
-  amount: number;
-  currency: string;
-  /** Paid: the day it was paid; not yet: the day it's due. */
-  due_day: string | null;
-  paid: boolean;
-  paid_by: string;
-  /** Paid in another currency: what the card charged, in US cents, when it's known. */
-  charged_cents: number | null;
-}
-
-/** A payment as it's being typed. */
-export interface PaymentDraft {
-  paid: boolean;
-  amount: string;
-  currency: string;
-  day: string;
-  payer: string;
-  charged: string;
-}
-
-/** Typed dollars as cents, or NaN; empty is null. */
-export const typedCents = (v: string): number | null => {
-  if (v.trim() === "") return null;
-  const n = parseDollars(v);
-  return Number.isNaN(n) ? NaN : toCents(n);
-};
-
-/** What's typed as a payment, or null while something's missing or wrong. */
-export function readPayment(d: PaymentDraft): NewPayment | null {
-  const cents = typedCents(d.amount);
-  const charged = typedCents(d.charged);
-  if (cents == null || Number.isNaN(cents) || cents <= 0 || !d.payer) return null;
-  if (charged != null && (Number.isNaN(charged) || charged <= 0)) return null;
-  return {
-    amount: cents,
-    currency: d.currency,
-    due_day: d.day || null,
-    paid: d.paid,
-    paid_by: d.payer,
-    charged_cents: d.paid && d.currency !== "USD" ? charged : null,
-  };
 }

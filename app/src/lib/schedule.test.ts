@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { balanceOf, carrySplit, evenShares, loggedRemainder, mergeSchedule, paidInAll, payersOf, paymentLine, paymentTodoTitle, planPrice, readPayment, scheduleLabel, summarize } from "./schedule";
+import { balanceOf, evenShares, loggedRemainder, mergeSchedule, paidInAll, payersOf, paymentLine, paymentTodoTitle, planPrice, scheduleLabel, summarize } from "./schedule";
 
 // A made-up chalet: 3,000 EUR as 1,000 paid on 11/18 and 2,000 due 12/11, at 1.10 dollars a euro.
 const deposit = { amount_cents: 110000, paid: true, due_day: "2026-11-18", position: 0 };
@@ -145,22 +145,9 @@ describe("several people paying on one plan (Mike's ask, 12/23)", () => {
     expect(moved.reduce((n, p) => n + p.amount_cents, 0)).toBe(10001);
   });
 
-  it("carries a split to a new total, and leaves it alone when the total stays", () => {
-    const bill = { split_mode: "exact" as const, total_cents: 10000, expense_shares: [{ traveler_id: "mike", amount_cents: 7500 }, { traveler_id: "sam", amount_cents: 2500 }] };
-    expect(carrySplit(10000, bill).shares.map((x) => x.amount_cents)).toEqual([7500, 2500]);
-    expect(carrySplit(16001, bill).shares.reduce((n, x) => n + x.amount_cents, 0)).toBe(16001);
-    expect(carrySplit(20000, bill).shares.map((x) => x.amount_cents)).toEqual([15000, 5000]);
-  });
-
   it("keeps a cost already logged as payment 1: less the new one when that's part of it, whole when it's on top", () => {
     expect(loggedRemainder(200000, 100000, "part")).toBe(100000);
     expect(loggedRemainder(200000, 200000, "part")).toBeNull();
     expect(loggedRemainder(10000, 6000, "extra")).toBe(10000);
-  });
-
-  it("reads a payment once its amount is a number and someone paid", () => {
-    const d = { paid: true, amount: "$60", currency: "USD", day: "", payer: "sam", charged: "" };
-    expect(readPayment(d)).toMatchObject({ amount: 6000, paid: true, paid_by: "sam", due_day: null });
-    for (const amount of ["", "0", "-5", "sixty"]) expect(readPayment({ ...d, amount })).toBeNull();
   });
 });
