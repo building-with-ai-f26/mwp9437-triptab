@@ -12,7 +12,11 @@ async function phone(browser, r) {
   r.days = await p.locator('[id^="day-"]').count();
   r.folded = await folded.count();
   r.firstDayOpen = await p.locator('#day-2027-02-05').getByRole('button', { name: 'Add to morning' }).count();
-  r.pageHeight = await p.evaluate(() => document.documentElement.scrollHeight);
+  // The days alone: the cards above them come and go, and aren't what folding saves.
+  r.daysHeight = await p.evaluate(() => {
+    const days = [...document.querySelectorAll('[id^="day-"]')].map((d) => d.getBoundingClientRect());
+    return Math.round(Math.max(...days.map((d) => d.bottom)) - Math.min(...days.map((d) => d.top)));
+  });
   r.rowHeight = Math.round((await folded.first().boundingBox()).height);
   await h.shot(p, 'fold-days-phone');
 
@@ -51,7 +55,7 @@ async function desktop(browser, r) {
     await desktop(browser, result.desktop);
     const a = result.phone;
     const b = result.desktop;
-    const ok = a.days === 12 && a.folded === 11 && a.firstDayOpen === 1 && a.pageHeight < 2400 && a.rowHeight <= 72 && a.unfolded === 1 &&
+    const ok = a.days === 12 && a.folded === 11 && a.firstDayOpen === 1 && a.daysHeight < 1300 && a.rowHeight <= 72 && a.unfolded === 1 &&
       a.plusDate === '2027-02-10' && a.dayWithPlanWhole && a.foldedAfter === 11 && a.overflow <= 0 && b.folded === 0 && b.slots === 12;
     if (!ok) result.failure = 'a check failed';
   } catch (e) {

@@ -13,10 +13,6 @@ on:
         description: "Flow names, space separated (such as: ask-flow span-flow). Empty runs them all."
         required: false
         default: ""
-  # TEMPORARY, for this branch only: runs the flows named in app/e2e/.run-list. Removed before merging.
-  push:
-    branches: [claude/project-thread-k742za]
-    paths: ["app/e2e/.run-list"]
 
 concurrency:
   group: click-throughs

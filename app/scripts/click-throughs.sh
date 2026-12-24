@@ -9,7 +9,6 @@ set -uo pipefail
 cd "$(dirname "$0")/.."
 OUT="${OUT:-$(mktemp -d)}"
 PAUSE="${PAUSE:-10}"
-[ -n "${FLOWS:-}" ] || { [ -f e2e/.run-list ] && FLOWS="$(cat e2e/.run-list)"; }
 [ -n "${FLOWS:-}" ] || FLOWS="$(node -p "require('./package.json').scripts.e2e.match(/e2e\/[\w-]+(?=\.cjs)/g).map((f) => f.slice(4)).join(' ')")"
 mkdir -p "$OUT/shots"
 export E2E_SHOTS="$OUT/shots"

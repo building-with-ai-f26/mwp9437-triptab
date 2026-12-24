@@ -3,7 +3,7 @@
 // here, so the flow checks TripTab, not their data: suggestions show under Use what I typed, the search carries the
 // stop's location, a pick fills the box with the place and its town, and it saves on the plan.
 // At 1280 and 390 wide.
-const { chromium } = require('/opt/node22/lib/node_modules/playwright');
+const { chromium } = require('playwright');
 const h = require('./helpers.cjs');
 
 const CHAMONIX = { name: 'Chamonix', admin1: 'Auvergne-Rhône-Alpes', country: 'France', population: 8611, latitude: 45.92, longitude: 6.87 };

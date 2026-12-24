@@ -8,7 +8,7 @@
 // - the chalet, priced in euros and paid, comes converted at the day's rate and lands with a to-do to
 //   check the card charge (C28);
 // - in Add a plan, "Yes, log it now" with no amount saves as Confirmed with a to-do (C27).
-const { chromium } = require('/opt/node22/lib/node_modules/playwright');
+const { chromium } = require('playwright');
 const h = require('./helpers.cjs');
 
 const plan = (over) => ({
