@@ -98,7 +98,7 @@ export function PaymentSchedule({
   };
 
   return (
-    <div className="space-y-2 rounded-2xl bg-white/5 p-3" data-testid="payment-schedule">
+    <div className="mt-3 space-y-2 rounded-2xl bg-white/5 p-3" data-testid="payment-schedule">
       <div>
         <p className="flex items-center gap-2 text-sm font-semibold text-white">
           <CalendarClock className="size-4" /> Payments
