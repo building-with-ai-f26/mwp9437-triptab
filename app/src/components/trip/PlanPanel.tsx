@@ -155,7 +155,7 @@ export function PlanPanel({
         )}
         <p className="mt-1.5 text-xs text-white/60">
           {own
-            ? "Each person going logs what they paid. Everyone sees who has booked; a price shows only to that person and whoever entered it, and never goes into Settle up. Bought for some of the others too? Tick them when you log yours: they owe you their part."
+            ? "Each person going logs what they paid. Everyone sees who has booked; a price shows only to that person and whoever entered it, and never goes into Settle up. Bought for some of the others too? Select them when you log yours: they owe you their part."
             : "One cost, split among who's in: evenly, or by shares, percent or exact amounts. A few people can each pay part of it."}
         </p>
       </div>
@@ -550,7 +550,7 @@ function OwnLineForm({
           </label>
           {forOpen && (
             <div className="border-t border-white/10 px-3 pb-2 pt-1.5">
-              <p className="mb-1 text-xs text-white/70">Tick who it covered. It's split evenly, and they owe {who === "you" ? "you" : who} their part in Settle up.</p>
+              <p className="mb-1 text-xs text-white/70">Select who it covered. It's split evenly, and they owe {who === "you" ? "you" : who} their part in Settle up.</p>
               <ul>
                 {others.map((t) => {
                   const off = taken.has(t.id);

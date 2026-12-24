@@ -73,7 +73,7 @@ export type PaidNow =
       foreign?: { currency: string; cents: number } | null;
     }
   | { mode: "own"; cents: number; withPoints: boolean; foreign?: { currency: string; cents: number } | null }
-  // Paid, the amount not to hand: Confirmed now, and adding it goes on your To do list (C27).
+  // Paid, the amount not known yet: Confirmed now, and adding it goes on your Actions list (C27).
   | { mode: "later" }
   // Several payments (12/23): a deposit and the rest, or a few people each paying a check.
   | { mode: "parts"; payments: NewPayment[] };
@@ -990,7 +990,7 @@ function ItemForm({
                   <DarkField
                     label="More days"
                     group
-                    hint="Tick any other days. Each day gets its own plan with these details, to change or delete on its own."
+                    hint="Select any other days. Each day gets its own plan with these details, to change or delete on its own."
                   >
                     <div role="group" aria-label="More days" className="flex flex-wrap gap-1.5" data-testid="more-days">
                       {pickDays.map((d) => {
@@ -1165,7 +1165,7 @@ function ItemForm({
                 hint={
                   payMode === "own"
                     ? "Each person going logs their own price (flights, lift passes). Prices stay private and never go into Settle up."
-                    : "One person pays, or a few do, and it's split among who's in. If one person buys for only some of the group, pick Everyone pays their own: they tick who they bought for when they log their cost."
+                    : "One person pays, or a few do, and it's split among who's in. If one person buys for only some of the group, pick Everyone pays their own: they select who they bought for when they log their cost."
                 }
               >
                 <Segmented
@@ -1255,7 +1255,7 @@ function ItemForm({
                 )}
                 {amountLater && (
                   <span className="mt-1 block text-xs text-white/60" data-testid="amount-later">
-                    Don't have it to hand? Leave it empty: it saves as Confirmed, and adding what you paid goes on your To do list.
+                    Don't know the cost yet? Leave it blank. It saves as Confirmed, with a reminder in Actions to add what was paid.
                   </span>
                 )}
               </DarkField>
