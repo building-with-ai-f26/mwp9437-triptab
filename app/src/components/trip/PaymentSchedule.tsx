@@ -19,13 +19,6 @@ import {
   type Priced,
 } from "../../lib/schedule";
 
-/** The plan's cost, logged as one bill before any payment was added. */
-export interface LoggedCost {
-  cents: number;
-  /** Who paid it, by name, or "you". */
-  payer: string;
-}
-
 /** "EUR 4,436.25" or "$2,768.65". */
 const asWritten = (currency: string, cents: number) => (currency === "USD" ? dollars(cents) : foreignLabel(currency, cents));
 
@@ -38,7 +31,7 @@ const asWritten = (currency: string, cents: number) => (currency === "USD" ? dol
  *
  * Also for several people each picking up a check on one plan (Mike's ask, 12/23): every payment has
  * its own payer, and each gets credit for theirs. On the plan as you read it (brief) an Owner can add
- * a payment and tick one paid; changing or removing one is under Edit.
+ * a payment and check one paid; changing or removing one is under Edit.
  */
 export function PaymentSchedule({
   item,
@@ -49,6 +42,7 @@ export function PaymentSchedule({
   canEdit,
   brief = false,
   logged = null,
+  loggedBy = "someone",
   onAdd,
   onEdit,
   onPaid,
@@ -63,9 +57,10 @@ export function PaymentSchedule({
   canEdit: boolean;
   /** On the read view: no pencil or bin. */
   brief?: boolean;
-  /** Its cost is logged and it has no payments yet. */
-  logged?: LoggedCost | null;
-  /** `as`: how the first payment fits a cost already logged. */
+  /** A cost logged on the plan before any payment, in cents: the first payment says how it fits. */
+  logged?: number | null;
+  /** Who paid that cost, by name, or "you". */
+  loggedBy?: string;
   onAdd: (p: NewPayment, as?: LoggedAs) => Promise<void>;
   onEdit: (row: PlanPayment, p: NewPayment) => Promise<void>;
   onPaid: (row: PlanPayment, paid: boolean, chargedCents?: number | null) => Promise<void>;
@@ -261,11 +256,12 @@ export function PaymentSchedule({
             paid_by: defaultPayer,
             charged_cents: null,
           }}
-          logged={rows.length === 0 ? logged : null}
           travelers={travelers}
           meId={meId}
           busy={busy}
           submit="Add payment"
+          logged={rows.length === 0 ? logged : null}
+          loggedBy={loggedBy}
           onCancel={() => setOpen(null)}
           onSave={(p, as) => run(() => onAdd(p, as))}
         />
@@ -374,6 +370,7 @@ export function PaymentFields({
 function PaymentForm({
   initial,
   logged = null,
+  loggedBy = "someone",
   autoFocus = false,
   travelers,
   meId,
@@ -384,7 +381,8 @@ function PaymentForm({
 }: {
   initial: Omit<NewPayment, "amount"> & { amount: number | null };
   /** The plan's cost is already logged as one bill, with no payments yet: say how this one fits it, so its total never moves unasked. */
-  logged?: LoggedCost | null;
+  logged?: number | null;
+  loggedBy?: string;
   autoFocus?: boolean;
   travelers: Traveler[];
   meId: string | null;
@@ -408,33 +406,33 @@ function PaymentForm({
   const usd = !payment
     ? null
     : (payment.charged_cents ?? (payment.currency === "USD" ? payment.amount : rate ? toUsdCents(payment.amount, rate.rate) : null));
-  const rest = logged && as && usd != null ? loggedRemainder(logged.cents, usd, as) : null;
+  const rest = logged && as && usd != null ? loggedRemainder(logged, usd, as) : null;
   const fits = !logged || (as != null && usd != null && rest != null);
 
   return (
     <div role="group" aria-label={submit === "Add payment" ? "New payment" : "Edit payment"} className="mt-2 space-y-2 rounded-xl bg-white/5 p-3" data-testid="payment-form">
       <PaymentFields value={draft} onChange={setDraft} autoFocus={autoFocus} travelers={travelers} meId={meId} />
       {logged && (
-        <div className="rounded-xl border border-white/15 p-3" data-testid="logged-already">
+        <div className="rounded-xl border border-white/15 p-3" data-testid="logged-as">
           <p className="mb-2 text-sm font-semibold text-white">
-            {dollars(logged.cents)} is already logged, paid by {logged.payer}. This payment is:
+            {dollars(logged)} is already logged on this plan, paid by {loggedBy}. This payment is:
           </p>
           <Segmented
             label="How this fits the cost already logged"
             value={as ?? ("" as LoggedAs)}
             onChange={setAs}
             options={[
-              { value: "part", label: `Part of the ${dollars(logged.cents)}` },
+              { value: "part", label: "Part of it" },
               { value: "extra", label: "On top of it" },
             ]}
           />
           {as && usd != null && (
             <p className="mt-2 text-sm text-white/80" role="status" data-testid="logged-result">
               {rest == null
-                ? `That's as much as the ${dollars(logged.cents)} already logged, or more. Enter a smaller amount, or pick On top of it.`
+                ? `That's as much as the ${dollars(logged)} already logged, or more. Enter a smaller amount, or pick On top of it.`
                 : as === "part"
-                  ? `The total stays ${dollars(logged.cents)}: ${dollars(rest)} paid by ${logged.payer}, and this ${dollars(usd)}${draft.paid ? "" : " still to pay"}.`
-                  : `The total goes from ${dollars(logged.cents)} to ${dollars(logged.cents + usd)}${draft.paid ? "" : `, with this ${dollars(usd)} still to pay`}.`}
+                  ? `The total stays ${dollars(logged)}: ${dollars(rest)} paid by ${loggedBy}, and this ${dollars(usd)}${draft.paid ? "" : " still to pay"}.`
+                  : `The total goes from ${dollars(logged)} to ${dollars(logged + usd)}${draft.paid ? "" : `, with this ${dollars(usd)} still to pay`}.`}
             </p>
           )}
         </div>

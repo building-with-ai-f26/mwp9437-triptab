@@ -6,7 +6,7 @@ import type { ExpenseRow, ItemPerson, Payment, ShareInput } from "../../lib/api"
 import { KIND_ICON } from "./Timeline";
 import { goingList, groupExpenses, isGoing, myNumbers } from "../../lib/ledger";
 import { clock, dollars, longDay, tripDays, type CostType, type Item, type Traveler, type Trip } from "../../lib/model";
-import { parseDollars, toCents, totalCents } from "../../lib/money";
+import { parseDollars, parseNumber, toCents, totalCents } from "../../lib/money";
 import { computeSplit, SPLIT_LABEL, type SplitMode } from "../../lib/split";
 import { foreignLabel, toUsdCents } from "../../lib/rates";
 import { CurrencySelect } from "./Currency";
@@ -148,7 +148,7 @@ function ExpenseForm({
   const total = !foreign ? typedTotal : keptRate ? ex!.total_cents : rate ? toUsdCents(foreign.cents, rate.rate) : NaN;
   const numeric = Object.fromEntries(
     people.map((id) => {
-      const v = parseDollars(values[id] ?? "");
+      const v = (mode === "exact" ? parseDollars : parseNumber)(values[id] ?? "");
       if (mode === "exact") return [id, Number.isNaN(v) ? 0 : toCents(v)];
       if (mode === "shares") return [id, Number.isNaN(v) ? 1 : v];
       if (mode === "percent") return [id, Number.isNaN(v) ? 100 / Math.max(people.length, 1) : v];

@@ -32,6 +32,8 @@ export function friendly(error: PostgrestError | Error | null | undefined): stri
   if (msg.includes("row-level security") || msg.includes("permission denied")) {
     return "Only the trip's owners can do that.";
   }
+  if (msg.includes("plan_payments_paid_by_fkey")) return "They're down for a payment on a plan. Change who pays it, or remove it, first.";
+  if (msg.includes("payments_from_traveler_fkey") || msg.includes("payments_to_traveler_fkey")) return "There's a payment recorded with them. Remove it first.";
   if (msg.includes("expenses_paid_by_fkey") || msg.includes("expense_shares_traveler_id_fkey")) {
     return "They're on a cost. To give their spot to someone, tap \"Fill this spot\" on their row; otherwise change or remove that cost first.";
   }
@@ -60,6 +62,9 @@ export function friendly(error: PostgrestError | Error | null | undefined): stri
     "This plan is one bill, split. Switch it to everyone pays their own first",
     "People have logged their own costs on this plan. Clear those to make it one bill",
     "Clear what's logged on this plan before switching who pays",
+    "Remove this plan's payments before switching who pays",
+    "This plan's cost comes from its payments. Change those instead",
+    "This plan already has a cost logged. Reload TripTab, then say if this payment is part of it or on top of it",
     "On this plan each person clears their own line",
     "It's confirmed once everyone going has logged their own cost",
     "Everyone going has booked, so it stays confirmed until a line is cleared",
@@ -349,6 +354,12 @@ export async function recordPayment(tripId: string, p: PaymentDraft): Promise<vo
   if (error) throw new Error(error.code === "42501" ? "You can record a payment you made or got. An owner can record any." : friendly(error));
 }
 
+/** A trip's recorded payments as they are now, or null if they can't be read. */
+export async function listPayments(tripId: string): Promise<Payment[] | null> {
+  const { data, error } = await supabase.from("payments").select("*").eq("trip_id", tripId);
+  return error ? null : (data as Payment[]);
+}
+
 /** Whoever recorded a payment, or an Owner, can change it (12/11); it still has to pass the recording rule. */
 export async function updatePayment(id: string, p: PaymentDraft): Promise<void> {
   const { data, error } = await supabase
@@ -553,9 +564,6 @@ export async function replacePlaceholder(placeholderId: string, withId: string):
 }
 
 export async function removeTraveler(travelerId: string): Promise<void> {
-  // A payment they made on a plan would go with them, and the plan's other payers would get its credit.
-  const { data: made } = await supabase.from("plan_payments").select("id").eq("paid_by", travelerId).eq("paid", true).limit(1);
-  if (made?.length) throw new Error("They paid for part of a plan. Change or remove that payment first.");
   const { data, error } = await supabase.from("travelers").delete().eq("id", travelerId).select("id");
   must(data, error);
   if (!data?.length) throw new Error("Only the trip's owners can do that.");
@@ -761,6 +769,22 @@ export async function saveExpense(
 
 // ---------- A cost in another currency (C33, Mike's call 11/21) ----------
 
+/**
+ * True when a cost is still as it was when its form opened: the plan has no bill yet (`before` left
+ * out), or the same total and payer. A failed look says true: the save itself then says what's wrong.
+ */
+export async function costUnchanged(itemId: string | null, before: ExpenseRow | undefined): Promise<boolean> {
+  if (!itemId && !before) return true;
+  const q = supabase.from("expenses").select("id, total_cents, paid_by, split_mode, expense_shares(traveler_id, amount_cents, weight)");
+  const { data, error } = await (before ? q.eq("id", before.id) : q.eq("item_id", itemId!).eq("own", false)).maybeSingle();
+  if (error) return true;
+  if (!before) return data === null;
+  if (!data) return false;
+  const parts = (e: Pick<ExpenseRow, "expense_shares">) =>
+    e.expense_shares.map((x) => `${x.traveler_id}:${x.amount_cents}`).sort().join();
+  return data.total_cents === before.total_cents && data.paid_by === before.paid_by && data.split_mode === before.split_mode && parts(data as Pick<ExpenseRow, "expense_shares">) === parts(before);
+}
+
 /** The split bill's expense on a plan, once it's confirmed. */
 export async function expenseIdForItem(itemId: string): Promise<string | null> {
   const { data, error } = await supabase.from("expenses").select("id").eq("item_id", itemId).eq("own", false).maybeSingle();
@@ -855,11 +879,6 @@ export async function addAction(tripId: string, title: string, assignee: string 
 // ---------- Payment schedules (T7) ----------
 
 export type PlanPaymentInput = Pick<PlanPayment, "position" | "amount_cents" | "currency" | "foreign_cents" | "due_day" | "paid" | "paid_on" | "paid_by" | "action_id">;
-
-export async function addPlanPayment(tripId: string, itemId: string, input: PlanPaymentInput): Promise<PlanPayment> {
-  const { data, error } = await supabase.from("plan_payments").insert({ trip_id: tripId, item_id: itemId, ...input }).select("*").single();
-  return must(data as PlanPayment | null, error);
-}
 
 /** Several payments on one plan, all of them or none. */
 export async function addPlanPayments(tripId: string, itemId: string, inputs: PlanPaymentInput[]): Promise<PlanPayment[]> {

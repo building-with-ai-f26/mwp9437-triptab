@@ -89,7 +89,7 @@ async function run(browser, label, opts, result) {
   r.mustChoose = await add.isDisabled();
   await form.getByRole('radio', { name: 'On top of it' }).click();
   r.onTop = flat(await form.getByTestId('logged-result').innerText());
-  await form.getByRole('radio', { name: 'Part of the $90' }).click();
+  await form.getByRole('radio', { name: 'Part of it' }).click();
   r.partOf = flat(await form.getByTestId('logged-result').innerText());
   await form.scrollIntoViewIfNeeded();
   await h.shot(p, `several-payments-logged-${label}`);
