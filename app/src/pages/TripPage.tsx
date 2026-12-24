@@ -1247,7 +1247,7 @@ export default function TripPage({ sample }: { sample?: TripBundle } = {}) {
 
         {/* Desktop: the trip's sections as a banner under the header (Mike's call, 11/23). Overview is
             the itinerary with every card beside it; each other tab is that section with room to itself. */}
-        <nav aria-label="Trip sections" data-testid="top-tabs" className="sticky top-16 z-30 hidden border-b border-foreground/10 bg-[#f4f0ea]/95 shadow-sm backdrop-blur lg:block">
+        <nav aria-label="Trip sections" data-testid="top-tabs" className="sticky top-16 z-30 hidden border-b border-foreground/10 bg-[#f4f0ea] shadow-sm lg:block">
           <div className="mx-auto flex h-12 max-w-6xl items-center gap-1.5 px-6" role="tablist">
             {([["overview", "Overview", LayoutDashboard], ...sections] as const).map(([key, label, Icon]) => (
               <button
@@ -1262,7 +1262,7 @@ export default function TripPage({ sample }: { sample?: TripBundle } = {}) {
               >
                 <Icon className="size-4" /> {label}
                 {key === "people" && (
-                  <span aria-hidden className={`rounded-full px-1.5 text-[11px] font-bold leading-4 ${tab === key ? "bg-white text-foreground" : "bg-foreground text-white"}`}>
+                  <span aria-hidden className={`rounded-full px-1.5 text-2xs font-bold leading-4 ${tab === key ? "bg-white text-foreground" : "bg-foreground text-white"}`}>
                     {travelers.length}
                   </span>
                 )}
@@ -1376,14 +1376,14 @@ export default function TripPage({ sample }: { sample?: TripBundle } = {}) {
               <div data-tour="itinerary" className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5">
                 <h2 className="font-display text-xl font-bold italic sm:text-2xl">Your Itinerary</h2>
                 {/* One row, phones included (Mike's call 11/23): the swatches say dotted and solid. */}
-                <p data-testid="legend" className="inline-flex items-center gap-x-2.5 whitespace-nowrap rounded-full bg-white/45 px-3 py-1 text-[11px] text-muted-foreground backdrop-blur-sm sm:gap-x-3">
+                <p data-testid="legend" className="inline-flex items-center gap-x-2 whitespace-nowrap rounded-full bg-white/45 px-2.5 py-1 text-2xs text-muted-foreground backdrop-blur-sm sm:gap-x-3 sm:px-3">
                   <span className="inline-flex items-center gap-1 font-medium text-foreground/85"><span aria-hidden className="inline-block h-3 w-4 rounded-[4px] border-2 border-dotted border-foreground/55" />Suggested</span>
                   <span className="inline-flex items-center gap-1 font-medium text-foreground/85"><span aria-hidden className="inline-block h-3 w-4 rounded-[4px] border-2 border-foreground/55 bg-white/70" />Planned</span>
                   <span className="inline-flex items-center gap-1 font-semibold text-green-900">
-                    Confirmed <span className="inline-flex items-center rounded-full bg-white/75 px-1 text-[10px] font-bold text-green-800"><Check className="size-2.5" strokeWidth={3} /></span>
+                    Confirmed <span className="inline-flex items-center rounded-full bg-white/75 px-1 text-2xs font-bold text-green-800"><Check className="size-2.5" strokeWidth={3} /></span>
                   </span>
                   <span className="inline-flex items-center gap-1 font-semibold text-green-900">
-                    Paid <span className="inline-flex items-center rounded-full bg-white/75 px-1 text-[10px] font-bold text-green-800">$<Check className="size-2.5" strokeWidth={3} /></span>
+                    Paid <span className="inline-flex items-center rounded-full bg-white/75 px-1 text-2xs font-bold text-green-800">$<Check className="size-2.5" strokeWidth={3} /></span>
                   </span>
                 </p>
               </div>
@@ -1901,7 +1901,7 @@ export default function TripPage({ sample }: { sample?: TripBundle } = {}) {
                 >
                   <Icon className="size-6" />
                 </span>
-                <span className={`font-display text-[11px] ${tab === key ? "font-bold" : "font-semibold"}`}>{label}</span>
+                <span className={`font-display text-2xs ${tab === key ? "font-bold" : "font-semibold"}`}>{label}</span>
               </button>
             ) : (
               <button
@@ -1919,11 +1919,11 @@ export default function TripPage({ sample }: { sample?: TripBundle } = {}) {
                     <span
                       aria-hidden
                       data-count={travelers.length}
-                      className={`absolute -top-1 right-1 min-w-4 rounded-full px-1 text-center text-[10px] font-bold leading-4 after:content-[attr(data-count)] ${tab === key ? "bg-white text-foreground" : "bg-foreground text-white"}`}
+                      className={`absolute -top-1 right-1 min-w-4 rounded-full px-1 text-center text-[11px] font-bold leading-4 after:content-[attr(data-count)] ${tab === key ? "bg-white text-foreground" : "bg-foreground text-white"}`}
                     />
                   )}
                 </span>
-                <span className={`font-display text-[11px] ${tab === key ? "font-bold" : "font-semibold"}`}>{barLabel(key, label)}</span>
+                <span className={`font-display text-2xs ${tab === key ? "font-bold" : "font-semibold"}`}>{barLabel(key, label)}</span>
               </button>
             ),
           )}

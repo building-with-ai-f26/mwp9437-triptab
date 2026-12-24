@@ -176,7 +176,7 @@ export default function TripMap({ items, stops, options = [], people = 1, nights
         el.style.cssText = `${base}position:relative;background:${color};color:#fff;border:2px solid #fff;border-radius:999px;width:32px;height:32px;display:grid;place-items:center`;
         el.innerHTML = `${pinSvg(icon, 16)}<span style="position:absolute;top:-6px;right:-7px;min-width:16px;height:16px;padding:0 3px;box-sizing:border-box;border-radius:999px;background:#1c1917;color:#fff;border:1.5px solid #fff;font:700 9px/13px system-ui,sans-serif;text-align:center">${label}</span>`;
       }
-      el.setAttribute("aria-label", `${p.title}${p.day ? `, ${shortDate(p.day)}` : ""}`);
+      el.setAttribute("aria-label", `${p.title}${label ? `, ${p.kind === "lodging" ? label : `pin ${label}`}` : ""}${p.day ? `, ${shortDate(p.day)}` : ""}`);
       const popup = new maplibregl.Popup({ offset: 16, closeButton: true, maxWidth: "240px" }).setDOMContent(card(p, people, nights, open));
       markers.current.push(new maplibregl.Marker({ element: el, offset: [twin * 26, twin * -12] }).setLngLat([p.lon, p.lat]).setPopup(popup).addTo(m));
     }
@@ -298,10 +298,10 @@ function Legend({ pins }: { pins: Pin[] }) {
     );
   const svg = (k: string, size: number) => <span className="contents" dangerouslySetInnerHTML={{ __html: pinSvg(k, size) }} />;
   return (
-    <div className="absolute bottom-2 left-2 z-10 max-w-[calc(100%-4rem)] rounded-xl bg-white px-3 py-2 text-[11px] leading-tight text-stone-900 shadow" data-testid="map-legend">
+    <div className="absolute bottom-2 left-2 z-10 max-w-[calc(100%-4rem)] rounded-xl bg-white px-3 py-2 text-2xs leading-tight text-stone-900 shadow" data-testid="map-legend">
       <div className="mb-1.5 flex items-center justify-between gap-3">
         <p className="font-bold">Key</p>
-        <button type="button" onClick={() => setOpen(false)} className="!min-h-0 text-[11px] font-semibold underline underline-offset-2" aria-label="Hide the key">
+        <button type="button" onClick={() => setOpen(false)} className="!min-h-0 text-2xs font-semibold underline underline-offset-2" aria-label="Hide the key">
           Hide
         </button>
       </div>
@@ -332,7 +332,7 @@ function Legend({ pins }: { pins: Pin[] }) {
         )}
         {lodging.length > 0 && (
           <li className="flex items-center gap-1.5">
-            <span className="rounded-full border border-stone-600 bg-white px-1 text-[9px] font-bold">$</span>
+            <span className="rounded-full border border-stone-600 bg-white px-1 text-[11px] font-bold">$</span>
             <span>Place to stay, price a person{booked ? "; green once booked" : ""}</span>
           </li>
         )}

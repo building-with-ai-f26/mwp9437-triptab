@@ -23,7 +23,7 @@ async function run(browser, label, opts, result) {
   // Parts of the day are select all that apply (11/17): Morning is on, add Day.
   await h.dlg(p).getByRole('group', { name: 'Part of the day' }).getByRole('button', { name: 'Day', exact: true }).click();
   await h.openTimes(h.dlg(p));
-  for (const m of ['Sun, Feb 7', 'Mon, Feb 8', 'Tue, Feb 9', 'Wed, Feb 10', 'Thu, Feb 11']) {
+  for (const m of ['Sun 2/7', 'Mon 2/8', 'Tue 2/9', 'Wed 2/10', 'Thu 2/11']) {
     await h.dlg(p).getByTestId('more-days').getByRole('button', { name: m }).click();
   }
   await h.openCost(h.dlg(p));

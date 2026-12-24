@@ -151,7 +151,7 @@ export function PlanPanel({
         (item.status === "confirmed" && expense ? (
           <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-green-500/10 px-3 py-2.5 text-sm text-white">
             <span>
-              <span className="mr-1.5 inline-flex items-center gap-0.5 rounded-full bg-green-500/25 px-1.5 text-[11px] font-bold text-green-200">
+              <span className="mr-1.5 inline-flex items-center gap-0.5 rounded-full bg-green-500/25 px-1.5 text-2xs font-bold text-green-200">
                 $ <Check className="size-3" strokeWidth={3} />
               </span>
               Paid {dollars(expense.total_cents)}
@@ -177,7 +177,7 @@ export function PlanPanel({
           <p className="flex flex-wrap items-center gap-2 text-sm font-semibold text-white" data-testid="own-status">
             {progress.complete ? (
               <>
-                <span className="inline-flex items-center gap-0.5 rounded-full bg-green-500/25 px-1.5 text-[11px] font-bold text-green-200">
+                <span className="inline-flex items-center gap-0.5 rounded-full bg-green-500/25 px-1.5 text-2xs font-bold text-green-200">
                   $ <Check className="size-3" strokeWidth={3} />
                 </span>
                 Confirmed: everyone going has booked
