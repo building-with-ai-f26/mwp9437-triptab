@@ -105,7 +105,8 @@ async function run(browser, label, opts, result) {
   if (!(await d.getByTestId('own-lines').getByText('Julia').count())) {
     await d.getByTestId('plan-edit').click();
     await d.getByRole('button', { name: 'Julia', exact: true }).click();
-    await p.waitForTimeout(1200);
+    // Saved and loaded back, however long dev takes.
+    await d.locator('button[aria-pressed="true"]').filter({ hasText: /^Julia$/ }).waitFor();
     await d.getByRole('button', { name: /^(Done|Close)$/ }).first().click();
     await d.waitFor({ state: 'detached' });
     await reads();
