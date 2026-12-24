@@ -3,7 +3,8 @@
  * an Owner adds, marks paid and removes a plan's payments; everyone on the trip reads them; a Viewer
  * can't change them; nobody puts a payment on another trip's plan, names a payer from another trip
  * or links another trip's to-do (AGENTS.md rule 10); strangers and signed-out visitors see nothing.
- * Run: npm run test:rls.
+ * And the money rules from the 12/23 pressure test: the database keeps a plan's bill equal to its paid
+ * payments, whoever saves first. Run: npm run test:rls.
  */
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -95,5 +96,80 @@ describe("a plan's payment schedule", () => {
   it("goes when its plan does", async () => {
     await owner.from("items").delete().eq("id", item);
     expect(((await owner.from("plan_payments").select("id").eq("trip_id", tripId)).data ?? []).length).toBe(0);
+  });
+});
+
+describe("a plan's payments make its bill (12/23)", () => {
+  const plan = async (title: string) =>
+    (await owner.from("items").insert({ trip_id: tripId, kind: "meal", title, day: "2027-02-06", part: "evening" }).select("id").single()).data!.id as string;
+  const pay = (id: string, position: number, cents: number, who: string, paid = true) =>
+    row({ item_id: id, position, amount_cents: cents, currency: null, foreign_cents: null, paid, paid_on: paid ? "2027-02-06" : null, paid_by: who });
+  const add = async (...rows: ReturnType<typeof pay>[]) => (await owner.from("plan_payments").insert(rows)).error;
+  /** The plan's bill: its total, Mike's share and Vic's; null when it has none. */
+  const bill = async (id: string) => {
+    const { data } = await owner.from("expenses").select("total_cents, expense_shares(traveler_id, amount_cents)").eq("item_id", id).eq("own", false).maybeSingle();
+    if (!data) return null;
+    const share = (t: string) => (data.expense_shares as { traveler_id: string; amount_cents: number }[]).find((s) => s.traveler_id === t)?.amount_cents ?? 0;
+    return [data.total_cents, share(mike), share(vic)];
+  };
+  const confirm = (id: string, total: number, his: number, theirs: number, by = owner) =>
+    by.rpc("confirm_item", { p_item: id, p_total_cents: total, p_paid_by: mike, p_split_mode: "exact", p_shares: [{ traveler_id: mike, amount_cents: his }, { traveler_id: vic, amount_cents: theirs }] });
+
+  it("adds up what several people paid, and keeps a custom split as the total moves", async () => {
+    const id = await plan("Dinner and bar");
+    expect(await add(pay(id, 0, 10000, mike))).toBeNull();
+    expect(await bill(id)).toEqual([10000, 5000, 5000]);
+    expect((await confirm(id, 10000, 7500, 2500)).error).toBeNull();
+    expect(await add(pay(id, 1, 6000, vic))).toBeNull();
+    expect(await bill(id)).toEqual([16000, 12000, 4000]);
+    await owner.from("plan_payments").delete().eq("item_id", id);
+    expect(await bill(id)).toBeNull();
+    expect((await owner.from("items").select("status").eq("id", id).single()).data!.status).toBe("planned");
+  });
+
+  it("counts both when two payments land at once", async () => {
+    const id = await plan("Two at once");
+    expect(await Promise.all([add(pay(id, 0, 10000, mike)), add(pay(id, 1, 6000, vic))])).toEqual([null, null]);
+    expect(await bill(id)).toEqual([16000, 8000, 8000]);
+  });
+
+  it("leaves a logged cost alone until payments cover it", async () => {
+    const id = await plan("Logged first");
+    expect((await confirm(id, 30000, 20000, 10000)).error).toBeNull();
+    expect(await add(pay(id, 0, 5000, mike, false))).toBeNull();
+    expect(await bill(id)).toEqual([30000, 20000, 10000]);
+    expect((await add(pay(id, 1, 5000, mike)))?.message).toMatch(/already has a cost/);
+    expect(await bill(id)).toEqual([30000, 20000, 10000]);
+    expect(await add(pay(id, 1, 25000, mike), pay(id, 2, 5000, vic))).toBeNull();
+    expect(await bill(id)).toEqual([30000, 20000, 10000]);
+  });
+
+  it("counts only what's paid when part of a logged cost is still to pay", async () => {
+    const id = await plan("Part still to pay");
+    expect((await confirm(id, 30000, 20000, 10000)).error).toBeNull();
+    expect(await add(pay(id, 0, 24000, mike), pay(id, 1, 6000, vic, false))).toBeNull();
+    expect(await bill(id)).toEqual([24000, 16000, 8000]);
+    await owner.from("plan_payments").update({ paid: true }).eq("item_id", id).eq("position", 1);
+    expect(await bill(id)).toEqual([30000, 20000, 10000]);
+  });
+
+  it("can't have its bill changed or undone apart from the payments, by an Owner or a Viewer", async () => {
+    const id = await plan("Locked");
+    expect(await add(pay(id, 0, 10000, mike))).toBeNull();
+    expect((await confirm(id, 100, 50, 50)).error?.message).toMatch(/comes from its payments/);
+    expect((await owner.rpc("unconfirm_item", { p_item: id })).error?.message).toMatch(/comes from its payments/);
+    expect((await owner.from("items").update({ pay_mode: "own" }).eq("id", id).select("id")).error).not.toBeNull();
+    expect((await confirm(id, 10000, 0, 10000, viewer)).error?.code).toBe("42501");
+    expect((await confirm(id, 10000, 0, 10000, stranger)).error?.code).toBe("42501");
+    expect(await bill(id)).toEqual([10000, 5000, 5000]);
+  });
+
+  it("keeps someone who made a payment on the trip", async () => {
+    const pat = (await owner.from("travelers").insert({ trip_id: tripId, name: "Pat", role: "viewer" }).select("id").single()).data!.id as string;
+    const id = await plan("Pat's check");
+    // Still to pay, so Pat is on no cost yet: only the payment holds them.
+    expect(await add(pay(id, 0, 6000, pat, false))).toBeNull();
+    expect((await owner.from("travelers").delete().eq("id", pat)).error?.code).toBe("23503");
+    expect((await owner.from("plan_payments").select("id").eq("item_id", id)).data).toHaveLength(1);
   });
 });

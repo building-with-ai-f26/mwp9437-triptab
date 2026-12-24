@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { calculateSettlements, parseDollars, splitEqually, totalCents } from "./money";
+import { calculateSettlements, parseDollars, parseNumber, splitEqually, totalCents } from "./money";
 import type { Expense, Traveler } from "../types";
 
 const people: Traveler[] = [
@@ -75,6 +75,26 @@ describe("parseDollars", () => {
     expect(parseDollars("$120")).toBe(120);
     expect(parseDollars("1,200.50")).toBe(1200.5);
     expect(parseDollars(" 35 ")).toBe(35);
+  });
+
+  it("reads the way much of Europe writes amounts: 12,50 is 12.50, never 1,250 (12/23)", () => {
+    expect(parseDollars("12,50")).toBe(12.5);
+    expect(parseDollars("1.200,50")).toBe(1200.5);
+    expect(parseDollars("€1 200,5")).toBe(1200.5);
+    expect(parseDollars("12,345")).toBe(12345);
+    expect(parseDollars("1,234,567.8")).toBe(1234567.8);
+    expect(parseDollars("-5")).toBe(-5);
+    expect(parseDollars(".5")).toBe(0.5);
+  });
+
+  it("asks again rather than guess: 1.200 could be 1.20 or 1,200", () => {
+    for (const v of ["1.200", "1e3", "0x10", "Infinity", "12,5,0", "1,2.50", "12..5"]) expect(parseDollars(v), v).toBeNaN();
+  });
+
+  it("reads shares and percent with any number of decimals", () => {
+    expect(parseNumber("33.333")).toBe(33.333);
+    expect(parseNumber("33,5%")).toBe(33.5);
+    expect(parseNumber("lots")).toBeNaN();
   });
 
   it("rejects text and blanks", () => {
