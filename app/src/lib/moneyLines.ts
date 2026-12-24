@@ -8,6 +8,7 @@
  * trip's calendar: lines with a day first, earliest first, then those with no particular day.
  */
 import type { ExpenseRow, Payment, PaymentMethod } from "./api";
+import { paidToward } from "./ledger";
 import { dollars, type Traveler } from "./model";
 
 export const METHOD_LABEL: Record<PaymentMethod, string> = { venmo: "Venmo", cash: "Cash", zelle: "Zelle", other: "Other" };
@@ -65,6 +66,13 @@ export function moneyLines(expenses: ExpenseRow[], payments: Payment[] | null, m
   });
 }
 
+/** Who paid a cost, on its line: "Mike", "Mike and Sam", or "3 people". */
+export function paidByNames(e: Pick<ExpenseRow, "paid_by" | "payers">, travelers: Traveler[], meId: string | null): string {
+  const ids = e.payers?.map((p) => p.traveler_id) ?? [e.paid_by];
+  if (ids.length > 2) return `${ids.length} people`;
+  return ids.map((id) => nameOf(travelers, id, meId)).join(" and ");
+}
+
 /** The lines of the kinds picked; none picked shows none. */
 export const filterLines = (lines: MoneyLine[], kinds: Set<MoneyKind>): MoneyLine[] => lines.filter((l) => kinds.has(l.kind));
 
@@ -81,7 +89,14 @@ export function yourPart(line: MoneyLine, meId: string | null): { text: string; 
   }
   if (line.own) return { text: "your own cost, not split", tone: "none" };
   const mine = line.myPart ?? 0;
-  if (line.paidBy === meId) {
+  const paid = paidToward(line.expense, meId);
+  if (line.expense.payers && paid > 0 && paid < line.cents) {
+    // Several people paid: what you put in, against your part.
+    const net = paid - mine;
+    if (net === 0) return { text: "you paid your part", tone: "none" };
+    return net > 0 ? { text: `you lent ${dollars(net)}`, tone: "lent" } : { text: `you borrowed ${dollars(-net)}`, tone: "borrowed" };
+  }
+  if (paid > 0 || (!line.expense.payers && line.paidBy === meId)) {
     const lent = line.cents - mine;
     return lent > 0 ? { text: `you lent ${dollars(lent)}`, tone: "lent" } : { text: "just you", tone: "none" };
   }

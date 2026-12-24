@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { balanceOf, evenShares, mergeSchedule, paidInAll, paymentLine, paymentTodoTitle, planPrice, scheduleLabel, summarize } from "./schedule";
+import { balanceOf, carrySplit, evenShares, loggedRemainder, mergeSchedule, paidInAll, payersOf, paymentLine, paymentTodoTitle, planPrice, readPayment, scheduleLabel, summarize } from "./schedule";
 
 // A made-up chalet: 3,000 EUR as 1,000 paid on 11/18 and 2,000 due 12/11, at 1.10 dollars a euro.
 const deposit = { amount_cents: 110000, paid: true, due_day: "2026-11-18", position: 0 };
@@ -129,5 +129,38 @@ describe("paidInAll (Mike's 12/11 review: both chalet payments made, no more est
 
   it("is a plan paid in one go, as written on its bill", () => {
     expect(paidInAll({ total_cents: 55000, currency: "EUR", foreign_cents: 50000 }, [])).toEqual({ cents: 55000, foreign: { currency: "EUR", cents: 50000 }, parts: 0 });
+  });
+});
+
+describe("several people paying on one plan (Mike's ask, 12/23)", () => {
+  const pay = (paid_by: string, amount_cents: number, paid = true) => ({ paid_by, amount_cents, paid });
+
+  it("credits each payer for their paid payments only, and always adds up to the bill", () => {
+    expect(payersOf(16000, [pay("mike", 10000), pay("sam", 6000), pay("vic", 9900, false)])).toEqual([
+      { traveler_id: "mike", amount_cents: 10000 },
+      { traveler_id: "sam", amount_cents: 6000 },
+    ]);
+    expect(payersOf(5000, [pay("mike", 9900, false)])).toBeNull();
+    const moved = payersOf(10001, [pay("mike", 10000), pay("sam", 6000)])!;
+    expect(moved.reduce((n, p) => n + p.amount_cents, 0)).toBe(10001);
+  });
+
+  it("carries a split to a new total, and leaves it alone when the total stays", () => {
+    const bill = { split_mode: "exact" as const, total_cents: 10000, expense_shares: [{ traveler_id: "mike", amount_cents: 7500 }, { traveler_id: "sam", amount_cents: 2500 }] };
+    expect(carrySplit(10000, bill).shares.map((x) => x.amount_cents)).toEqual([7500, 2500]);
+    expect(carrySplit(16001, bill).shares.reduce((n, x) => n + x.amount_cents, 0)).toBe(16001);
+    expect(carrySplit(20000, bill).shares.map((x) => x.amount_cents)).toEqual([15000, 5000]);
+  });
+
+  it("keeps a cost already logged as payment 1: less the new one when that's part of it, whole when it's on top", () => {
+    expect(loggedRemainder(200000, 100000, "part")).toBe(100000);
+    expect(loggedRemainder(200000, 200000, "part")).toBeNull();
+    expect(loggedRemainder(10000, 6000, "extra")).toBe(10000);
+  });
+
+  it("reads a payment once its amount is a number and someone paid", () => {
+    const d = { paid: true, amount: "$60", currency: "USD", day: "", payer: "sam", charged: "" };
+    expect(readPayment(d)).toMatchObject({ amount: 6000, paid: true, paid_by: "sam", due_day: null });
+    for (const amount of ["", "0", "-5", "sixty"]) expect(readPayment({ ...d, amount })).toBeNull();
   });
 });

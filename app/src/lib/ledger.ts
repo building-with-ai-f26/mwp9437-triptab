@@ -34,6 +34,12 @@ export function peopleMatchingBills(people: ItemPerson[], expenses: ExpenseRow[]
   return [...rest, ...fromBills];
 }
 
+/** What one person paid toward a cost: their payments on a plan several people paid for, else all of it or nothing. */
+export function paidToward(e: Pick<ExpenseRow, "paid_by" | "total_cents" | "payers">, travelerId: string | null): number {
+  if (e.payers) return e.payers.find((p) => p.traveler_id === travelerId)?.amount_cents ?? 0;
+  return e.paid_by === travelerId ? e.total_cents : 0;
+}
+
 function toSettleExpense(e: ExpenseRow): Expense {
   return {
     id: e.id,
@@ -41,6 +47,7 @@ function toSettleExpense(e: ExpenseRow): Expense {
     description: e.description,
     totalCents: e.total_cents,
     paidBy: e.paid_by,
+    ...(e.payers ? { payers: Object.fromEntries(e.payers.map((p) => [p.traveler_id, p.amount_cents])) } : {}),
     shares: Object.fromEntries(e.expense_shares.map((s) => [s.traveler_id, s.amount_cents])),
     createdAt: e.created_at,
   };
@@ -116,7 +123,7 @@ export function myNumbers(expenses: ExpenseRow[], meId: string | null, payments:
     const shared = e.own && Boolean(e.covers_others);
     if (e.own && !shared && e.paid_by !== meId) continue;
     tripTotal += e.total_cents;
-    if (e.paid_by === meId) paid += e.total_cents;
+    paid += paidToward(e, meId);
     share += e.expense_shares.find((s) => s.traveler_id === meId)?.amount_cents ?? 0;
     if (e.own && !shared) own += e.total_cents;
   }

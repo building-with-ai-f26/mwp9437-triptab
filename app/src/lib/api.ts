@@ -2,7 +2,7 @@
  * Every read and write the app makes. Each call goes to Supabase with the signed-in person's
  * token, and row-level security decides what it can see or change (supabase/migrations).
  */
-import type { PlanPayment } from "./schedule";
+import { withPayers, type Payer, type PlanPayment } from "./schedule";
 import type { PostgrestError } from "@supabase/supabase-js";
 import { supabase } from "./supabase";
 import type { CostType, DayPart, GroupLink, Item, ItemKind, ItemStatus, PayMode, Role, Stop, StopDraft, Traveler, Trip } from "./model";
@@ -130,6 +130,11 @@ export interface ExpenseRow {
   day: string | null;
   total_cents: number;
   paid_by: string;
+  /**
+   * Who paid it, when its plan has payments marked paid (12/23): worked out from those as the trip
+   * loads, never stored. Balances credit each of them; paid_by is then only the first.
+   */
+  payers?: Payer[];
   split_mode: SplitMode;
   /**
    * An own line: one person's own price on an "everyone pays their own" plan. Its payer is its
@@ -262,7 +267,7 @@ export async function loadTrip(id: string): Promise<TripBundle | null> {
     }),
     items: must(items.data, items.error) as Item[],
     link: (link.data as GroupLink | null) ?? null,
-    expenses: must(expenses.data, expenses.error) as ExpenseRow[],
+    expenses: withPayers(must(expenses.data, expenses.error) as ExpenseRow[], (planPayments.data as PlanPayment[] | null) ?? []),
     // Who's in follows a plan's bill once it has one (C47), so every screen reads the same people.
     itemPeople: peopleMatchingBills(
       (must(people.data, people.error) as (ItemPerson & { items: unknown })[]).map(({ item_id, traveler_id, going }) => ({ item_id, traveler_id, going })),
@@ -548,6 +553,9 @@ export async function replacePlaceholder(placeholderId: string, withId: string):
 }
 
 export async function removeTraveler(travelerId: string): Promise<void> {
+  // A payment they made on a plan would go with them, and the plan's other payers would get its credit.
+  const { data: made } = await supabase.from("plan_payments").select("id").eq("paid_by", travelerId).eq("paid", true).limit(1);
+  if (made?.length) throw new Error("They paid for part of a plan. Change or remove that payment first.");
   const { data, error } = await supabase.from("travelers").delete().eq("id", travelerId).select("id");
   must(data, error);
   if (!data?.length) throw new Error("Only the trip's owners can do that.");
@@ -851,6 +859,12 @@ export type PlanPaymentInput = Pick<PlanPayment, "position" | "amount_cents" | "
 export async function addPlanPayment(tripId: string, itemId: string, input: PlanPaymentInput): Promise<PlanPayment> {
   const { data, error } = await supabase.from("plan_payments").insert({ trip_id: tripId, item_id: itemId, ...input }).select("*").single();
   return must(data as PlanPayment | null, error);
+}
+
+/** Several payments on one plan, all of them or none. */
+export async function addPlanPayments(tripId: string, itemId: string, inputs: PlanPaymentInput[]): Promise<PlanPayment[]> {
+  const { data, error } = await supabase.from("plan_payments").insert(inputs.map((x) => ({ trip_id: tripId, item_id: itemId, ...x }))).select("*").order("position");
+  return must(data as PlanPayment[] | null, error);
 }
 
 export async function updatePlanPayment(id: string, patch: Partial<PlanPaymentInput>): Promise<void> {
