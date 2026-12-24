@@ -47,6 +47,9 @@ import { clearHandoff, noteHandoff, openHandoff, readHandoff, type Handoff } fro
 import { PayInfoDialog, VenmoForDialog } from "../components/trip/PayInfo";
 import { PlanPanel } from "../components/trip/PlanPanel";
 import { WhatsNext } from "../components/trip/WhatsNext";
+import { TodayCard } from "../components/trip/Today";
+import { WeatherCredit } from "../components/trip/Weather";
+import { useWeather } from "../lib/useWeather";
 import { AiChoiceDialog, type AiChoice } from "../components/trip/AiChoice";
 import { AskAiDialog } from "../components/trip/AskAi";
 import { ImportDialog } from "../components/trip/Import";
@@ -473,6 +476,8 @@ export default function TripPage({ sample }: { sample?: TripBundle } = {}) {
     [bundle, shownItems, moving],
   );
   const [active, jump] = useActiveDay(days.map((d) => d.date));
+  // Each day's forecast, once it's near (12/24).
+  const weather = useWeather(bundle?.trip, bundle?.stops);
 
   if (bundle === undefined && !error) return <Spinner label="Loading trip" />;
   if (!bundle) {
@@ -1022,6 +1027,12 @@ export default function TripPage({ sample }: { sample?: TripBundle } = {}) {
     }
   };
 
+  /** To a day in the itinerary, from the cards above it, whichever view it's in. */
+  const jumpToDay = (day: string) => {
+    if (view === "days") return jump(day);
+    setView("days");
+    window.setTimeout(() => jump(day), 50);
+  };
   const openPlan = (item: Item) => setDialog({ item, day: item.day, part: item.part, kind: item.kind });
   /** Its cost is in: one bill logged, or everyone going has logged their own (the $ check, C21). */
   function costIsIn(item: Item): boolean {
@@ -1431,6 +1442,32 @@ export default function TripPage({ sample }: { sample?: TripBundle } = {}) {
             {/* With Logistics (12/7), the travel summary moves there from the top of the itinerary. */}
             {!overview && !logistics && travelCard}
             {(overview || (!wide && tab === "itinerary")) && (
+              <>
+              <TodayCard
+                days={days}
+                items={shownItems}
+                weather={weather}
+                isMine={(item) => !meId || isGoing(item, meId, itemPeople)}
+                who={(item) => {
+                  const on = goingList(item, travelers, itemPeople).length;
+                  return travelers.length < 2 ? null : on === travelers.length ? "Everyone" : `${on} of ${travelers.length} in`;
+                }}
+                logCost={(item) => {
+                  if (!meId || readOnly) return null;
+                  // Your own price goes in on the plan; so does a bill paid in parts, on its schedule.
+                  if (item.pay_mode === "own") return ownLineOf(expenses, item.id, meId) ? null : () => openPlan(item);
+                  if (!editable || expenseByItem.has(item.id)) return null;
+                  if (scheduleOf(item.id).length) return () => openPlan(item);
+                  return () => {
+                    track("confirm opened", { from: "today", kind: item.kind });
+                    setExpenseTarget({ kind: "item", item, expense: undefined });
+                  };
+                }}
+                onOpen={openPlan}
+                onLogOther={editable ? () => setExpenseTarget({ kind: "general" }) : undefined}
+                onAdd={editable ? (day, part) => setDialog({ item: null, day, part, kind: "activity" }) : undefined}
+                onSeeDay={jumpToDay}
+              />
               <WhatsNext
                 compact={!wide}
                 days={days}
@@ -1439,14 +1476,15 @@ export default function TripPage({ sample }: { sample?: TripBundle } = {}) {
                 meId={sample ? null : meId}
                 votedByMe={(item) => Boolean(votes?.some((v) => v.item_id === item.id && v.traveler_id === meId))}
                 transfers={transfers}
-                onJump={jump}
-                onOpen={openPlan}
+                weather={weather}
+                onJump={jumpToDay}
                 onSettle={() => {
                   // Money sits behind it, so closing Settle up shows what the balance is made of.
                   pickTab("money");
                   openSettleUp("what's next");
                 }}
               />
+              </>
             )}
             {meId && travelers.length > 1 && items.length > 0 && (
               <YourPlans
@@ -1597,10 +1635,13 @@ export default function TripPage({ sample }: { sample?: TripBundle } = {}) {
             ) : (
               <MovePlans onMove={moveItem}>
                 <DayChips days={days} active={active} onPick={jump} />
-                <div className="divide-y divide-foreground/10 pb-16">
+                <div className="divide-y divide-foreground/10 pb-6">
                   {days.map((d, i) => (
-                    <DayBlock key={d.date} day={d} last={i === days.length - 1} actions={actions} foldEmpty={!wide} startOpen={i === 0 && items.length === 0} />
+                    <DayBlock key={d.date} day={d} last={i === days.length - 1} actions={actions} weather={weather[d.date]} foldEmpty={!wide} startOpen={i === 0 && items.length === 0} />
                   ))}
+                </div>
+                <div className="pb-10">
+                  <WeatherCredit weather={weather} />
                 </div>
               </MovePlans>
             )}

@@ -12,3 +12,12 @@ export function mapsLink(name: string, address?: string | null, exact?: string |
   const query = a && a.toLowerCase().startsWith(n.toLowerCase()) ? a : [n, a].filter(Boolean).join(", ");
   return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`;
 }
+
+/** Google Maps directions from wherever you are. A meal goes by its name and address, since its title is usually the restaurant's. */
+export function directionsLink(item: { kind: string; title: string; location: string | null }): string | null {
+  const where = item.location?.trim();
+  // A flight or transfer runs between two places, so there's no one door to go to.
+  if (!where || item.kind === "flight" || item.kind === "transport") return null;
+  const query = new URL(mapsLink(item.kind === "meal" ? item.title : "", where)).searchParams.get("query")!;
+  return `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(query)}`;
+}
