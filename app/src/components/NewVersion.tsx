@@ -47,7 +47,7 @@ export function NewVersionNote() {
     <div
       role="status"
       data-testid="new-version"
-      className="fixed inset-x-4 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-50 mx-auto flex max-w-md items-center gap-3 rounded-2xl border border-foreground/10 bg-foam px-4 py-3 text-sm shadow-xl lg:bottom-4"
+      className="fixed inset-x-4 bottom-[calc(6rem+env(safe-area-inset-bottom))] z-50 mx-auto flex max-w-md items-center gap-3 rounded-2xl border border-foreground/10 bg-foam px-4 py-3 text-sm shadow-xl lg:bottom-4"
     >
       <RefreshCw className="size-4 shrink-0 text-primary" />
       <p className="min-w-0 flex-1 text-foreground">

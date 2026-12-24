@@ -109,11 +109,13 @@
 
 /* Glass: spring src/index.css, @layer utilities. */
 @utility glass {
-  background: rgba(255, 255, 255, 0.08);
-  backdrop-filter: blur(8px) saturate(1.3);
-  -webkit-backdrop-filter: blur(8px) saturate(1.3);
-  border: 1px solid rgba(255, 255, 255, 0.15);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2);
+  background: linear-gradient(rgba(255, 255, 255, 0.5), rgba(255, 255, 255, 0.26));
+  backdrop-filter: blur(10px) saturate(1.7);
+  -webkit-backdrop-filter: blur(10px) saturate(1.7);
+  border: 1px solid rgba(255, 255, 255, 0.55);
+  box-shadow:
+    0 2px 8px rgba(24, 24, 37, 0.08),
+    inset 0 1px 0 rgba(255, 255, 255, 0.85);
   transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
@@ -152,17 +154,86 @@
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
 }
 
-/* Dark readable glass for dialogs. Spring's mobile fix: no backdrop-filter inside dialogs
-   (it breaks on mobile WebKit), so the dialog version is fully opaque from the start. */
-/* The sticky top bar and day strip. Solid since 12/22: at 92% a plan's title still showed faintly
-   through them while it scrolled under. A hairline marks the edge. */
-@utility glass-bar {
-  position: relative;
-  background: var(--color-foam);
-  border: 1px solid color-mix(in oklab, var(--color-foreground) 12%, transparent);
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.06);
+/* Liquid glass (Mike's 12/23 ask), for what floats over the page: the bars, the floating Add and the
+   edge of a pop-up. Never for a card with words or amounts to read (surface, item-card).
+   Heavy blur is what keeps a bar readable: a plan's title scrolling under it turns into soft color,
+   where the 12/22 bar had no blur and the title showed through as words. The blurred layer is 70px
+   taller than the bar at both ends and clipped back to it, because Chrome leaves words sharp under a
+   blurred box that's short for its blur. It does the same at the edge of the screen, so a bar there
+   blurs less (--glass-blur) and its tint thickens toward the edge (--glass-tint). --glass-r is the corner radius the clip follows. */
+@utility liquid {
+  isolation: isolate;
+  border-radius: var(--glass-r, 0px);
+  border: 1px solid rgba(255, 255, 255, 0.7);
+  box-shadow: var(--glass-shadow, 0 8px 28px rgba(24, 24, 37, 0.16));
+  &::before,
+  &::after {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    pointer-events: none;
+  }
+  &::before {
+    inset: -71px 0;
+    clip-path: inset(70px 0 round var(--glass-r, 0px));
+    background: var(--glass-tint, color-mix(in srgb, var(--color-foam) 70%, transparent));
+    backdrop-filter: blur(var(--glass-blur, 20px)) saturate(1.8) brightness(1.06);
+    -webkit-backdrop-filter: blur(var(--glass-blur, 20px)) saturate(1.8) brightness(1.06);
+  }
+  /* The lit edge: light catches the top of the glass, and a little of the bottom. */
+  &::after {
+    inset: 0;
+    border-radius: inherit;
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, var(--glass-shine, 0.95)),
+      inset 0 10px 14px -10px rgba(255, 255, 255, var(--glass-shine, 0.95)),
+      inset 0 -1px 0 rgba(255, 255, 255, 0.35);
+  }
 }
 
+/* The top bar: the tint is solid at the screen's top edge (70px down the blurred layer) and clears below. */
+@utility liquid-top {
+  --glass-shadow: none;
+  --glass-blur: 11px;
+  --glass-tint: linear-gradient(
+    var(--color-foam) 78px,
+    color-mix(in srgb, var(--color-foam) 90%, transparent) 90px,
+    color-mix(in srgb, var(--color-foam) 70%, transparent) 126px
+  );
+}
+
+/* The phone's floating bottom bar: the same, thicker toward the bottom. */
+@utility liquid-bottom {
+  --glass-blur: 11px;
+  --glass-tint: linear-gradient(
+    color-mix(in srgb, var(--color-foam) 66%, transparent) 70px,
+    color-mix(in srgb, var(--color-foam) 70%, transparent) 95px,
+    color-mix(in srgb, var(--color-foam) 94%, transparent) 126px
+  );
+}
+
+/* Glass in the lead color, for the floating Add and the bar's middle button. Everything comes from
+   --color-primary, so a new palette changes it by itself. A lighter lead color needs a thicker tint:
+   the white label sits over white cards. */
+@utility liquid-lead {
+  --glass-tint: color-mix(in srgb, var(--color-primary) 90%, transparent);
+  --glass-shine: 0.5;
+  --glass-shadow: 0 8px 22px color-mix(in oklab, color-mix(in oklab, var(--color-primary) 60%, black) 40%, transparent);
+  border-color: rgba(255, 255, 255, 0.45);
+}
+
+/* Less transparency, in an iPhone's or Mac's Accessibility settings: solid bars and buttons again. */
+@media (prefers-reduced-transparency: reduce) {
+  .liquid::before {
+    background: var(--color-foam);
+  }
+  .liquid-lead::before {
+    background: var(--color-primary);
+  }
+}
+
+/* Dark readable glass for the sign-in and join cards. Spring's mobile fix: no backdrop-filter inside
+   dialogs (it breaks on mobile WebKit), so it is fully opaque from the start. */
 @utility glass-card-readable {
   position: relative;
   background: rgb(30, 30, 30);
@@ -380,7 +451,21 @@
   --color-amber-300: #b45309;
   background: #fff;
   color: var(--color-foreground);
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+}
+/* A pop-up's glass edge: a clear rim around the solid white, over a page gone soft behind it. The blur
+   is on the backdrop, never inside the dialog, where it breaks on iPhone Safari. Where a browser
+   leaves the backdrop's blur out, the rim still reads as frosted white over a dimmed page. */
+.sheet-glass {
+  border: 7px solid rgba(255, 255, 255, 0.42);
+  background-clip: padding-box;
+  box-shadow:
+    0 0 0 1px rgba(255, 255, 255, 0.55),
+    0 16px 48px rgba(0, 0, 0, 0.3);
+}
+.sheet-glass::backdrop {
+  background: rgba(24, 24, 37, 0.34);
+  backdrop-filter: blur(9px) saturate(1.5);
+  -webkit-backdrop-filter: blur(9px) saturate(1.5);
 }
 /* The faintest tints of white were readable on near-black; on white they need more ink (4.5:1). */
 .sheet :is(.text-white\/50, .text-white\/55, .text-white\/60, .text-white\/65) {

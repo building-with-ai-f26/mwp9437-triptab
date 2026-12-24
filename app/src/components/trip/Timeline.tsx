@@ -126,11 +126,9 @@ export function DayChips({ days, active, onPick }: { days: TimelineDay[]; active
   }
 
   return (
-    <nav
-      ref={ref}
-      aria-label="Days"
-      className="glass-bar sticky top-14 z-30 -mx-4 flex gap-4 overflow-x-auto border-x-0 border-t-0 px-4 pb-2 pt-1.5 sm:top-16 sm:mx-0 sm:gap-5 sm:rounded-2xl sm:border sm:px-3 lg:top-28"
-    >
+    // The glass stays put on the nav; the days scroll sideways inside it.
+    <nav aria-label="Days" className="liquid sticky top-14 z-30 -mx-4 border-x-0 border-t-0 sm:top-16 sm:mx-0 sm:border sm:[--glass-r:1rem] lg:top-28">
+      <div ref={ref} className="flex gap-4 overflow-x-auto px-4 pb-2 pt-1.5 sm:gap-5 sm:px-3">
       {groups.map((g, gi) => (
         <div key={`${g.title}-${gi}`} className="flex shrink-0 flex-col gap-1">
           <span className="truncate px-1 text-xs font-semibold text-foreground">{g.title || "\u00a0"}</span>
@@ -141,6 +139,7 @@ export function DayChips({ days, active, onPick }: { days: TimelineDay[]; active
           </div>
         </div>
       ))}
+      </div>
     </nav>
   );
 }

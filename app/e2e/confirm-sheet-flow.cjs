@@ -33,7 +33,8 @@ async function run(browser, label, opts, result) {
   r.role = await h.sheet(p).getAttribute('role');
   const box = await h.sheet(p).boundingBox();
   const { width, height } = p.viewportSize();
-  r.placed = phone ? Math.round(box.y + box.height) === height && Math.round(box.width) === width : Math.abs(box.x + box.width / 2 - width / 2) < 2;
+  // A phone's sheet floats 8px in from the bottom and sides since 12/24, for its glass edge.
+  r.placed = phone ? Math.round(box.y + box.height) === height - 8 && Math.round(box.width) === width - 16 : Math.abs(box.x + box.width / 2 - width / 2) < 2;
   r.smallestButton = Math.min(...(await h.sheet(p).getByRole('button').evaluateAll((els) => els.map((e) => e.getBoundingClientRect().height))));
   await h.shot(p, `confirm-remove-plan-${label}`);
   r.removeSays = await h.answerSheet(p, 'Cancel');

@@ -9,7 +9,7 @@ const VARIANTS: Record<Variant, string> = {
     "bg-primary text-primary-foreground hover:bg-gold-dark shadow-lg shadow-primary/20 font-display font-semibold",
   // On a white surface: outlined, so the one lagoon button stays the main thing to do (12/22).
   quiet: "border border-foreground/20 bg-paper font-semibold text-foreground hover:bg-foreground/5",
-  glass: "glass border-white/20 text-foreground hover:bg-white/30",
+  glass: "glass text-foreground hover:bg-white/40",
   dark: "bg-foreground text-background hover:bg-foreground/80",
   ghost: "text-muted-foreground hover:text-foreground hover:bg-white/20",
   // Secondary, on the dark sign-in cards and on a sheet, where white means ink.
@@ -122,7 +122,7 @@ export function Dialog({
       }}
       // !fixed: a modal dialog whose class sets position: relative turns it into
       // absolute, so on a phone it opened at the top of the page and scrolled you up to it (11/17).
-      className={`sheet !fixed m-0 mt-auto w-full max-w-none rounded-t-3xl p-0 backdrop:bg-black/50 sm:m-auto sm:rounded-3xl ${wide ? "sm:max-w-4xl" : "sm:max-w-lg"}`}
+      className={`sheet sheet-glass !fixed mx-2 mb-2 mt-auto w-[calc(100%-1rem)] max-w-none rounded-[2rem] p-0 sm:m-auto sm:w-full ${wide ? "sm:max-w-4xl" : "sm:max-w-lg"}`}
       aria-label={title}
     >
       {open && (

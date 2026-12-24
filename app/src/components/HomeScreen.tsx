@@ -86,7 +86,7 @@ export function HomeScreenPrompt({ busy = false, lifted = false }: { busy?: bool
           data-testid="home-screen-prompt"
           aria-labelledby="home-screen-title"
           className={`surface !fixed inset-x-4 z-50 mx-auto max-w-md rounded-2xl p-4 shadow-xl ${
-            lifted ? "bottom-[calc(9rem+env(safe-area-inset-bottom))]" : "bottom-[calc(5rem+env(safe-area-inset-bottom))]"
+            lifted ? "bottom-[calc(10rem+env(safe-area-inset-bottom))]" : "bottom-[calc(6rem+env(safe-area-inset-bottom))]"
           }`}
         >
           <div className="flex items-start gap-3">
