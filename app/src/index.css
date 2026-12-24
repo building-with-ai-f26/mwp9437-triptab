@@ -110,8 +110,8 @@
 /* Glass: spring src/index.css, @layer utilities. */
 @utility glass {
   background: linear-gradient(rgba(255, 255, 255, 0.5), rgba(255, 255, 255, 0.26));
-  backdrop-filter: blur(10px) saturate(1.7);
   -webkit-backdrop-filter: blur(10px) saturate(1.7);
+  backdrop-filter: blur(10px) saturate(1.7);
   border: 1px solid rgba(255, 255, 255, 0.55);
   box-shadow:
     0 2px 8px rgba(24, 24, 37, 0.08),
@@ -122,8 +122,8 @@
 @utility glass-card {
   position: relative;
   background: rgba(255, 255, 255, 0.12);
-  backdrop-filter: blur(12px) saturate(1.4) brightness(1.05);
   -webkit-backdrop-filter: blur(12px) saturate(1.4) brightness(1.05);
+  backdrop-filter: blur(12px) saturate(1.4) brightness(1.05);
   border: 1px solid rgba(255, 255, 255, 0.25);
   box-shadow:
     0 8px 32px rgba(0, 0, 0, 0.08),
@@ -135,8 +135,8 @@
 @utility glass-card-solid {
   position: relative;
   background: rgba(255, 255, 255, 0.25);
-  backdrop-filter: blur(16px) saturate(1.4) brightness(1.05);
   -webkit-backdrop-filter: blur(16px) saturate(1.4) brightness(1.05);
+  backdrop-filter: blur(16px) saturate(1.4) brightness(1.05);
   border: 1px solid rgba(255, 255, 255, 0.3);
   box-shadow:
     0 8px 32px rgba(0, 0, 0, 0.08),
@@ -177,8 +177,8 @@
     inset: -71px 0;
     clip-path: inset(70px 0 round var(--glass-r, 0px));
     background: var(--glass-tint, color-mix(in srgb, var(--color-foam) 70%, transparent));
-    backdrop-filter: blur(var(--glass-blur, 20px)) saturate(1.8) brightness(1.06);
     -webkit-backdrop-filter: blur(var(--glass-blur, 20px)) saturate(1.8) brightness(1.06);
+    backdrop-filter: blur(var(--glass-blur, 20px)) saturate(1.8) brightness(1.06);
   }
   /* The lit edge: light catches the top of the glass, and a little of the bottom. */
   &::after {
@@ -249,8 +249,8 @@
   border-radius: 0.75rem;
   border: 1px solid color-mix(in oklab, var(--color-border) 50%, transparent);
   background: rgba(255, 255, 255, 0.5);
-  backdrop-filter: blur(4px);
   -webkit-backdrop-filter: blur(4px);
+  backdrop-filter: blur(4px);
   padding: 0.5rem 0.75rem;
   font-size: 1rem;
   color: var(--color-foreground);
@@ -464,8 +464,8 @@
 }
 .sheet-glass::backdrop {
   background: rgba(24, 24, 37, 0.34);
-  backdrop-filter: blur(9px) saturate(1.5);
   -webkit-backdrop-filter: blur(9px) saturate(1.5);
+  backdrop-filter: blur(9px) saturate(1.5);
 }
 /* The faintest tints of white were readable on near-black; on white they need more ink (4.5:1). */
 .sheet :is(.text-white\/50, .text-white\/55, .text-white\/60, .text-white\/65) {
