@@ -6,6 +6,7 @@ import "./index.css";
 import { AuthProvider, useAuth } from "./lib/auth";
 import { reportError, startAnalytics } from "./lib/analytics";
 import { reloadOnStaleBuild } from "./lib/staleBuild";
+import { onHomeScreen, watchForInstall } from "./lib/homeScreen";
 import { isConfigured } from "./lib/supabase";
 import { Spinner } from "./components/ui";
 import { NewVersionNote } from "./components/NewVersion";
@@ -32,6 +33,7 @@ const Guide = lazy(() => import("./pages/Guide"));
 
 startAnalytics();
 reloadOnStaleBuild();
+watchForInstall();
 
 const Router = HASH_ROUTES ? HashRouter : BrowserRouter;
 
@@ -46,12 +48,14 @@ function RequireUser({ children }: { children: ReactNode }) {
 
 /**
  * triptab.org: a signed-in person lands on their trips, grouped Now, Coming up and Past (Mike's
- * ask, 12/7), instead of the pitch and a My trips button. Signed out, it's the landing page.
+ * ask, 12/7), instead of the pitch and a My trips button. Signed out, it's the landing page; on a
+ * phone's home screen it's sign-in, since whoever put it there has seen the pitch (12/22).
  */
 function Home() {
   const { user, ready } = useAuth();
   if (!ready) return <Spinner />;
-  return user ? <Trips /> : <Landing />;
+  if (user) return <Trips />;
+  return onHomeScreen() ? <Navigate to="/sign-in" replace /> : <Landing />;
 }
 
 function NotConfigured() {

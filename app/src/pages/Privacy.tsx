@@ -7,7 +7,7 @@ import { LANDING_PHOTO } from "../lib/photos";
  * TripTab's privacy page (Build 3), linked from the landing page, sign-in and Google's consent
  * screen. Every line describes what the code does today: change it with the code it describes.
  */
-const UPDATED = "December 11, 2026";
+const UPDATED = "December 22, 2026";
 const CONTACT = "privacy@triptab.org";
 
 const SECTIONS: { title: string; body: ReactNode }[] = [
@@ -182,7 +182,10 @@ const SECTIONS: { title: string; body: ReactNode }[] = [
       <p>
         TripTab keeps you signed in with a token saved in your browser, and PostHog saves an id there to tell visits
         apart. A trip description you're writing on Start a trip is kept there too, so it isn't lost, until the trip
-        is started. There are no advertising cookies.
+        is started. So that TripTab opens with no connection, it also keeps the app's own files, your list of trips
+        and a copy of the last trip you opened: its plans, people's names and costs, but not anyone's email, phone
+        number, Venmo or Zelle. Signing out removes that list and copy from the device. There are no advertising
+        cookies.
       </p>
     ),
   },

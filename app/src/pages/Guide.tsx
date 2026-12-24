@@ -11,7 +11,7 @@ import { LANDING_PHOTO } from "../lib/photos";
  * it describes, the same as the privacy page. Show me around, on a trip, is the short tour of the
  * same things.
  */
-const UPDATED = "December 8, 2026";
+const UPDATED = "December 22, 2026";
 
 const SECTIONS: { id: string; title: string; body: ReactNode }[] = [
   {
@@ -175,6 +175,25 @@ const SECTIONS: { id: string; title: string; body: ReactNode }[] = [
         <li>
           <b>What you like:</b> an optional list of foods and things to do. It's private unless you share it, and it
           helps AI help suggest plans the group will like.
+        </li>
+      </ul>
+    ),
+  },
+  {
+    id: "home-screen",
+    title: "On your phone's home screen",
+    body: (
+      <ul>
+        <li>
+          <b>iPhone:</b> open triptab.org in Safari, tap Share (on some iPhones it's behind the ... button), then Add to
+          Home Screen. The home screen app keeps its own sign-in, so you sign in there once.
+        </li>
+        <li>
+          <b>Android:</b> open triptab.org in Chrome, open its menu, then Add to Home screen or Install app.
+        </li>
+        <li>
+          <b>With no connection,</b> the last trip you opened is there to read: plans, people and money. Adding or
+          changing anything waits until you're back online. Signing out removes it from the phone.
         </li>
       </ul>
     ),

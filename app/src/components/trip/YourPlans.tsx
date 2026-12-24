@@ -30,7 +30,8 @@ export function YourPlans({
   share: number;
   /** Positive: you're owed. Negative: you owe. */
   balance: number;
-  onGoing: (item: Item, going: boolean) => Promise<void>;
+  /** Left out on a saved copy (no connection): the list then only says where you stand. */
+  onGoing?: (item: Item, going: boolean) => Promise<void>;
   onOpen: (item: Item) => void;
 }) {
   const [open, setOpen] = useState(false);
@@ -45,7 +46,7 @@ export function YourPlans({
     setBusy(item.id);
     setError(null);
     try {
-      await onGoing(item, going);
+      await onGoing?.(item, going);
     } catch (e) {
       setError((e as Error).message);
     }
@@ -69,13 +70,13 @@ export function YourPlans({
           </span>
         </span>
         <span className="inline-flex shrink-0 items-center gap-0.5 text-sm font-semibold text-foreground">
-          Join or drop <ChevronRight className="size-4" />
+          {onGoing ? "Join or drop" : "See them"} <ChevronRight className="size-4" />
         </span>
       </button>
 
       <Dialog open={open} onClose={() => setOpen(false)} title="Your plans">
         <p className="mb-3 text-sm text-white/80">
-          Each plan says whether you're in. Join or Drop changes only you; the group sees who's in on each plan.
+          Each plan says whether you're in.{onGoing && " Join or Drop changes only you; the group sees who's in on each plan."}
         </p>
         <ul className="divide-y divide-white/10 rounded-2xl border border-white/10">
           {plans.map((item) => {
@@ -106,7 +107,7 @@ export function YourPlans({
                     <span data-status className={`shrink-0 text-xs font-semibold ${going ? "text-green-200" : "text-white/70"}`}>
                       {going ? "You're in" : "You're out"}
                     </span>
-                    <button
+                    {onGoing && <button
                       type="button"
                       aria-label={`${going ? "Drop" : "Join"} ${item.title}`}
                       disabled={busy === item.id}
@@ -116,7 +117,7 @@ export function YourPlans({
                       }`}
                     >
                       {going ? "Drop" : "Join"}
-                    </button>
+                    </button>}
                   </>
                 )}
               </li>

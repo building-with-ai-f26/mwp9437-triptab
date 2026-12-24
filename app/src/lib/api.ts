@@ -17,6 +17,11 @@ export { cleanVenmo, venmoLooksRight, zelleLabel, zelleLooksRight } from "./pay"
 /** Every traveler column a member may read; email and phone come from tripContacts (owners only). */
 const TRAVELER_COLUMNS = "id, trip_id, name, role, user_id, claimed_at, added_by, created_at";
 
+/** What every read and write says when it got no answer. Screens with a saved copy show that instead. */
+export const UNREACHABLE = "Can't reach TripTab. Check your connection and try again.";
+/** A request that never got an answer, in Chrome's, Safari's and Firefox's words. */
+const NO_ANSWER = /Failed to fetch|Load failed|NetworkError|network connection was lost|Internet connection appears to be offline/i;
+
 /** Turns a database error into a sentence a traveler can act on. */
 export function friendly(error: PostgrestError | Error | null | undefined): string {
   if (!error) return "Something went wrong. Try again.";
@@ -30,7 +35,7 @@ export function friendly(error: PostgrestError | Error | null | undefined): stri
   if (msg.includes("expenses_paid_by_fkey") || msg.includes("expense_shares_traveler_id_fkey")) {
     return "They're on a cost. To give their spot to someone, tap \"Fill this spot\" on their row; otherwise change or remove that cost first.";
   }
-  if (msg.includes("Failed to fetch")) return "Can't reach TripTab. Check your connection and try again.";
+  if (NO_ANSWER.test(msg)) return UNREACHABLE;
   const known = [
     "Pick a day inside the trip",
     "It can't arrive more than a day after the trip ends",
