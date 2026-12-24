@@ -18,7 +18,7 @@ import { DatesCard, DoneVoting, LodgingCard, LogisticsBack, LogisticsRows, Stays
 import { ExplorePane } from "../components/trip/Explore";
 import { exploreIdeas, ideaNotes, itemKindFor, loadIdeas, removeIdea, type TripIdea } from "../lib/explore";
 import { journeyOrder } from "../lib/journey";
-import { actionsSummary, datesSummary, decideDates, lodgingSummary, reopenDates, setDoneVoting, stayPlans, transitSummary, travelPlans, whoHasTravel } from "../lib/logisticsHub";
+import { actionsSummary, bookedPlans, datesSummary, decideDates, lodgingSummary, reopenDates, setDoneVoting, stayPlans, transitSummary, travelPlans, whoHasTravel } from "../lib/logisticsHub";
 import {
   addLodging, bookLodging, clearDatePoll, daysBetween, loadLogistics, lookupListing, type ListingShot, removeLodging, setComment, setDatePoll, setMyDays, setVote as setLodgingVote, stopsForStretch, unbookLodging, updateLodging,
   type LogisticsBundle,
@@ -1718,6 +1718,7 @@ export default function TripPage({ sample }: { sample?: TripBundle } = {}) {
                   meId={readOnly ? null : meId}
                   canEdit={editable}
                   onStops={editable ? () => setSettingsOpen(true) : undefined}
+                  booked={bookedPlans(items, [...expenses, ...(planPayments ?? []).filter((r) => r.paid)], ownMarks).length}
                   onAsk={async (from, to, nights) => {
                     await setDatePoll(trip.id, from, to, nights);
                     track("dates asked", { nights, window_days: daysBetween(from, to) + 1, again: Boolean(logistics.poll) });

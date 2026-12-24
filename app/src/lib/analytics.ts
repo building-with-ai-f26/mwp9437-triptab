@@ -177,6 +177,7 @@ export type EventName =
   | "ask option added"
   | "explore ideas found"
   | "explore idea added"
+  | "explore idea opened"
   | "explore idea removed"
   | "import to ask"
   | "alternatives asked"
