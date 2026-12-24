@@ -41,13 +41,13 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          sleep 60
-          for i in $(seq 90); do
-            left="$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/check-runs" --jq '[.check_runs[] | select(.name | startswith("Workers Builds")) | select(.status != "completed")] | length')"
-            [ "$left" = 0 ] && exit 0
+          # A build waiting its turn isn't listed until it starts, so "none listed" isn't "done".
+          for i in $(seq 120); do
+            built="$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/check-runs" --jq '[.check_runs[] | select(.name | startswith("Workers Builds"))] | length > 0 and all(.status == "completed")')"
+            [ "$built" = true ] && exit 0
             sleep 30
           done
-          echo "Still building after 45 minutes: run this again later."; exit 1
+          echo "Still building after an hour: run this again later."; exit 1
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
         with:
