@@ -47,7 +47,9 @@ export function calculateSettlements(
   for (const t of travelers) balances[t.id] = 0;
 
   for (const e of expenses) {
-    balances[e.paidBy] = (balances[e.paidBy] ?? 0) + e.totalCents;
+    for (const [id, cents] of Object.entries(e.payers ?? { [e.paidBy]: e.totalCents })) {
+      balances[id] = (balances[id] ?? 0) + cents;
+    }
     for (const [id, share] of Object.entries(e.shares)) {
       balances[id] = (balances[id] ?? 0) - share;
     }

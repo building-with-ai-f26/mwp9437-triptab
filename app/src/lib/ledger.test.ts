@@ -388,3 +388,15 @@ describe("one person buys for part of the group (12/7)", () => {
     expect(statusFor({ id: "lifts", kind: "activity", status: "planned", pay_mode: "own" }, "eve", [], marks)).toBe("planned");
   });
 });
+
+describe("a plan several people paid for (Mike's ask, 12/23)", () => {
+  // Dinner and bar, $160 split two ways: Mike picked up $100 and Vic $60.
+  const night = { ...expense("night", "mike", 16000, [["mike", 8000], ["vic", 8000]], "night"), payers: [{ traveler_id: "mike", amount_cents: 10000 }, { traveler_id: "vic", amount_cents: 6000 }] };
+
+  it("credits each payer in balances, Settle up and your own numbers", () => {
+    const { balances, transfers } = settle([night], people);
+    expect(balances).toEqual({ mike: 2000, vic: -2000, priya: 0 });
+    expect(transfers).toEqual([{ from: "vic", to: "mike", amountCents: 2000 }]);
+    expect(myNumbers([night], "vic")).toMatchObject({ paid: 6000, share: 8000, balance: -2000 });
+  });
+});
