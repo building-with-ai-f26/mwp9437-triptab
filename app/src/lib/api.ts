@@ -1308,10 +1308,12 @@ export async function myAskTurns(tripId: string): Promise<AskTurn[] | null> {
   const { data, error } = await supabase.from("ask_turns").select("id, thread_id, request, options, created_at").eq("trip_id", tripId).order("created_at");
   return error ? null : (data as AskTurn[]);
 }
-export async function saveAskTurn(tripId: string, threadId: string, request: string, options: AskOption[]): Promise<void> {
+/** Throws when the turn isn't saved. The caller makes the id, so a second try of one that did land counts as saved. */
+export async function saveAskTurn(tripId: string, id: string, threadId: string, request: string, options: AskOption[]): Promise<void> {
   // T13: Google's ratings are shown, never stored (its terms); a kept turn keeps only the place's link.
   const kept = options.map(({ google, ...o }) => (google ? { ...o, google: { place_id: google.place_id, rating: null, rating_count: null, maps_uri: google.maps_uri } } : o));
-  await supabase.from("ask_turns").insert({ trip_id: tripId, thread_id: threadId, request: request.slice(0, 600), options: kept });
+  const { error } = await supabase.from("ask_turns").insert({ id, trip_id: tripId, thread_id: threadId, request: request.slice(0, 600), options: kept });
+  if (error && error.code !== "23505") throw new Error(friendly(error));
 }
 export async function clearAskTurns(tripId: string): Promise<void> {
   const { error } = await supabase.from("ask_turns").delete().eq("trip_id", tripId);

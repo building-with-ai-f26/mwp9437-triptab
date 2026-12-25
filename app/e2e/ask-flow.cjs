@@ -8,6 +8,7 @@
 //   on the trip as Suggested with the Maps link, and the to-do is there.
 // - Consider group preferences starts on (C64) and is sent off when unticked.
 // - Reopened, Ask AI starts a new ask; Past asks opens your last conversation (kept for you alone, C60; 12/6).
+// - The first ask's save is slowed, and the refinement's isn't: Past asks still names the first ask (12/24).
 // - Import that finds nothing offers Ask AI instead, with the same words written in (12/6 session).
 // - See alternatives on a plan (12/7): Ask AI opens and asks at once for others like it, and each
 //   idea is set to that plan's day and part.
@@ -36,6 +37,19 @@ async function run(browser, label, opts, result) {
       return route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(reply(body.refinements?.length ? CHEAPER : FIRST)) });
     });
   }
+  // The first save takes 4 s, longer than refining does.
+  r.saves = [];
+  let slowed = false;
+  await p.route('**/rest/v1/ask_turns*', async (route) => {
+    if (route.request().method() !== 'POST') return route.fallback();
+    const said = JSON.parse(route.request().postData() || '{}').request;
+    if (!slowed) {
+      slowed = true;
+      await new Promise((done) => setTimeout(done, 4000));
+    }
+    r.saves.push(said);
+    return route.fallback();
+  });
   await h.startSkiTrip(p, `ask-${label}`);
   await h.pickAdd(p, 'Ask AI');
   const d = h.dlg(p);
@@ -173,6 +187,7 @@ async function run(browser, label, opts, result) {
         want('added as suggested with maps link', r.planStatus === 'suggested' && /^https:\/\/www\.google\.com\/maps\/search\//.test(r.planLink ?? ''));
         want('reservation to-do', /Book La Fondue Test/.test(r.todo) && r.todo.includes(`by ${BOOK_BY.long}`));
         want('conversation kept', r.restored >= 6);
+        want('saved in the order asked', r.saves.slice(0, 3).join() === 'A fondue dinner in Chamonix,cheaper,closer to the chalet');
         want('reopens on a new ask', r.freshOnReopen);
         want('New ask clears the cards', r.newAskBlank);
         want('no sideways scroll', r.overflow <= 0);
