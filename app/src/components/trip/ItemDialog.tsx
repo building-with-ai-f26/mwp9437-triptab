@@ -1302,7 +1302,8 @@ function ItemForm({
               </span>
             </DarkField>
           )}
-          <div className={`grid grid-cols-[1fr_auto] items-end gap-2 ${paidNow || settled ? "hidden" : ""}`}>
+          {/* On a phone, Total or Per person goes under the amount: beside it, the box was too narrow to read. */}
+          <div className={`grid grid-cols-1 sm:grid-cols-[1fr_auto] sm:items-end sm:gap-x-2 ${paidNow || settled ? "hidden" : ""}`}>
             <DarkField label={isStay ? "Estimated total" : "Estimated cost"}>
               <span className="flex gap-2">
                 <input

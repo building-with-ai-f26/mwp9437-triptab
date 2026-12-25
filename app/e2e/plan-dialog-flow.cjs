@@ -50,6 +50,8 @@ async function run(browser, label, opts, result) {
   for (const m of ['Sun 2/7', 'Mon 2/8']) await d.getByTestId('more-days').getByRole('button', { name: m }).click();
   await cost.click();
   await d.getByLabel(/Estimated/).fill('60');
+  // Room to type and read an amount, on a phone too (12/24: it was 26 pixels wide).
+  r.amountWidth = await d.getByLabel(/Estimated/).evaluate((el) => Math.round(el.getBoundingClientRect().width));
   await d.getByRole('radio', { name: 'Per person' }).click();
   r.costSummaryOpen = (await cost.innerText()).replace(/\s+/g, ' ');
   await d.getByLabel('Starts at (optional)').scrollIntoViewIfNeeded();
@@ -120,7 +122,7 @@ async function run(browser, label, opts, result) {
         r.satCards.length === 1 && r.satCards[0].includes('9:00 AM to 4:00 PM') && r.slots === 3 &&
         r.reopened.join('|') === 'Morning, Day|09:00|16:00' && r.endBeforeStart.includes('It has to end after it starts.') &&
         r.saveNote === 'Saved' && r.notSavedNote.startsWith('Not saved yet') && r.renamedOnCard === 1 && r.keptTimes === '09:00-16:00' &&
-        r.keptOnClose && r.discarded && r.overflow <= 0;
+        r.keptOnClose && r.discarded && r.amountWidth >= 120 && r.overflow <= 0;
       if (!ok) result.failure = `${label}: a check failed`;
     }
   } catch (e) {

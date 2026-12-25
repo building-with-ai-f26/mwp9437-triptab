@@ -236,7 +236,8 @@ function ExpenseForm({
         </p>
       ) : (
       <>
-      <div className="grid grid-cols-[1fr_auto] items-end gap-2">
+      {/* On a phone, Total or Per person goes under the amount: beside it, the box was too narrow to read. */}
+      <div className="grid grid-cols-1 sm:grid-cols-[1fr_auto] sm:items-end sm:gap-x-2">
         <DarkField label={item ? "What it cost" : "Amount"}>
           <span className="flex gap-2">
             <input
@@ -319,7 +320,7 @@ function ExpenseForm({
                   />
                 )}
                 {on && (
-                  <span className="w-16 shrink-0 text-right text-sm tabular-nums text-white/80">
+                  <span className="min-w-16 shrink-0 text-right text-sm tabular-nums text-white/80">
                     {split.shares[t.id] != null ? dollars(split.shares[t.id]) : ""}
                   </span>
                 )}
