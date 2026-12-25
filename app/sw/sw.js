@@ -45,9 +45,11 @@ async function keepBuild() {
     await cache.put(PAGE, page);
     await Promise.all(
       FILES.map(async (file) => {
-        // A file's name holds a hash of what's in it, so one an older build kept is the same file.
-        const had = await caches.match(file);
-        const res = had ?? (await fetch(file));
+        // A name in /assets/ holds a hash of what's in it, so one an older build kept is the same file.
+        // The icon and the manifest keep their names when they change, so they're always asked for:
+        // reusing them left the old plane logo on phones after the 12/24 rebrand.
+        const had = file.startsWith("/assets/") ? await caches.match(file) : undefined;
+        const res = had ?? (await fetch(file, file.startsWith("/assets/") ? {} : { cache: "reload" }));
         // A missing file is answered with the app's page (wrangler.jsonc): never keep that as a script.
         if (!res.ok || (res.headers.get("content-type") ?? "").includes("text/html")) throw new Error(`${file} isn't there yet`);
         await cache.put(file, res);

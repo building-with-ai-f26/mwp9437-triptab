@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Ellipsis, Share, Smartphone } from "lucide-react";
+import { Mark } from "./Brand";
 import { Button, Dialog } from "./ui";
 import { useAuth } from "../lib/auth";
 import { track } from "../lib/analytics";
@@ -90,7 +91,7 @@ export function HomeScreenPrompt({ busy = false, lifted = false }: { busy?: bool
           }`}
         >
           <div className="flex items-start gap-3">
-            <img src="/icons/icon-192.png" alt="" className="size-11 shrink-0 rounded-xl" />
+            <Mark className="size-11" />
             <div className="min-w-0">
               <h2 id="home-screen-title" className="font-display text-base font-bold text-foreground">
                 Put TripTab on your home screen
