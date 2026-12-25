@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { CalendarCheck, ExternalLink, History, MapPin, Plus, Send, Wand2 } from "lucide-react";
 import { Button, DarkField, Dialog } from "../ui";
 import { askAi, clearAskTurns, myAskTurns, saveAskTurn, type AskOption, type AskTurn } from "../../lib/api";
+import { askQueue } from "../../lib/askQueue";
 import { dueDayOk, longDay, PART_LABEL, PARTS, tripDays, type DayPart, type Traveler, type Trip } from "../../lib/model";
 import { mapsLink } from "../../lib/maps";
 import { BookTable } from "./BookTable";
@@ -113,6 +114,11 @@ function AskPanel({
     loadPast();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [trip.id]);
+  // One save at a time, in the order asked: Past asks shows a conversation under its first saved turn.
+  const [saves] = useState(() =>
+    askQueue((t: { id: string; threadId: string; request: string; options: AskOption[] }) => saveAskTurn(trip.id, t.id, t.threadId, t.request, t.options)),
+  );
+  const [unsaved, setUnsaved] = useState(false);
   const threads = [...new Set(past.map((r) => r.thread_id))]
     .map((id) => past.filter((r) => r.thread_id === id))
     .sort((a, b) => b[0].created_at.localeCompare(a[0].created_at));
@@ -153,9 +159,10 @@ function AskPanel({
       if (refineText == null) setThread(id);
       setTurns((all) => (refineText != null ? [...all, turn] : [turn]));
       setRefine("");
-      saveAskTurn(trip.id, id, turn.request, r.options)
-        .then(loadPast)
-        .catch(() => {});
+      saves.add({ id: crypto.randomUUID(), threadId: id, request: turn.request, options: r.options }).then((all) => {
+        setUnsaved(!all);
+        loadPast();
+      });
       if (!r.options.length) setError(r.note ?? "No options came back for that. Try saying it another way.");
     } catch (e) {
       setError((e as Error).message);
@@ -214,7 +221,9 @@ function AskPanel({
             type="button"
             className="min-h-9 px-3 text-xs text-white/70 underline underline-offset-4"
             onClick={async () => {
+              await saves.clear();
               await clearAskTurns(trip.id).catch(() => {});
+              setUnsaved(false);
               setPast([]);
               newAsk();
             }}
@@ -322,6 +331,11 @@ function AskPanel({
           </div>
           {busy && <p className="text-sm text-white/80">Asking...</p>}
         </div>
+      )}
+      {unsaved && (
+        <p role="status" className="text-xs text-white/70" data-testid="ask-unsaved">
+          This conversation isn't in Past asks yet. We'll try again with your next ask.
+        </p>
       )}
       {tastesNote && <p className="text-xs text-white/70" data-testid="tastes-note">{tastesNote}</p>}
       {error && (
