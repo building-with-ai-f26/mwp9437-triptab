@@ -141,6 +141,9 @@ async function run(browser, label, opts, r) {
   await itinerary.waitFor();
   r.deployShows = (await running(p)) === entryOf('two');
   r.deployKept = await keptBuild(p, entryOf('two'));
+  r.newIconShows =
+    (await p.evaluate(async () => (await (await fetch('/icons/icon-192.png')).arrayBuffer()).byteLength)) ===
+    fs.statSync(path.join(TMP, 'two', 'icons', 'icon-192.png')).size;
   await ctx.setOffline(true);
   await p.reload();
   await banner.waitFor();
@@ -284,7 +287,7 @@ async function run(browser, label, opts, r) {
   await ctx.close();
 
   const quick = ['saysWhichAccount', 'accountFits', 'switchOfflineStaysIn', 'switchAsksWhich', 'switchSignedOut', 'visitorKeepsNothing', 'keptAfterSignIn', 'offlinePlan', 'noEditing', 'noExploreOrMap', 'planReadOnly', 'tabsWork', 'listOffline', 'expiredOpens', 'otherTripSaysSo', 'liveAgain',
-    'deployShows', 'deployKept', 'offlineIsNewBuild', 'rollbackShows', 'rollbackKept', 'halfDeployKeepsWhole', 'thenCatchesUp', 'signOutClears', 'nothingAfter', 'nothingInCaches', 'onlineSignOutClears', 'googleComesBack', 'noHintInApp', 'opensSignedIn'];
+    'deployShows', 'deployKept', 'newIconShows', 'offlineIsNewBuild', 'rollbackShows', 'rollbackKept', 'halfDeployKeepsWhole', 'thenCatchesUp', 'signOutClears', 'nothingAfter', 'nothingInCaches', 'onlineSignOutClears', 'googleComesBack', 'noHintInApp', 'opensSignedIn'];
   r.failed = quick.filter((k) => r[k] !== true);
   if (r.overflow > 0) r.failed.push('overflow');
   if (r.savedBefore !== 2) r.failed.push('savedBefore');
@@ -294,6 +297,8 @@ async function run(browser, label, opts, r) {
 (async () => {
   const only = process.argv[2];
   await Promise.all([build('one'), build('two')]);
+  // The second deploy brings a new icon under the same name, as the 12/24 rebrand did.
+  fs.copyFileSync(path.join(TMP, 'two', 'icons', 'icon-512.png'), path.join(TMP, 'two', 'icons', 'icon-192.png'));
   await new Promise((ok) => server.listen(PORT, ok));
   const browser = await chromium.launch({ args: ['--disable-blink-features=AutomationControlled'] });
   const result = {};
