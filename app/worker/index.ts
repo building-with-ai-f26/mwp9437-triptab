@@ -4,6 +4,8 @@
 // Cloudflare Email Routing hands mail sent to trip+<code>@triptab.org here (Mike's call, 11/20,
 // forwarding booking confirmations to a trip), and this passes the raw email on to the inbox-email
 // Edge Function with a shared secret. The function does the rest; nothing is read or kept here.
+// And every 3 hours it asks the live database one small question, so Supabase doesn't pause it
+// (keepAwake.ts; Mike's call, 1/1).
 //
 // INBOX_SECRET is a Worker secret Mike sets in Cloudflare (and the same value in Supabase). It never
 // appears in a file, a commit or the app.
@@ -32,6 +34,7 @@ interface IncomingEmail {
 }
 
 import { bounceFor, type InboxAnswer } from "./bounce";
+import { keepAwake } from "./keepAwake";
 import { previewTags, tokenIn, type PreviewTags, type TripForPreview } from "./linkPreview";
 
 const MAX_EMAIL_BYTES = 8_000_000;
@@ -81,6 +84,10 @@ export default {
   fetch(request: Request, env: Env): Promise<Response> {
     const token = request.method === "GET" ? tokenIn(new URL(request.url).pathname) : null;
     return token ? joinPage(request, env, token) : env.ASSETS.fetch(request);
+  },
+
+  scheduled(_event: unknown, env: Env): Promise<void> {
+    return keepAwake(env);
   },
 
   async email(message: IncomingEmail, env: Env): Promise<void> {
