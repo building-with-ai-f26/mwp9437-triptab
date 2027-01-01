@@ -21,6 +21,9 @@
   // built against TripTab dev, so a Preview never touches real users.
   "routes": [{ "pattern": "triptab.org", "custom_domain": true }],
   "workers_dev": false,
+  // Every 3 hours, one small request to the live database, so Supabase doesn't pause it in a quiet
+  // week (worker/keepAwake.ts). To stop it, set "crons" to [] (removing the block leaves it running).
+  "triggers": { "crons": ["17 */3 * * *"] },
   // Where the email handler sends a trip's mail: production's inbox-email function (a public
   // address). Its shared secret, INBOX_SECRET, is a Worker secret Mike sets in Cloudflare.
   // SUPABASE_URL and SUPABASE_KEY are production's public values, for a group link's preview: the
